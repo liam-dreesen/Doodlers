@@ -1,22 +1,22 @@
-@del example.o
-@del example.nes
-@del example.map.txt
-@del example.labels.txt
-@del example.nes.ram.nl
-@del example.nes.0.nl
-@del example.nes.1.nl
-@del example.nes.dbg
+@del NESJump.o
+@del NESJump.nes
+@del NESJump.map.txt
+@del NESJump.labels.txt
+@del NESJump.nes.ram.nl
+@del NESJump.nes.0.nl
+@del NESJump.nes.1.nl
+@del NESJump.nes.dbg
 @echo.
 @echo Compiling...
-\Howest\cc65\bin\ca65 example.s -g -o example.o
+\Howest\cc65\bin\ca65 NESJump.s -g -o NESJump.o
 @IF ERRORLEVEL 1 GOTO failure
 @echo.
 @echo Linking...
-\Howest\cc65\bin\ld65 -o example.nes -C example.cfg example.o -m example.map.txt -Ln example.labels.txt --dbgfile example.nes.dbg
+\Howest\cc65\bin\ld65 -o NESJump.nes -C NESJump.cfg NESJump.o -m NESJump.map.txt -Ln NESJump.labels.txt --dbgfile example.nes.dbg
 @IF ERRORLEVEL 1 GOTO failure
 @echo.
 @echo Success!
-example.nes
+NESJump.nes
 @GOTO endbuild
 :failure
 @echo.
