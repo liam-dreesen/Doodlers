@@ -1,2 +1,3 @@
-/src/NESjumper.nes
-/src/compile.bat
+src/NESjumper
+src/compile.bat
+src/build/
