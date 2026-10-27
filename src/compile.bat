@@ -12,7 +12,7 @@
 @IF ERRORLEVEL 1 GOTO failure
 @echo.
 @echo Linking...
-\Howest\cc65\bin\ld65 -o NESJump.nes -C NESJump.cfg NESJump.o -m NESJump.map.txt -Ln NESJump.labels.txt --dbgfile example.nes.dbg
+\Howest\cc65\bin\ld65 -o build/NESJump.nes -C build/NESJump.cfg build/NESJump.o -m build/NESJump.map.txt -Ln build/NESJump.labels.txt --dbgfile build/example.nes.dbg
 @IF ERRORLEVEL 1 GOTO failure
 @echo.
 @echo Success!
