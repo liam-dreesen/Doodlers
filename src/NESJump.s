@@ -45,6 +45,10 @@ oam: .res 256	; sprite OAM data
 
 nmi_ready: .res 1 ;NMI
 
+scroll_x: .res 1
+scroll_y: .res 1
+ppu_control_copy: .res 1
+
 ;*****************************************************************
 ; RAM
 ;*****************************************************************
@@ -159,6 +163,8 @@ wait_vblank2:
 	;ENABLE NMI
 	lda #%10001000
 	sta PPU_CONTROL
+    sta ppu_control_copy
+    
 	jmp main
 .endproc
 
@@ -200,12 +206,13 @@ cont_render:
 
 
 	; transfer current palette to PPU
-	lda #%10001000 ; set horizontal nametable increment
+	lda ppu_control_copy
 	sta PPU_CONTROL 
-	;lda PPU_STATUS
-	;lda #$3F ; set PPU address to $3F00
-	;sta PPU_ADDRESS
-	;stx PPU_ADDRESS
+	lda PPU_STATUS
+	lda #$3F ; set PPU address to $3F00
+	sta PPU_ADDRESS
+    ldx #0
+	stx PPU_ADDRESS
 
 
     ;Pallete
@@ -226,6 +233,21 @@ loop:
 	ldx #0
 	stx nmi_ready
 
+scroll:
+    lda ppu_control_copy
+    sta PPU_CONTROL
+
+    ;Restore the scroll corectly
+    lda PPU_STATUS ;Restores the toggle write
+    lda scroll_x
+    sta PPU_SCROLL
+    lda scroll_y
+    sta PPU_SCROLL
+
+    ;Update nmi stuff here
+
+    
+
 ppu_update_end:
 	; restore registers and return
     plp
@@ -239,13 +261,13 @@ ppu_update_end:
 
 
 ;*****************************************************************
-; START
+; CODE
 ;*****************************************************************
 
  .segment "CODE"
  .proc main
+ 	; main application - rendering is currently off
 
- 	; initialize palette table
  	ldx #0
 paletteloop:
 	lda default_palette, x
@@ -254,36 +276,25 @@ paletteloop:
 	cpx #32
 	bcc paletteloop
 
-    ;SETUP variables
+	;START CODE
+    
+
+;One loop per vblanc
+ mainloop:
+ 	lda nmi_ready
+ 	cmp #0
+ 	bne mainloop
+
+    ;Start writing code here:
 
 
-    ;CLEAR Nametable
-    lda PPU_STATUS ; reset address latch
-	lda #$20 ; set PPU address to $2000
-	sta PPU_ADDRESS
-	lda #$00
-	sta PPU_ADDRESS
-
-	; empty nametable
-	lda #0
-	ldy #30 ; clear 30 rows
-	rowloop:
-		ldx #32 ; 32 columns
-		columnloop:
-			sta PPU_DATA
-			dex
-			bne columnloop
-		dey
-		bne rowloop
-
-	; empty attribute table
-	ldx #64 ; attribute table is 64 bytes
-	loop:
-		sta PPU_DATA
-		dex
-		bne loop
-	rts
+endLoop:
+ 	lda #1
+ 	sta nmi_ready
+ 	jmp mainloop
 .endproc
+
+
 
 ;*****************************************************************
 ; Palette
