@@ -16,7 +16,7 @@
 @IF ERRORLEVEL 1 GOTO failure
 @echo.
 @echo Success!
-build/NESJump.nes
+build\NESJump.nes
 @GOTO endbuild
 :failure
 @echo.
