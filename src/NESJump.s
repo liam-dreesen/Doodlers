@@ -237,16 +237,15 @@ scroll:
     lda ppu_control_copy
     sta PPU_CONTROL
 
+	;Update nmi stuff here
+
+
     ;Restore the scroll corectly
     lda PPU_STATUS ;Restores the toggle write
     lda scroll_x
     sta PPU_SCROLL
     lda scroll_y
-    sta PPU_SCROLL
-
-    ;Update nmi stuff here
-
-    
+    sta PPU_SCROLL    
 
 ppu_update_end:
 	; restore registers and return
