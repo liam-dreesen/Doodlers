@@ -31,6 +31,9 @@ setup_platform_nt2_loop: ;same for nametable 2
 	inx
 	cpx #AMOUNT_PLATFORMS_PER_NAMETABLE; seeing if x has not hit 30 yet -> yes -> set N = 1
 	bne setup_platform_nt2_loop
+
+	lda #2
+	sta nmi_ready; -> put ppu rendering off for the heavy nametable update in the beginning of the game
 	
     
 .endproc

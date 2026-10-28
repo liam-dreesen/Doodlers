@@ -20,10 +20,11 @@
 
 
 continue_ppu:
-	cmp #2 ; nmi_ready == 2 turns rendering off
+	cmp #2 ; nmi_ready == 2 turns rendering off -> for the heavy ppu writes
 	bne cont_render
 		lda #%00000000
-		sta PPU_MASK
+		sta PPU_MASK ; turns off rendering for ppu
+		jsr reset_nametables ; jump but still need to return here
 		ldx #0
 		stx nmi_ready
 		jmp ppu_update_end  ;Update heavy stuff change this if needed.
