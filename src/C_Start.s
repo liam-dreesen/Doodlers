@@ -16,18 +16,18 @@ paletteloop:
 
 	;START CODE
     
-	;test setting all platforms to a set value (XXXXXTTA)
-	lda #%00000001
+	;test setting all platforms to a set value (ATTXXXXX)
+	lda #%10000000
 	ldx #0
 setup_platform_nt1_loop:
-	sta platform_array_nametable1, x; setting the (00000001) to all the platforms in the array, by incrementing x
+	sta platform_array_nametable1, x; setting the (ATTXXXXX) to all the platforms in the array, by incrementing x
 	inx
 	cpx #AMOUNT_PLATFORMS_PER_NAMETABLE; seeing if x has not hit 30 yet -> yes -> set N = 1
 	bne setup_platform_nt1_loop
 
 	ldx #0
 setup_platform_nt2_loop: ;same for nametable 2
-	sta platform_array_nametable2, x; setting the (00000001) to all the platforms in the array, by incrementing x
+	sta platform_array_nametable2, x; setting the (ATTXXXXX) to all the platforms in the array, by incrementing x
 	inx
 	cpx #AMOUNT_PLATFORMS_PER_NAMETABLE; seeing if x has not hit 30 yet -> yes -> set N = 1
 	bne setup_platform_nt2_loop

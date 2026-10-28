@@ -51,10 +51,11 @@ oam: .res 256	; sprite OAM data
 
 nmi_ready: .res 1 ;NMI
 
+temp_zp_byte: .res 1 ; usefull for using cmp statements and putting the thing you need to compare temporarily there, also for other use cases
 scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1
-platform_array_nametable1: .res AMOUNT_PLATFORMS_PER_NAMETABLE
+platform_array_nametable1: .res AMOUNT_PLATFORMS_PER_NAMETABLE ; Important for physics the XXXXX is referring to the left most tile of the 3 tile width platform
 platform_array_nametable2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 ;*****************************************************************
@@ -76,7 +77,7 @@ irq:
 ; Functions
 ;*****************************************************************
 
-.include "C_Functions.s"
+;.include "C_Functions.s" ; NOT READY YET
 
 ;*****************************************************************
 ; SETUP
