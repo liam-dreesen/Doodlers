@@ -51,7 +51,9 @@ oam: .res 256	; sprite OAM data
 
 nmi_ready: .res 1 ;NMI
 
-temp_zp_byte: .res 1 ; usefull for using cmp statements and putting the thing you need to compare temporarily there, also for other use cases
+temp_zp_byte0: .res 1 ; also useful for cmp statements
+temp_zp_byte1: .res 1 
+temp_zp_byte2: .res 1
 scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1
@@ -77,7 +79,7 @@ irq:
 ; Functions
 ;*****************************************************************
 
-;.include "C_Functions.s" ; NOT READY YET
+.include "C_Functions.s" ; NOT READY YET
 
 ;*****************************************************************
 ; SETUP

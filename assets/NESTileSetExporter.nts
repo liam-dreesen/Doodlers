@@ -2,10 +2,10 @@
 <NESTileSet selectedPaletee="0" palette="49,33,17,1;50,34,18,2;51,35,19,3;52,36,20,4">
 <PatternTables>
 <PatternTable name="" >
+<Pattern data="00000000000000000000000000000000" />
 <Pattern data="7fc0809f9f80c07f003f7f7f7f7f3f00" />
 <Pattern data="ff0000ffff0000ff00ffffffffffff00" />
 <Pattern data="fe0301f9f90103fe00fcfefefefefc00" />
-<Pattern data="00000000000000000000000000000000" />
 <Pattern data="00000000000000000000000000000000" />
 <Pattern data="00000000000000000000000000000000" />
 <Pattern data="00000000000000000000000000000000" />

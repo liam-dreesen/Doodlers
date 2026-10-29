@@ -24,7 +24,7 @@ continue_ppu:
 	bne cont_render
 		lda #%00000000
 		sta PPU_MASK ; turns off rendering for ppu
-		;jsr reset_nametables ; jump but still need to return here -> FUNC NOT YET READY
+		jsr reset_nametables ; jump but still need to return here -> FUNC NOT YET READY
 		ldx #0
 		stx nmi_ready
 		jmp ppu_update_end  ;Update heavy stuff change this if needed.
