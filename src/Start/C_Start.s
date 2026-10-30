@@ -15,7 +15,8 @@ paletteloop:
 	bcc paletteloop
 
 	;START CODE
-    
+    jsr intialize_random_number
+
 	;test setting all platforms to a set value (ATTXXXXX)
 	lda #%10011101 ; setting platforms XXXXX pos clamped between [00000, 11101] (inclusive) (from left to right)
 	ldx #0

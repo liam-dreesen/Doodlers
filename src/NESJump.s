@@ -59,6 +59,7 @@ platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which namet
 platform_chosen_nametable_ppu_adress_hb: .res 1
 is_nametable_2_used: .res 1 ;For drawing
 
+;NEVER EVER CHANGE THESE NUMBERS MANUALLY, READ FUCKING ONLY!!!!!
 random_number_hb: .res 1
 random_number_lb: .res 1
 
@@ -89,7 +90,12 @@ irq:
 ; Functions
 ;*****************************************************************
 
-.include "Vblanc/C_Vblanc_Functions.s" ;
+.segment "CODE"
+
+.include "Vblanc/C_Vblanc_Functions.s"
+.include "Start/C_Start_Functions.s"
+.include "General/C_Random.s"
+
 ;*****************************************************************
 ; SETUP
 ;*****************************************************************
@@ -174,7 +180,7 @@ wait_vblank2:
 ;*****************************************************************
 
 .proc main
-.include "C_Start.s"
+.include "Start/C_Start.s"
 .include "C_Mainloop.s"
 .endproc
 
