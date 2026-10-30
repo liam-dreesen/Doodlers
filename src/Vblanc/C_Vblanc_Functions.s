@@ -118,7 +118,7 @@ platform_inactive:
     sta PPU_SCROLL ; actually loads in A which is 0
     lda scroll_y ; loads the scroll_y into the y position of ppu_scroll
     sta PPU_SCROLL ; actually loads the scroll_y
-
+;
 	lda scroll_y ; loads scroll_y into a
 	cmp #239 ; compared if scroll_y is equal to 239
 	bne continue ; if not equal skip the rest of this code

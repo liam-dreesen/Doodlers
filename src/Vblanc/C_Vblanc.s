@@ -15,7 +15,7 @@
 	lda nmi_ready
 	bne continue_ppu ; nmi_ready == 0 not ready to update PPU
 	jmp ppu_update_end
-
+	
 
 continue_ppu:
 	cmp #2 ; nmi_ready == 2 turns rendering off -> for the heavy ppu writes
@@ -23,9 +23,10 @@ continue_ppu:
 	lda #%00000000
 	sta PPU_MASK ; turns off rendering for ppu
 
-
-	;TESTING SOME STUFF!!!!
-
+	lda ppu_control_copy
+	and #%01111111    ; first bit sets nmi interrupts on or off, need to be off for heavy rendering
+	sta PPU_CONTROL
+	
 	lda #>(PPU_NAMETABLE_TWO_START-32) ;get the high byte of the Address ($2000) -> will load $20 into A ; -32 because the addition will always happen at least once
 	sta platform_chosen_nametable_ppu_adress_hb ;Drawing the platforms high byte adress of the wanted nametable
 
@@ -47,21 +48,14 @@ continue_ppu:
 	sta platform_use_nametable_2
 
 	jsr reset_nametables
-	
-	;lda #>(PPU_NAMETABLE_ONE_START-32) ;get the high byte of the Address ($2000) -> will load $20 into A ; -32 because the addition will always happen at least once
-	;sta platform_chosen_nametable_ppu_adress_hb ;Drawing the platforms high byte adress of the wanted nametable
-
-	;lda #<(PPU_NAMETABLE_ONE_START-32) ; now store low byte ($2000 -> stores $00) ; -32 because the addition will always happen at least once
-	;sta platform_chosen_nametable_ppu_adress_lb ;Drawing the platforms low byte adress of the wanted nametable
-
-	;lda #0
-	;sta platform_use_nametable_2
-
-
-
 	ldx #0
 	stx nmi_ready
-	jmp ppu_update_end  ;Update heavy stuff change this if needed.
+
+	lda ppu_control_copy
+	and #%11111111    ; first bit sets nmi interrupts on, set it back on to continue code
+	sta PPU_CONTROL
+
+	jmp ppu_update_end
 
 
 cont_render:

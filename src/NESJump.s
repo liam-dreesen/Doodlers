@@ -63,6 +63,7 @@ scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1
 
+bool: .res 1
 
 platform_array_nametable1: .res AMOUNT_PLATFORMS_PER_NAMETABLE ; Important for physics the XXXXX is referring to the left most tile of the 3 tile width platform
 platform_array_nametable2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
