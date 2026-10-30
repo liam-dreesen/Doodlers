@@ -13,7 +13,15 @@
  	bne mainloop
 
     ;Code here
-	
+
+	dec scroll_y
+	lda scroll_y
+	cmp #0
+	bne continue_from_scroll
+	lda #240
+	sta scroll_y
+
+continue_from_scroll:
 
 endLoop:
  	lda #1

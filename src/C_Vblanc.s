@@ -73,11 +73,24 @@ scroll:
 
 
     ;Restore the scroll corectly
+
+	
+
     lda PPU_STATUS ;Restores the toggle write
     lda scroll_x
     sta PPU_SCROLL
     lda scroll_y
-    sta PPU_SCROLL    
+    sta PPU_SCROLL
+
+	lda scroll_y
+	cmp #240
+	bne continue
+	lda ppu_control_copy
+	eor #$02
+	sta PPU_CONTROL
+	sta ppu_control_copy
+
+continue:
 
 ppu_update_end:
 	; restore registers and return

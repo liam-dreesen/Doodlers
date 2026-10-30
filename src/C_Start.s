@@ -15,6 +15,15 @@ paletteloop:
 	bcc paletteloop
 
 	;START CODE
+	lda PPU_CONTROL
+	lda #$20
+	sta PPU_ADDRESS
+	lda #$00
+	sta PPU_ADDRESS
+	lda #$21
+	sta PPU_DATA
+	sta PPU_DATA
+	sta PPU_DATA
     
     
 .endproc

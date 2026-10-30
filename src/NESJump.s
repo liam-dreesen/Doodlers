@@ -53,6 +53,7 @@ nmi_ready: .res 1 ;NMI
 
 scroll_x: .res 1
 scroll_y: .res 1
+temp_zp_byte: .res 1
 ppu_control_copy: .res 1
 
 ;*****************************************************************
