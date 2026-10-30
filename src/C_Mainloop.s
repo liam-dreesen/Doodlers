@@ -14,6 +14,14 @@
 
     ;Code here
 	
+	dec scroll_y
+	lda scroll_y
+	cmp #255
+	bne continue_from_scroll
+	lda #239
+	sta scroll_y
+
+continue_from_scroll:
 
 endLoop:
  	lda #1

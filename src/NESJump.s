@@ -54,11 +54,19 @@ nmi_ready: .res 1 ;NMI
 temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
+
+platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which nametable we will draw to
+platform_chosen_nametable_ppu_adress_hb: .res 1
+platform_use_nametable_2: .res 1 ;For drawing
+
 scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1
+
+
 platform_array_nametable1: .res AMOUNT_PLATFORMS_PER_NAMETABLE ; Important for physics the XXXXX is referring to the left most tile of the 3 tile width platform
 platform_array_nametable2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
+
 
 ;*****************************************************************
 ; RAM
@@ -79,8 +87,7 @@ irq:
 ; Functions
 ;*****************************************************************
 
-.include "C_Functions.s" ; NOT READY YET
-
+.include "Vblanc/C_Vblanc_Functions.s" ;
 ;*****************************************************************
 ; SETUP
 ;*****************************************************************
@@ -157,7 +164,7 @@ wait_vblank2:
 ;*****************************************************************
 
 .proc nmi
-.include "C_Vblanc.s"
+.include "Vblanc/C_Vblanc.s"
 .endproc
 
 ;*****************************************************************
