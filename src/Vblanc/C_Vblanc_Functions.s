@@ -2,9 +2,44 @@
 ; Functions
 ;*****************************************************************
 
-; put your functions here: .proc and .endproc; jump to with: jmp name_func
+.proc draw_platform_nametables
+    ;Based on what you put in A, it will either draw the platforms in nametable 1 or 2
 
-.proc reset_nametables
+
+    ;RELIES ON THE FACT THAT YOU PUT IN A, 0 or 1
+    ;If 0 it will draw the platforms in nametable 1, if 2 in nametable 2
+    cmp #0
+    bne draw_nametable_platforms_2
+
+draw_nametable_platforms_1:
+	lda #>(PPU_NAMETABLE_ONE_START-32) ;get the high byte of the Address ($2000) -> will load $20 into A ; -32 because the addition will always happen at least once
+	sta platform_chosen_nametable_ppu_adress_hb ;Drawing the platforms high byte adress of the wanted nametable
+
+	lda #<(PPU_NAMETABLE_ONE_START-32) ; now store low byte ($2000 -> stores $00) ; -32 because the addition will always happen at least once
+	sta platform_chosen_nametable_ppu_adress_lb ;Drawing the platforms low byte adress of the wanted nametable
+
+	lda #0 ;Loads 0 in is_nametable_2_used. Which will draw platforms of nametable 1
+	sta is_nametable_2_used
+
+	jsr draw_platform_nametable
+    rts
+
+draw_nametable_platforms_2:
+	lda #>(PPU_NAMETABLE_TWO_START-32) ;get the high byte of the Address ($2000) -> will load $20 into A ; -32 because the addition will always happen at least once
+	sta platform_chosen_nametable_ppu_adress_hb ;Drawing the platforms high byte adress of the wanted nametable
+
+	lda #<(PPU_NAMETABLE_TWO_START-32) ; now store low byte ($2000 -> stores $00) ; -32 because the addition will always happen at least once
+	sta platform_chosen_nametable_ppu_adress_lb ;Drawing the platforms low byte adress of the wanted nametable
+
+	lda #1  ;Loads 1 in is_nametable_2_used. Which will draw platforms of nametable 2
+	sta is_nametable_2_used
+
+	jsr draw_platform_nametable
+    rts
+
+.endproc
+
+.proc draw_platform_nametable
 ;; Important!
 ; for setting up the nametables this way the XXXXX of ATTXXXXX of the platforms in the array cannot be at 11111 or 11110 because
 ; otherwise 1 or 2 parts (respectively) of the 3 tile wide platform will be drawn on the next row 
@@ -26,11 +61,14 @@ loop_platform_array_nt1:
     inx ; increment needed for the cmp statement cpy temp_zp_byte0
     stx temp_zp_byte0 ; used later to see which row the platform needs to be drawn
     dex ; restoring current platform index
-    lda platform_array_nametable1, X ; getting the platform (ATTXXXXX) into register A
-    
-    ldy platform_use_nametable_2
-    bne :+
-    lda platform_array_nametable2, X
+
+    ;Based on whats defined in is_nametable_2_used, will use the correctly ram of the defined platforms
+    .proc choose_ram_1 
+    lda platform_array_nametable_1, X ;getting the platform (ATTXXXXX) into register A
+    ldy is_nametable_2_used ;Checks wether to use ram of nametable 1 or 2
+    beq :+ ;If it is 0, continue (this means we use the platform ram of nametable 1)
+        lda platform_array_nametable_2, X ;Otherwise use the ram of nametable 2
+    .endproc
 
     :
     and #%10000000 ; getting active bit out of A (which is the current platform in the array) ; side effect A is replaced with result!
@@ -60,7 +98,14 @@ increment_current_nt_addr: ; ($2000 + 32 * platform_index)
     cpy temp_zp_byte0; comparing x to y
     bne increment_current_nt_addr
 
-    lda platform_array_nametable1, X ; Getting the platform data in the array, at the index held by X
+    .proc choose_ram_2
+    lda platform_array_nametable_1, X ; Getting the platform data in the array, at the index held by X
+    ldy is_nametable_2_used ;Checks wether to use ram of nametable 1 or 2
+    beq :+;If it is 0, continue (this means we use the platform ram of nametable 1)
+        lda platform_array_nametable_2, X;Otherwise use the ram of nametable 2
+    .endproc
+
+    :
     and #%00011111 ; getting only 000XXXXX out of ATTXXXXX ; replaces A with result
     sta temp_zp_byte0
     lda temp_zp_byte1 ; getting low byte address in nametable of current platform

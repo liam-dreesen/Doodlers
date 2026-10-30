@@ -57,16 +57,17 @@ temp_zp_byte2: .res 1
 
 platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which nametable we will draw to
 platform_chosen_nametable_ppu_adress_hb: .res 1
-platform_use_nametable_2: .res 1 ;For drawing
+is_nametable_2_used: .res 1 ;For drawing
+
+random_number_hb: .res 1
+random_number_lb: .res 1
 
 scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1
 
-bool: .res 1
-
-platform_array_nametable1: .res AMOUNT_PLATFORMS_PER_NAMETABLE ; Important for physics the XXXXX is referring to the left most tile of the 3 tile width platform
-platform_array_nametable2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
+platform_array_nametable_1: .res AMOUNT_PLATFORMS_PER_NAMETABLE ; Important for physics the XXXXX is referring to the left most tile of the 3 tile width platform
+platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 
 ;*****************************************************************
