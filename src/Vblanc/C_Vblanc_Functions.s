@@ -124,10 +124,10 @@ platform_inactive:
 	bne continue ; if not equal skip the rest of this code
 	lda ppu_control_copy ; loads the copy of sppu_control into A
 	eor #%00000010 ; switched which nametable is currently being added from
-	sta PPU_CONTROL ; stores the new result into 
-	sta ppu_control_copy
+	sta PPU_CONTROL ; stores the new result into ppu_control
+	sta ppu_control_copy ; stores a copy of ppu_control
     
-continue:
-    rts
+continue: ; continue label
+    rts ; return back to the o
 
 .endproc

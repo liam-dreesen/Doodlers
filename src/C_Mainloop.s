@@ -14,11 +14,11 @@
 
     ;Code here
 	
-	dec scroll_y
-	lda scroll_y
-	cmp #255
-	bne continue_from_scroll
-	lda #239
+	dec scroll_y ; deceases the value in scroll_y
+	lda scroll_y ; loads the value from scroll_y into A
+	cmp #255 ; checks if there happened a overflow from 0 to 255 (negative overflow)
+	bne continue_from_scroll ; skips if an overflow didn't happen
+	lda #239 ; sets the 
 	sta scroll_y
 
 continue_from_scroll:

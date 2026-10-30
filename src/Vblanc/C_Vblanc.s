@@ -35,6 +35,18 @@ continue_ppu:
 	lda #0
 	sta platform_use_nametable_2
 
+	jsr reset_nametables
+	
+	lda #>(PPU_NAMETABLE_ONE_START-32) ;get the high byte of the Address ($2000) -> will load $20 into A ; -32 because the addition will always happen at least once
+	sta platform_chosen_nametable_ppu_adress_hb ;Drawing the platforms high byte adress of the wanted nametable
+
+	lda #<(PPU_NAMETABLE_ONE_START-32) ; now store low byte ($2000 -> stores $00) ; -32 because the addition will always happen at least once
+	sta platform_chosen_nametable_ppu_adress_lb ;Drawing the platforms low byte adress of the wanted nametable
+
+	lda #0
+	sta platform_use_nametable_2
+
+	jsr reset_nametables
 	
 	;lda #>(PPU_NAMETABLE_ONE_START-32) ;get the high byte of the Address ($2000) -> will load $20 into A ; -32 because the addition will always happen at least once
 	;sta platform_chosen_nametable_ppu_adress_hb ;Drawing the platforms high byte adress of the wanted nametable
@@ -94,7 +106,7 @@ scroll:
 
 	;Update nmi stuff here
 
-	;jsr scroll_behaviour
+	jsr scroll_behaviour
 
 ppu_update_end:
 	; restore registers and return
