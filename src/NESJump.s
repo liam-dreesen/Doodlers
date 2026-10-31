@@ -76,6 +76,8 @@ platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
 
+player_x: .res 1
+player_y: .res 1
 
 ;*****************************************************************
 ; RAM
@@ -100,6 +102,7 @@ irq:
 
 .include "Vblanc/C_Vblanc_Functions.s"
 .include "Start/C_Start_Functions.s"
+.include "Mainloop/C_Mainloop_Functions.s"
 .include "General/C_Random.s"
 
 ;*****************************************************************
@@ -187,7 +190,7 @@ wait_vblank2:
 
 .proc main
 .include "Start/C_Start.s"
-.include "C_Mainloop.s"
+.include "Mainloop/C_Mainloop.s"
 .endproc
 
 ;*****************************************************************
@@ -196,10 +199,12 @@ wait_vblank2:
 
 .segment "RODATA"
 default_palette:
+; tile palletes
 .byte $0F,$00,$22,$23 ; bg0 basicPlatform
 .byte $0F,$09,$19,$29 ; bg1 green
 .byte $0F,$01,$11,$21 ; bg2 blue
 .byte $0F,$00,$10,$30 ; bg3 greyscale
+; sprite palletes
 .byte $0F,$18,$28,$38 ; sp0 yellow
 .byte $0F,$14,$24,$34 ; sp1 purple
 .byte $0F,$1B,$2B,$3B ; sp2 teal

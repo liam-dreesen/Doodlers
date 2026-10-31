@@ -13,6 +13,8 @@
  	bne mainloop
 
     ;Code here
+
+	jsr update_player
 	
 	dec scroll_y ; deceases the value in scroll_y
 	lda scroll_y ; loads the value from scroll_y into A

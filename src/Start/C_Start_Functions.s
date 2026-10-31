@@ -68,19 +68,74 @@ iterate_platforms_loop:
 .endproc
 
 .proc load_player_sprite
+    ;; constants
+    PLAYER_PALETTE = $00
+
+    clc ; clear carry to not mess up calculations
+
     ; top left of the player's sprite
     ; set sprite Y
- 	lda #200
- 	sta oam
+ 	lda player_y
+    adc #0
+ 	sta oam + (0 * 4) + 0
     ; set sprite X
- 	lda #120
- 	sta oam + 3
+ 	lda player_x
+    adc #0
+ 	sta oam + (0 * 4) + 3
     ; set sprite tile
- 	lda #$10
- 	sta oam + 1
+ 	lda #0
+ 	sta oam + (0 * 4) + 1
     ; set sprite palette
+ 	lda #PLAYER_PALETTE
+ 	sta oam + (0 * 4) + 2
+
+    ; top right of the player's sprite
+    ; set sprite Y
+ 	lda player_y
+    adc #0
+ 	sta oam + (1 * 4) + 0
+    ; set sprite X
+ 	lda player_x
+    adc #8
+ 	sta oam + (1 * 4) + 3
+    ; set sprite tile
  	lda #1
- 	sta oam + 2
+ 	sta oam + (1 * 4) + 1
+    ; set sprite palette
+ 	lda #PLAYER_PALETTE
+ 	sta oam + (1 * 4) + 2
+
+    ; bottom left of the player's sprite
+    ; set sprite Y
+ 	lda player_y
+    adc #8
+ 	sta oam + (2 * 4) + 0
+    ; set sprite X
+ 	lda player_x
+    adc #0
+ 	sta oam + (2 * 4) + 3
+    ; set sprite tile
+ 	lda #2
+ 	sta oam + (2 * 4) + 1
+    ; set sprite palette
+ 	lda #PLAYER_PALETTE
+ 	sta oam + (2 * 4) + 2
+
+    ; bottom right of the player's sprite
+    ; set sprite Y
+ 	lda player_y
+    adc #8
+ 	sta oam + (3 * 4) + 0
+    ; set sprite X
+ 	lda player_x
+    adc #8
+ 	sta oam + (3 * 4) + 3
+    ; set sprite tile
+ 	lda #3
+ 	sta oam + (3 * 4) + 1
+    ; set sprite palette
+ 	lda #PLAYER_PALETTE
+ 	sta oam + (3 * 4) + 2
 
     rts
 .endproc
