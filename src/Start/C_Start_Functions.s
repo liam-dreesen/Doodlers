@@ -66,3 +66,21 @@ iterate_platforms_loop:
 	bne iterate_platforms_loop
 
 .endproc
+
+.proc load_player_sprite
+    ; top left of the player's sprite
+    ; set sprite Y
+ 	lda #200
+ 	sta oam
+    ; set sprite X
+ 	lda #120
+ 	sta oam + 3
+    ; set sprite tile
+ 	lda #$10
+ 	sta oam + 1
+    ; set sprite palette
+ 	lda #1
+ 	sta oam + 2
+
+    rts
+.endproc
