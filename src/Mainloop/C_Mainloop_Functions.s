@@ -3,23 +3,20 @@
 ;*****************************************************************
 
 .proc update_player
-    lda player_y
-    cmp #224 ; compare to see if player reaches the bottom of the screen
-    beq reverse_vel_y_dir ; if yes, reverse negative sign
-    
-    lda player_y
-    cmp #0 ; compare to middle of the screen
-    beq reverse_vel_y_dir ; stop y velocity if reached middle of the screen
-    
-    jmp continue
+    ;; constants
+    BOTTOM_Y = 224 ; 240 (screen y size) - 16 (full sprite size) = 224
 
-reverse_vel_y_dir: ; set y velocity negative sign using carry
-    lda player_vel_y
-    eor #%10000000
-    sta player_vel_y
+    lda player_y
+    cmp #BOTTOM_Y
+    bpl jump
+        jmp continue
+jump:
+    lda player_movement
+    eor #%00000010 ; toggle U to jump
+    sta player_movement
 
 continue:
-    jsr update_player_vel_y
+    jsr update_player_vertical_movement
 
     ; update the player sprite after all calculations are done
 	jsr update_player_sprite
@@ -27,30 +24,81 @@ continue:
     rts
 .endproc
 
-.proc update_player_vel_y
-    lda player_vel_y ; load the player y velocity
-    asl ; shift left to get the negative sign into the carry
-    bcs subtract_vel_y ; branch to subtraction if negative bit (carry) is set
-        ; else add y velocity
-        lda player_vel_y
-        and #%01111111 ; get the y velocity without the negative sign
-        sta temp_zp_byte0 ; store in temp address to later add it
-        lda player_y
-        adc temp_zp_byte0 ; add y velocity that was stored earlier
-        sta player_y
+
+.proc update_player_vertical_movement
+    ;; constants
+    STOP_Y = 170 ; the y position at which player stops relative movement and starts dragging the screen
+    TIMER_STOP = 80 ; max frames for the timer; this determines for how long will the player be dragging the screen
+
+    lda player_movement
+    lsr ; get R into the carry by shifting right
+    bcc move_along_screen ; branch to moving along if R is 0
+        jmp move_relative_to_screen
+
+move_along_screen:
+    inc player_timer ; increment the timer
+    lda player_timer
+    cmp #TIMER_STOP ; check if timer has reached the max count
+    beq toggle_relative ; start moving relatively if timer ended
+        jmp end ; else jump to the end of the subroutine
+toggle_relative:
+    lda #0
+    sta player_timer
+    lda player_movement
+    eor #%00000001 ; toggle R bit
+    sta player_movement
+    
     jmp end
-subtract_vel_y:
-    clc ; clear carry, as it is definetely set by the negative sign
-    lda player_vel_y
-    and #%01111111 ; get the y velocity without the negative sign
-    sta temp_zp_byte0 ; store in temp address to later add it
+
+move_relative_to_screen:
+    lda player_movement
+    lsr ; shift right once to get R into the carry
+    lsr ; shift right second time to get U into the carry
+    bcs move_up ; if U is 1, branch to move up
+        ; else move down
+        inc player_y
+        jmp end
+move_up:
+    dec player_y
+    
     lda player_y
-    sbc temp_zp_byte0 ; subtract y velocity that was stored earlier
-    sta player_y
+    cmp #STOP_Y
+    bmi start_moving_along
+        jmp end
+start_moving_along:
+    lda player_movement
+    and #%11111100 ; setting R and U to 0
+    sta player_movement
 
 end:
     rts
 .endproc
+
+; .proc update_player_vel_y
+;     lda player_vel_y ; load the player y velocity
+;     asl ; shift left to get the negative sign into the carry
+;     bcs subtract_vel_y ; branch to subtraction if negative bit (carry) is set
+;         ; else add y velocity
+;         lda player_vel_y
+;         and #%01111111 ; get the y velocity without the negative sign
+;         sta temp_zp_byte0 ; store in temp address to later add it
+;         lda player_y
+;         clc ; clear carry
+;         adc temp_zp_byte0 ; add y velocity that was stored earlier
+;         sta player_y
+;     jmp end
+; subtract_vel_y:
+;     lda player_vel_y
+;     and #%01111111 ; get the y velocity without the negative sign
+;     sta temp_zp_byte0 ; store in temp address to later add it
+;     lda player_y
+;     clc ; clear carry
+;     sbc temp_zp_byte0 ; subtract y velocity that was stored earlier
+;     sta player_y
+
+; end:
+;     rts
+; .endproc
 
 .proc update_player_sprite
     clc ; clear carry to not mess up calculations

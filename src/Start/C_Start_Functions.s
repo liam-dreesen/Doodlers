@@ -64,7 +64,7 @@ iterate_platforms_loop:
     
 	cpx #AMOUNT_PLATFORMS_PER_NAMETABLE; seeing if x has not hit 30 yet -> yes -> set N = 1
 	bne iterate_platforms_loop
-
+      rts
 .endproc
 
 .proc load_player_sprite
