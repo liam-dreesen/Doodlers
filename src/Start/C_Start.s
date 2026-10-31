@@ -28,8 +28,11 @@ paletteloop:
 	; set player's start position
 	lda #120
 	sta player_x
-	lda #150
+	lda #150 ; DON'T PUT TO 0 TO AVOID PHYSICS GLITCHES!
 	sta player_y
+	; set initial y velocity
+	lda #1
+	sta player_vel_y
 	; load the player's sprite to OAM
 	jsr load_player_sprite
 

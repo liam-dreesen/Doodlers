@@ -51,7 +51,7 @@ oam: .res 256	; sprite OAM data
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
 ;;; !!!!!!!!!!!
-;;; currently used up: [43 bytes (out of 255)]
+;;; currently used up: [46 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -76,8 +76,15 @@ platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
 
+; player position
 player_x: .res 1
 player_y: .res 1
+
+; player y velocity
+; NYYYYYYY
+; Y - the y velocity
+; N - negative sign
+player_vel_y: .res 1
 
 ;*****************************************************************
 ; RAM
