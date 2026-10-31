@@ -48,6 +48,10 @@ oam: .res 256	; sprite OAM data
 ;*****************************************************************
 
 .segment "ZEROPAGE"
+;;; !!!!!!!!!!!
+;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
+;;; !!!!!!!!!!!
+;;; currently used up: [43 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -69,6 +73,8 @@ ppu_control_copy: .res 1
 
 platform_array_nametable_1: .res AMOUNT_PLATFORMS_PER_NAMETABLE ; Important for physics the XXXXX is referring to the left most tile of the 3 tile width platform
 platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
+
+last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
 
 
 ;*****************************************************************

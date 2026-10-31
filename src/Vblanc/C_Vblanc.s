@@ -27,7 +27,9 @@ continue_ppu:
 		and #%01111111    ;first bit sets nmi interrupts on or off, need to be off for heavy rendering
 		sta PPU_CONTROL
 
-		lda #1
+		lda #0 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
+		jsr draw_platform_nametables
+		lda #1 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
 		jsr draw_platform_nametables
 	
 		ldx #0 ;Tells the vblanc, to tell we do not currently need to update the graphics
