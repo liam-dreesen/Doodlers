@@ -6,6 +6,7 @@
 ;;; Summary:
 ; will randomize platform array of a nametable given through argument
 ; --> Param: (y == 0 ? nt1 : nt2)
+; --> Will overwrite temp_zp_byte0 ; in case that code called in another function that also uses it, edit the code so it restores temp_zp_byte0 (use stack for this)
 ;;;
 .proc randomize_platform_arrays
 ;This code is meant to be callable for both nametables and randomizes their x positions and activity, use the randomness for this!
@@ -52,8 +53,13 @@ iterate_platforms_loop:
     ; to keep the game playable and not have platforms to removed from one another:
     ; How:
     ;   current y pos is held by X
-    ;   push a to stack and txa
-    ;   subtract threshold from A
+    ;   push a to stack 
+    ;   transfer x to a with X being current y position
+    ;   subtract current - previous -> if overflow occurs (meaning previous bigger then current) -> then we just switched nt
+    ;   check if overflow occured:
+    ;       true: distance between = #AMOUNT_PLATFORMS_PER_NAMETABLE - previous_y_pos + current_y_pos -> store in A
+    ;       false: distance between = A (has already been calculated) (remember: current - previous)
+    ;   subtract threshold from A (A being distance between)
     ;   if result:
     ;       pos: (platforms too far apart)
     ;           current platform is set to active
@@ -61,10 +67,23 @@ iterate_platforms_loop:
     ;       neg: (platforms close in range)
     ;           just continue
     pha
-    txa ; get current platform y pos into a
+    ; the following block of code will get the distance between previous and current platform
+    txa ; get current_platform_y_pos into a
     sec ; set carry before subtraction
+    sbc last_y_pos_prev_platform ; overflow example: 2 - 29 -> overflows and clears carry
+    ; if result overflowed (carry is clear (for subtraction)) then change nt occured -> then we need to do 30 - last_y_pos + current_y_pos to find distance
+    bcs no_overflow_occured ; if no overflow occured, than distance_between the 2 platforms is correct so go onto check if under threshold
+    
+    stx temp_zp_byte0 ; for sbc a with current_y_pos which is stored in X we have to supply an address
+    ;doing computation 30 - last_y_pos + current_y_pos to find distance ; (30 = amount_platforms_per_nametable)
+    lda #AMOUNT_PLATFORMS_PER_NAMETABLE
+    sec ; setting carry before subtraction
     sbc last_y_pos_prev_platform
-    sec ; overflow here is good, we need negative numbers too (in case prev y pos is from nt1 when currently in nt2), we don't need to subtract an extra 1 here
+    clc ; clearing carry before addition
+    adc temp_zp_byte0
+
+no_overflow_occured:
+    sec ; setting carry before addition (in case we had an overflow)
     sbc #PLATFORM_Y_DISTANCE_THRESHOLD ; now we have distance between 2 platforms and we subtract the threshold from it
     bmi :+ ; if threshold not exceeded then keep negative
     ; do not get original A random byte for platform back from stack here, this is done in set_current_platform_active!
