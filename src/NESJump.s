@@ -76,6 +76,9 @@ platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
 
+is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
+needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
+
 ; player position
 player_x: .res 1
 player_y: .res 1
@@ -111,6 +114,7 @@ irq:
 .include "Start/C_Start_Functions.s"
 .include "Mainloop/C_Mainloop_Functions.s"
 .include "General/C_Random.s"
+.include "General/C_Start_Screen.s"
 
 ;*****************************************************************
 ; SETUP
@@ -157,6 +161,9 @@ clear_ram:
 	sta $0700,x
 	inx
 	bne clear_ram
+
+	;THIS IS ADDED SO WE START WITH THE START SCREEN
+	jsr activate_start_screen
 
 	;HIDE all sprites offscreen at Y = 255
 	lda #255

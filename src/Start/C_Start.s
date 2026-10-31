@@ -24,6 +24,7 @@ paletteloop:
 	jsr randomize_platform_arrays
 
 
+	jmp :+
 	;; player setup
 	; set player's start position
 	lda #120
@@ -35,7 +36,7 @@ paletteloop:
 	sta player_vel_y
 	; load the player's sprite to OAM
 	jsr load_player_sprite
-
+	:
 
 	lda #2
 	sta nmi_ready; -> put ppu rendering off for the heavy nametable update in the beginning of the game

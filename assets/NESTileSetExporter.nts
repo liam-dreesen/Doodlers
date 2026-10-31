@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<NESTileSet selectedPaletee="0" palette="48,11,26,58;50,34,18,2;51,35,19,3;52,36,20,4">
+<NESTileSet selectedPaletee="2" palette="48,11,26,58;50,34,18,2;61,32,16,0;52,36,20,4">
 <PatternTables>
 <PatternTable name="" >
 <Pattern data="00000000000000000000000000000000" />
@@ -10,7 +10,7 @@
 <Pattern data="00c020201010511f0000c0c0e0e0a0e0" />
 <Pattern data="80ff80ff7f49496d7f7f7f7f00000000" />
 <Pattern data="1ff110f0e02020b0e0e0e0e000000000" />
-<Pattern data="00000000000000000000000000000000" />
+<Pattern data="ffffffffffffffff0000000000000000" />
 <Pattern data="00000000000000000000000000000000" />
 <Pattern data="00000000000000000000000000000000" />
 <Pattern data="00000000000000000000000000000000" />

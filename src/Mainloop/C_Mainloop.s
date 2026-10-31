@@ -12,8 +12,14 @@
  	cmp #0
  	bne mainloop
 
-    ;Code here
+	;This decides whether to use the start screen or the gameplay loop
+	lda is_at_start_screen
+	beq update_code
+		;START SCREEN CODE HERE
+		jmp endLoop
 
+update_code: 
+    ;GAMEPLAY LOOP Code here
 	jsr update_player
 	
 	dec scroll_y ; deceases the value in scroll_y
@@ -26,9 +32,12 @@
 continue_from_scroll:
 
 endLoop:
- 	lda #1
- 	sta nmi_ready
+	lda nmi_ready ;This keeps it if 2 is put in, it stays at 2. IMPORTANT
+	cmp #2
+		beq end
+ 		lda #1
+ 		sta nmi_ready
+end:
  	jmp mainloop
-
 
 .endproc
