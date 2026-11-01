@@ -6,28 +6,28 @@
     ;; constants
     BOTTOM_Y = 224 ; 240 (screen y size) - 16 (full sprite size) = 224
 
-    lda player_y
-    cmp #BOTTOM_Y
-    bpl jump
-        jmp continue
+    lda player_y ; loads the value of player_y into A
+    cmp #BOTTOM_Y ; checks if player_y value is bigger then or below the BOTTOM_Y
+    bpl jump ; jumps to jump of so 
+        jmp continue ; otherwise continue
 jump:
-    lda player_movement
-    eor #%00000010 ; toggle U to jump
-    sta player_movement
+    lda player_movement ; loads player_movement into A
+    eor #%00000010 ; toggle U to jump, so it goes up
+    sta player_movement ; stores updates player_movement back
 
 continue:
-    jsr update_player_vertical_movement
-
+    jsr update_player_vertical_movement ; calls function for vertical movement
+    jsr update_player_horizontal_movement ; calls funtion for horizontal movement
     ; update the player sprite after all calculations are done
-	jsr update_player_sprite
+    jsr update_player_sprite
 
-    rts
+    rts ; returns
 .endproc
 
 
 .proc update_player_vertical_movement
     ;; constants
-    STOP_Y = 170 ; the y position at which player stops relative movement and starts dragging the screen
+    STOP_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
     TIMER_STOP = 80 ; max frames for the timer; this determines for how long will the player be dragging the screen
 
     lda player_movement
@@ -72,6 +72,25 @@ start_moving_along:
 
 end:
     rts
+.endproc
+
+.proc update_player_horizontal_movement
+
+   lda input_buffer ; loads input_buffer into A
+   and #PAD_LEFT ; does an and to get only the value if PAD_LEFT
+   cmp #PAD_LEFT ; checks if PAD_LEFT bit was actually pressed
+   bne :+ ; jumps to next : if not pressed
+   dec player_x ; decreases the x position if pressed
+:
+   lda input_buffer ; loads input_buffer into A
+   and #PAD_RIGHT ; does an and to get only the value if PAD_RIGHT
+   cmp #PAD_RIGHT ; checks if PAD_RIGHT bit was actually pressed
+   bne :+ ; jumps to next : if not pressed
+   inc player_x ; increases the x position if pressed
+:
+
+   rts
+
 .endproc
 
 ; .proc update_player_vel_y

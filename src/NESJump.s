@@ -51,7 +51,7 @@ oam: .res 256	; sprite OAM data
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
 ;;; !!!!!!!!!!!
-;;; currently used up: [47 bytes (out of 255)]
+;;; currently used up: [77 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -87,6 +87,9 @@ player_y: .res 1
 player_movement: .res 1 ; use this variable to change player's movement behaviour
 player_timer: .res 1 ; timer to track how long does the player move along the screen
 
+; input
+input_buffer: .res 1 ; the input values from the controller
+
 ;*****************************************************************
 ; RAM
 ;*****************************************************************
@@ -112,6 +115,7 @@ irq:
 .include "Start/C_Start_Functions.s"
 .include "Mainloop/C_Mainloop_Functions.s"
 .include "General/C_Random.s"
+.include "General/C_Controller_Input.s"
 
 ;*****************************************************************
 ; SETUP

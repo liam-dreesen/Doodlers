@@ -14,6 +14,8 @@
 
     ;Code here
 
+    jsr input_buffer_setup ; calls the function that gets the controller input
+
 	lda player_movement
 	lsr ; shift right to get R in the carry
 	bcs continue_update_player ; if R is 1, continue
@@ -24,6 +26,7 @@ continue_update_player:
 	
 	; dec scroll_y ; decrements the value in scroll_y
 
+	; overflow condition in y direction for scroll_y
 	lda scroll_y ; loads the value from scroll_y into A
 	cmp #255 ; checks if there happened a overflow from 0 to 255 (negative overflow)
 	bne continue_from_scroll ; skips if an overflow didn't happen

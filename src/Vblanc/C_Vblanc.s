@@ -84,6 +84,7 @@ scroll:
 	;Update nmi stuff here
 
 	jsr scroll_behaviour
+	;jsr input_buffer_setup
 
 ppu_update_end:
 	; restore registers and return
