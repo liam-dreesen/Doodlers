@@ -90,6 +90,10 @@ player_jump_timer: .res 1 ; timer to track how long does the player move along t
 ; input
 input_buffer: .res 1 ; the input values from the controller
 
+is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
+needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
+
+
 ;*****************************************************************
 ; RAM
 ;*****************************************************************
@@ -116,6 +120,7 @@ irq:
 .include "Mainloop/C_Mainloop_Functions.s"
 .include "General/C_Random.s"
 .include "General/C_Controller_Input.s"
+.include "General/C_Start_Screen.s"
 
 ;*****************************************************************
 ; SETUP
@@ -162,6 +167,9 @@ clear_ram:
 	sta $0700,x
 	inx
 	bne clear_ram
+
+	;THIS IS ADDED SO WE START WITH THE START SCREEN
+	jsr activate_start_screen
 
 	;HIDE all sprites offscreen at Y = 255
 	lda #255

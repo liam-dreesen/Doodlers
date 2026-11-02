@@ -43,3 +43,14 @@ WEIGHT_PLATFORM_ACTIVE_BIT = 77 ; weight in percentage to calculate randomly wet
                                 ; calculate the following way: (percentage wanted) * 2.55
                                 ; currently set to 77 -> 30% (of platforms are active)
 PLATFORM_Y_DISTANCE_THRESHOLD = 4; (in tiles (so * 8 in pixels)) ; needed for making game playable and not setting two platforms to far apart on y pos
+
+START_SCREEN_TILE = $08
+
+ATRIBUTE_TABLE_AMOUNT = 64
+NAMETABLE_X_TILES = 32
+NAMETABLE_Y_TILES = 30
+
+NAMETABLE_1_ATRIBUTE_hb = $23
+NAMETABLE_1_ATRIBUTE_lb = $C0
+
+START_SCREEN_WANTED_PALETTE = %11111111 ;The palettes for the base background in the start screen
