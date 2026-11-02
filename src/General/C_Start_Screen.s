@@ -88,6 +88,8 @@ jsr start_screen_set_palettes
 jsr start_screen_set_background
 jsr start_screen_set_scroll
 jsr start_screen_set_OAM
+jsr start_screen_draw_name
+jsr start_screen_draw_press_a
 
 ;Tells the game that we have drawn the screen, so it doesnt happen again
 lda #0
@@ -188,4 +190,68 @@ beq loop_y
 
 end:
 rts
+.endproc
+
+.proc start_screen_draw_name
+;Draws NESJUMP at the start screen
+
+first_loop_setup: ;Sets up the first horizontal draw of NESJUMP
+lda PPU_STATUS ;Resets the write toggle
+lda #NAME_START_SCREEN_GAME_POSITION_HB ;Load the hb of the wanted position where we want to draw NESjump
+sta PPU_ADDRESS ;Store in ppu adress
+lda #NAME_START_SCREEN_GAME_POSITION_LB ;Load the lb of the wanted position where we want to draw NESjump
+sta PPU_ADDRESS ;Store in ppu adress
+
+ldx #0 ;Loop idx
+lda #NAME_START_SCREEN_GAME_START_TILE ;The amount of wanted tiles we horizontally want to draw
+
+first_loop:
+sta PPU_DATA ;Draw the tile to our screen
+clc ;Clear carry
+adc #1 ;Add 1 to A which holds our tile -> tiles are setup so you just need to increment a for the right tile.
+
+inx ;Increase loop idx
+cpx #NAME_START_SCREEN_GAME_HORIZONTAL_LENGTH ;Checks if we have the horizontal length we want
+beq second_loop_setup ;Keep looping if we do not yet have the length of the horizontal draw
+    jmp first_loop
+
+
+second_loop_setup:
+lda PPU_STATUS ;Resets the write toggle
+lda #NAME_START_SCREEN_GAME_POSITION_HB ;Load the hb of the wanted position where we want to draw NESjump
+sta PPU_ADDRESS ;Store in ppu adress
+lda #(NAME_START_SCREEN_GAME_POSITION_LB + $20)  ;Load the hb of the wanted position where we want to draw NESjump, +32 because we want it beneath the other letters
+sta PPU_ADDRESS ;Store in ppu adress
+
+ldx #0 ;Loop idx
+lda #(NAME_START_SCREEN_GAME_START_TILE + NAME_START_SCREEN_GAME_HORIZONTAL_LENGTH)  ;The amount of wanted tiles we horizontally want to draw
+;we add 8 because we want to keep drawing from where we left off
+
+second_loop:
+sta PPU_DATA ;Draw the tile to our screen
+clc ;Clear carry
+adc #1 ;Add 1 to A which holds our tile -> tiles are setup so you just need to increment a for the right tile.
+
+inx ;Increase loop idx
+cpx #NAME_START_SCREEN_GAME_HORIZONTAL_LENGTH ;Checks if we have the horizontal length we want
+beq end ;Keep looping if we do not yet have the length of the horizontal draw
+    jmp second_loop
+
+end:
+rts
+.endproc
+
+.proc start_screen_draw_press_a
+
+lda PPU_STATUS
+lda #$20
+sta PPU_ADDRESS
+lda #$00
+sta PPU_ADDRESS
+
+lda start_screen_text
+sta PPU_DATA
+
+rts
+
 .endproc
