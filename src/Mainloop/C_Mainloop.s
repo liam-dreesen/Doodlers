@@ -19,6 +19,7 @@
 	lda is_at_start_screen
 	beq update_code
 		;START SCREEN CODE HERE
+		jsr update_random_seed_start_screen ;Updates the random seed based on the frames
 		jsr start_gameplay_loop_player_input ;This goes to gameplay loop if A is pressed
 		jmp endLoop
 
