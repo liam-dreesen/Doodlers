@@ -85,7 +85,7 @@ player_y: .res 1
 ; R - 1 if players move relative to the screen, 0 if player drags the screen
 ; U - 1 if relative movement is up
 player_movement: .res 1 ; use this variable to change player's movement behaviour
-player_timer: .res 1 ; timer to track how long does the player move along the screen
+player_jump_timer: .res 1 ; timer to track how long does the player move along the screen
 
 ; input
 input_buffer: .res 1 ; the input values from the controller
