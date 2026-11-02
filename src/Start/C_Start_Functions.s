@@ -6,6 +6,7 @@
 ;;; Summary:
 ; will randomize platform array of a nametable given through argument
 ; --> Param: (y == 0 ? nt1 : nt2)
+; --> Will overwrite temp_zp_byte0 ; in case that code called in another function that also uses it, edit the code so it restores temp_zp_byte0 (use stack for this)
 ;;;
 .proc randomize_platform_arrays
 ;This code is meant to be callable for both nametables and randomizes their x positions and activity, use the randomness for this!
@@ -29,7 +30,76 @@ iterate_platforms_loop:
     lda random_number_hb
     :
 
+    ; Applying weight to A bit of (ATTXXXXX)
+    ; same logic can be applied to apply weigth to TT (type platform)
+    ; push our current platform byte to stack first
+    ; we will xor first random_byte_lb with _hb to get a new number
+    ; then subtract the constant percentage from it (multiplied already by 2.55 (because range is not [0,100], but [0,255]) (stored in macros = WEIGHT_PLATFORM_ACTIVE_BIT))
+    ; if result:
+    ;   negative: pop current byte platform off stack and set not active
+    ;   else: pop current byte platform off stack and set active
+    pha ; keep current rand byte platform save on stack
+    lda random_number_lb
+    ; no clear carry here, because we want new random number -> saves instruction and more randomness
+    adc random_number_hb
+    sec ; set carry before subtraction
+    sbc #WEIGHT_PLATFORM_ACTIVE_BIT ; applying weight here (if negative then not active, else active)
+    bpl set_current_platform_active ; two '+', because i check another condition in the set to not active
+    ; currently in case: active bit has to be set to inactive
+    pla ; get original rand byte platform back
+    and #%01111111 ; set only A bit to inactive
+
+    ; Here we check if y distance between current and prev platform is smaller then threshold amount
+    ; to keep the game playable and not have platforms to removed from one another:
+    ; How:
+    ;   current y pos is held by X
+    ;   push a to stack 
+    ;   transfer x to a with X being current y position
+    ;   subtract current - previous -> if overflow occurs (meaning previous bigger then current) -> then we just switched nt
+    ;   check if overflow occured:
+    ;       true: distance between = #AMOUNT_PLATFORMS_PER_NAMETABLE - previous_y_pos + current_y_pos -> store in A
+    ;       false: distance between = A (has already been calculated) (remember: current - previous)
+    ;   subtract threshold from A (A being distance between)
+    ;   if result:
+    ;       pos: (platforms too far apart)
+    ;           current platform is set to active
+    ;           prev y pos in zp is replaced with current y pos (inside X)
+    ;       neg: (platforms close in range)
+    ;           just continue
+    pha
+    ; the following block of code will get the distance between previous and current platform
+    txa ; get current_platform_y_pos into a
+    sec ; set carry before subtraction
+    sbc last_y_pos_prev_platform ; overflow example: 2 - 29 -> overflows and clears carry
+    ; if result overflowed (carry is clear (for subtraction)) then change nt occured -> then we need to do 30 - last_y_pos + current_y_pos to find distance
+    bcs no_overflow_occured ; if no overflow occured, than distance_between the 2 platforms is correct so go onto check if under threshold
+    
+    stx temp_zp_byte0 ; for sbc a with current_y_pos which is stored in X we have to supply an address
+    ;doing computation 30 - last_y_pos + current_y_pos to find distance ; (30 = amount_platforms_per_nametable)
+    lda #AMOUNT_PLATFORMS_PER_NAMETABLE
+    sec ; setting carry before subtraction
+    sbc last_y_pos_prev_platform
+    clc ; clearing carry before addition
+    adc temp_zp_byte0
+
+no_overflow_occured:
+    sec ; setting carry before addition (in case we had an overflow)
+    sbc #PLATFORM_Y_DISTANCE_THRESHOLD ; now we have distance between 2 platforms and we subtract the threshold from it
+    bmi :+ ; if threshold not exceeded then keep negative
+    ; do not get original A random byte for platform back from stack here, this is done in set_current_platform_active!
+    jmp set_current_platform_active ; else jump to set platform active code
+:
+    pla
+    jmp skip_clamping ; we skip clamping the value to a valid range because it is inactive anyway
+
+set_current_platform_active:
+    stx last_y_pos_prev_platform ; update prev platform y pos
+    pla ; get original rand byte platform back
+    ora #%10000000 ; set only A bit to active
+
+
     ; check to see if rand numbers in A it's XXXXX bytes are clamped between [00000, 11101] (inclusive)
+    ; this part is skipped if platform inactive
     ; How: 
     ;   first push rand number to stack
     ;   then and with 00011111 ; isolating the XXXXX
@@ -45,18 +115,20 @@ iterate_platforms_loop:
     sec ; set carry before subtraction
     sbc #%00000010 ; subtracting #2 here, basically clamping the value
     jmp :++ ; jumping further to not pop stack again
-    :
+:
     pla ; in case already withing range -> just get full random byte back
-    :
+:
 
+skip_clamping: ; when platform inactive clamping is wasted instructions
+
+    ;choosing in which nametable array to store platform byte
     cpy #0 ; checking argument here -> if y == 0 -> use nt1, otherwise nt2
     bne :+
 	sta platform_array_nametable_1, x; setting the (ATTXXXXX) to all the platforms in the array, by incrementing x
-    :
-    cpy #0
-    beq :+
+    jmp :++
+:
     sta platform_array_nametable_2, x; setting the (ATTXXXXX) to all the platforms in the array, by incrementing x
-    :
+:
 	
     inx
     pla ; get back wether we use hb or lb

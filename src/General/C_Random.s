@@ -7,10 +7,10 @@
 ;For now we will use a predefined seed -> easy to extend upon if we already have a function for it
 ;ALSO dont forget this can never ever be 0 so do a check when doing a random seed!!!
 
-lda #$21
+lda #$45
 sta random_number_hb
 
-lda #$F3
+lda #$A6
 sta random_number_lb
 rts
 
