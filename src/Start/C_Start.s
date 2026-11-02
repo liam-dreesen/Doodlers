@@ -25,6 +25,20 @@ paletteloop:
 	ldy #1 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
 	jsr randomize_platform_arrays
 
+
+	;; player setup
+	; set player's start position
+	lda #120
+	sta player_x
+	lda #150 ; DON'T PUT TO 0 TO AVOID PHYSICS GLITCHES!
+	sta player_y
+	; set player movement info
+	lda #%00000001 ; R = 1 (player will move relative to the screen), U = 0 (player will not move up, so it will move down)
+	sta player_movement
+	; load the player's sprite to OAM
+	jsr load_player_sprite
+
+
 	lda #2
 	sta nmi_ready; -> put ppu rendering off for the heavy nametable update in the beginning of the game
 	

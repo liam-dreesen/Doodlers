@@ -51,7 +51,7 @@ oam: .res 256	; sprite OAM data
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
 ;;; !!!!!!!!!!!
-;;; currently used up: [43 bytes (out of 255)]
+;;; currently used up: [77 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -76,6 +76,19 @@ platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
 
+; player position
+player_x: .res 1
+player_y: .res 1
+
+; player movement info byte
+; ------UR (all the "-" bits can be used for anything else)
+; R - 1 if players move relative to the screen, 0 if player drags the screen
+; U - 1 if relative movement is up
+player_movement: .res 1 ; use this variable to change player's movement behaviour
+player_jump_timer: .res 1 ; timer to track how long does the player move along the screen
+
+; input
+input_buffer: .res 1 ; the input values from the controller
 
 ;*****************************************************************
 ; RAM
@@ -100,7 +113,9 @@ irq:
 
 .include "Vblanc/C_Vblanc_Functions.s"
 .include "Start/C_Start_Functions.s"
+.include "Mainloop/C_Mainloop_Functions.s"
 .include "General/C_Random.s"
+.include "General/C_Controller_Input.s"
 
 ;*****************************************************************
 ; SETUP
@@ -187,7 +202,7 @@ wait_vblank2:
 
 .proc main
 .include "Start/C_Start.s"
-.include "C_Mainloop.s"
+.include "Mainloop/C_Mainloop.s"
 .endproc
 
 ;*****************************************************************
@@ -196,10 +211,12 @@ wait_vblank2:
 
 .segment "RODATA"
 default_palette:
+; tile palletes
 .byte $0F,$00,$22,$23 ; bg0 basicPlatform
 .byte $0F,$09,$19,$29 ; bg1 green
 .byte $0F,$01,$11,$21 ; bg2 blue
 .byte $0F,$00,$10,$30 ; bg3 greyscale
+; sprite palletes
 .byte $0F,$18,$28,$38 ; sp0 yellow
 .byte $0F,$14,$24,$34 ; sp1 purple
 .byte $0F,$1B,$2B,$3B ; sp2 teal
