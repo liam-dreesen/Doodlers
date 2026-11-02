@@ -3,8 +3,6 @@
 ;*****************************************************************
 
 .segment "CODE"
-.proc nmi_code
-
 
 	; save registers
 	pha
@@ -16,17 +14,31 @@
 
 	lda nmi_ready
 	bne continue_ppu ; nmi_ready == 0 not ready to update PPU
-		jmp ppu_update_end
-
+	jmp ppu_update_end
+	
 
 continue_ppu:
-	cmp #2 ; nmi_ready == 2 turns rendering off
+	cmp #2 ; nmi_ready == 2 turns rendering off -> for the heavy ppu writes
 	bne cont_render
 		lda #%00000000
-		sta PPU_MASK
-		ldx #0
+		sta PPU_MASK ; turns off rendering for ppu
+
+		lda ppu_control_copy
+		and #%01111111    ;first bit sets nmi interrupts on or off, need to be off for heavy rendering
+		sta PPU_CONTROL
+
+		lda #0 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
+		jsr draw_platform_nametables
+		lda #1 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
+		jsr draw_platform_nametables
+	
+		ldx #0 ;Tells the vblanc, to tell we do not currently need to update the graphics
 		stx nmi_ready
-		jmp ppu_update_end  ;Update heavy stuff change this if needed.
+
+		lda ppu_control_copy
+		and #%11111111    ; first bit sets nmi interrupts on, set it back on to continue code
+		sta PPU_CONTROL
+		jmp ppu_update_end
 
 
 cont_render:
@@ -71,13 +83,7 @@ scroll:
 
 	;Update nmi stuff here
 
-
-    ;Restore the scroll corectly
-    lda PPU_STATUS ;Restores the toggle write
-    lda scroll_x
-    sta PPU_SCROLL
-    lda scroll_y
-    sta PPU_SCROLL    
+	jsr scroll_behaviour
 
 ppu_update_end:
 	; restore registers and return
@@ -88,6 +94,3 @@ ppu_update_end:
 	tax
 	pla
 	rti
-
-
-.endproc

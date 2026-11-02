@@ -1,0 +1,32 @@
+;*****************************************************************
+; CODE
+;***************************************************************** 
+ 
+.segment "CODE"
+.proc start
+
+
+ 	ldx #0
+paletteloop:
+	lda default_palette, x
+	sta palette, x
+	inx
+	cpx #32
+	bcc paletteloop
+
+	;START CODE
+    jsr intialize_random_number
+
+
+	ldy #0 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
+	sty last_y_pos_prev_platform ; also here initialize last_y_pos to 0 ; why here? because saves me an instruction
+	jsr randomize_platform_arrays
+
+	ldy #1 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
+	jsr randomize_platform_arrays
+
+	lda #2
+	sta nmi_ready; -> put ppu rendering off for the heavy nametable update in the beginning of the game
+	
+    
+.endproc

@@ -48,12 +48,34 @@ oam: .res 256	; sprite OAM data
 ;*****************************************************************
 
 .segment "ZEROPAGE"
+;;; !!!!!!!!!!!
+;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
+;;; !!!!!!!!!!!
+;;; currently used up: [43 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
+
+temp_zp_byte0: .res 1 ; also useful for cmp statements
+temp_zp_byte1: .res 1 
+temp_zp_byte2: .res 1
+
+platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which nametable we will draw to
+platform_chosen_nametable_ppu_adress_hb: .res 1
+is_nametable_2_used: .res 1 ;For drawing
+
+;NEVER EVER CHANGE THESE NUMBERS MANUALLY, READ FUCKING ONLY!!!!!
+random_number_hb: .res 1
+random_number_lb: .res 1
 
 scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1
+
+platform_array_nametable_1: .res AMOUNT_PLATFORMS_PER_NAMETABLE ; Important for physics the XXXXX is referring to the left most tile of the 3 tile width platform
+platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
+
+last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
+
 
 ;*****************************************************************
 ; RAM
@@ -74,7 +96,11 @@ irq:
 ; Functions
 ;*****************************************************************
 
-.include "C_Functions.s"
+.segment "CODE"
+
+.include "Vblanc/C_Vblanc_Functions.s"
+.include "Start/C_Start_Functions.s"
+.include "General/C_Random.s"
 
 ;*****************************************************************
 ; SETUP
@@ -152,7 +178,7 @@ wait_vblank2:
 ;*****************************************************************
 
 .proc nmi
-.include "C_Vblanc.s"
+.include "Vblanc/C_Vblanc.s"
 .endproc
 
 ;*****************************************************************
@@ -160,7 +186,7 @@ wait_vblank2:
 ;*****************************************************************
 
 .proc main
-.include "C_Start.s"
+.include "Start/C_Start.s"
 .include "C_Mainloop.s"
 .endproc
 
@@ -170,7 +196,7 @@ wait_vblank2:
 
 .segment "RODATA"
 default_palette:
-.byte $0F,$15,$26,$37 ; bg0 purple/pink
+.byte $0F,$00,$22,$23 ; bg0 basicPlatform
 .byte $0F,$09,$19,$29 ; bg1 green
 .byte $0F,$01,$11,$21 ; bg2 blue
 .byte $0F,$00,$10,$30 ; bg3 greyscale

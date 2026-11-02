@@ -30,3 +30,16 @@ PAD_UP      = $10
 PAD_DOWN      = $20
 PAD_LEFT      = $40
 PAD_RIGHT      = $80
+
+;PLATFORMS
+AMOUNT_PLATFORMS_PER_NAMETABLE = 30
+
+PPU_NAMETABLE_ONE_START = $2000
+PPU_NAMETABLE_TWO_START = $2800
+
+TILE_INDEX_START_NORMAL_PLATFORM = $01
+PLATFORM_WIDTH = $03 ; amount of tiles per platform in x - direction
+WEIGHT_PLATFORM_ACTIVE_BIT = 77 ; weight in percentage to calculate randomly wether platform should be active or not
+                                ; calculate the following way: (percentage wanted) * 2.55
+                                ; currently set to 77 -> 30% (of platforms are active)
+PLATFORM_Y_DISTANCE_THRESHOLD = 4; (in tiles (so * 8 in pixels)) ; needed for making game playable and not setting two platforms to far apart on y pos
