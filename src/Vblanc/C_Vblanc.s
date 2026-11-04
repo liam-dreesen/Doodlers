@@ -85,6 +85,8 @@ loop:
 	cpx #32
 	bcc loop
 
+	jsr redraw_nametable_row
+
 	;ENABLE rendering
 	lda #%00011110
 	sta PPU_MASK

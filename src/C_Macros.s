@@ -64,3 +64,6 @@ NAME_START_SCREEN_GAME_POSITION_LB = $8C
 TEXT_START_SCREEN_POSITION_HB = $20
 TEXT_START_SCREEN_POSITION_LB = $E8
 TEXT_START_SCREEN_AMOUNT = 16
+
+PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
+TILE_HEIGHT = 8 ; height of a tile

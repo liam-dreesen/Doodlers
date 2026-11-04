@@ -32,6 +32,9 @@ update_code:
 	bcs continue_update_player ; if R is 1, continue
 		; else, change the scroll
     	dec scroll_y ; if moving is not relative (so dragging the screen), scroll up
+		;;; runtime adding new random platform to nametable above current viewport
+		jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
+
 
 
 continue_update_player:

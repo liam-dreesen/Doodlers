@@ -51,7 +51,7 @@ oam: .res 256	; sprite OAM data
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
 ;;; !!!!!!!!!!!
-;;; currently used up: [77 bytes (out of 255)]
+;;; currently used up: [80 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -63,7 +63,7 @@ platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which namet
 platform_chosen_nametable_ppu_adress_hb: .res 1
 is_nametable_2_used: .res 1 ;For drawing
 
-;NEVER EVER CHANGE THESE NUMBERS MANUALLY, READ FUCKING ONLY!!!!!
+;NEVER EVER CHANGE THESE NUMBERS MANUALLY, READ FUCKING ONLY!!!!! ; jeez calm down
 random_number_hb: .res 1
 random_number_lb: .res 1
 
@@ -93,6 +93,13 @@ input_buffer: .res 1 ; the input values from the controller
 is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
 needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
 
+;;; refreshing platforms at runtime:
+refresh_platforms_last_row: .res 1 ; this keeps the last row of the nametable that has updated ; doesn't need 8 bits technically (only 5, can combine with a bool if too little zp)
+last_y_scroll_value_on_refresh: .res 1 ; keeps previous frames y scroll value, the difference between the last and current y value gets checked if new platform row refresh needed
+refresh_platform_param: .res 1 ; -BNIIIII :
+;;                                  B: is refreshing needed: (!= 0 ? yes : no)
+;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
+;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
 
 ;*****************************************************************
 ; RAM

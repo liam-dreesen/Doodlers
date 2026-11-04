@@ -117,11 +117,37 @@ increment_current_nt_addr: ; ($2000 + 32 * platform_index)
     sta temp_zp_byte2 ; update high byte address for nametable of current platform
     ; Now we have the actual address of the nametable we need to draw the platform
 
+    jsr draw_platform
 
+
+platform_inactive:
+    inx
+    cpx #AMOUNT_PLATFORMS_PER_NAMETABLE
+    bne loop_platform_array_nt1
+
+    rts
+.endproc
+
+;;;; Summary:
+;; IMPORTANT: currently does not modify reg X, if you change this and modify X pls note this will have effect for the start loading of the tiles, pls put it in stack there and pull again!!!!!!
+;; update ppu vram of nametable addresses for drawing a platform (consisting of 3 tiles)
+;; Note: does not draw background, only the platform
+;; Param:
+;;      temp_zp_byte2 -> high byte of current nametable address (passed by reference)
+;;      temp_zp_byte1 -> low byte of current nametable address (passed by reference)
+;; Modifies:
+;;      PPU VRAM at nametable addresses
+;;      temp_zp_byte2 -> high byte of current nametable address -> will have been updated to last tile written
+;;      temp_zp_byte1 -> low byte of current nametable address -> will have been updated to last tile written
+;;      A, Y registers
+;;      temp_zp_byte0
+;; Return:
+;;      Nothing
+;;;; end
+.proc draw_platform
     ldy #0 ; Y will be the tile index (0, 1, 2), given platform is 3 tiles long. platform pivot position is the left tile
-
-
-draw_tile: ; here the tile will be put into the nametable at the VRAM address stored currently into
+: ; start iterating loop
+    ; here the tile will be put into the nametable at the VRAM address stored currently into
     ; updating the ppu VRAM at the nametable address ; (here the TT (of ATTXXXXX) could be implemented later (for nametable drawing it would mean another tile index offset))
     lda PPU_STATUS ; resetting ppu write latch
     lda temp_zp_byte2 ; loading in high byte of current nametable address
@@ -145,13 +171,158 @@ draw_tile: ; here the tile will be put into the nametable at the VRAM address st
 
     iny
     cpy #PLATFORM_WIDTH ; the tile width
-    bne draw_tile
+    bne :-
 
+    rts
+.endproc
 
-platform_inactive:
+;;;; Summary:
+;; For know just draws black tile at a fixed index
+;; PARAM: (could be more if background is prettier)
+;;      temp_zp_byte2 ; lb of address of nametable in ppu vram to draw background tile to
+;;      temp_zp_byte1 ; hb
+;; MODIFIES:
+;;      reg A
+;; RETURNS:
+;;      Nothing
+;;;; end
+.proc draw_back_ground_tile
+    ;; TEMP: background tile
+    BACKGROUND_TILE_INDEX = 0
+    ;; end TEMP
+
+    lda PPU_STATUS ; resetting ppu write latch
+    lda temp_zp_byte2 ; loading in high byte of current nametable address
+    sta PPU_ADDRESS ; writing to ppu
+    lda temp_zp_byte1 ; loading in low byte of current nametable address
+    sta PPU_ADDRESS ; writing to ppu
+    lda #BACKGROUND_TILE_INDEX
+    sta PPU_DATA ; write tile index to ppu
+    rts
+.endproc
+
+;;;; Summary:
+;; Redraws row in nametable by params (currently background + platforms in platform array), if refreshed is needed
+;; Params:
+;;      refresh_platform_param : -BNIIIII :
+;;                                  B: is refreshing needed: (!= 0 ? yes : no)
+;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
+;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
+;; Modifies:
+;;      nametables in ppu VRAM
+;;      temp_zp_byte1 ; high byte nametable address in ppu VRAM
+;;      temp_zp_byte2 ; low byte nametable address in ppu VRAM
+;;      temp_zp_byte0 
+;;      A, X, Y register
+;; Returns:
+;;      Nothing
+;; Reads:
+;;      platforms_array_nt (1 & 2)
+;; Needs:
+;;      TEMP: BACKGROUND_TILE_INDEX
+;;      start index tile for platform in .chr
+;;;; end
+.proc redraw_nametable_row
+    lda refresh_platform_param ; -BNIIIII (look in summary)
+    and #%01000000 ; getting only B out of here
+    bne :+
+        ; in case A == 0 ; means no refresh needed
+        rts
+:
+
+    ; getting only the row/index out of the parameter:
+    lda refresh_platform_param ; -BNIIIII (look in summary)
+    and #%00011111 ; -00IIIII
+    sta temp_zp_byte0 ; store it to temp_zp_byte0, will be used 3 times more in this function
+
+    ;; BEGIN IF to check what nt to use
+    lda refresh_platform_param ; -BNIIIII (look in summary)
+    and #%00100000 ; getting only N out of here (A == 0 ? nt1 : nt2)
+    bne :+
+        ; in case argument == 0 -> nt1
+        lda platform_array_nametable_1, X ; X holds the index to the platform array (nt1)
+        ldx #>PPU_NAMETABLE_ONE_START
+        ldy #<PPU_NAMETABLE_ONE_START
+        jmp :++
+:
+        ; else in case argument != 0 -> nt2
+        lda platform_array_nametable_2, X ; X holds the index to the platform array (nt2)
+        ldx #>PPU_NAMETABLE_TWO_START
+        ldy #<PPU_NAMETABLE_TWO_START
+:
+    pha ; store the correct platform data onto stack for later
+    stx temp_zp_byte1 ; store high byte of ppu VRAM (nametable) address in temp_zp_byte1, (know this is also param for draw_platform)
+    sty temp_zp_byte2 ; store low byte of ppu VRAM (nametable) address in temp_zp_byte2, (know this is also param for draw_platform)
+    ;; END IF
+
+    ; check if we need to add to row 0
+
+    ;; Add row offset to nametable address in PPU vram
+    ;; So we know at what address to draw corresponding to what ROW needs updating
+    ldx #0 ; use X to increment over at what row we are
+:
+    cpx temp_zp_byte0 ; compare X to the row index , remember row index is into temp_zp_byte0
+    beq :+ ; in case X is not yet equal to the row index offset, in case equal then get out of loop
+    lda temp_zp_byte2 ; get current lb address
+    clc ; clearing carry before addition
+    adc #NAMETABLE_X_TILES
+    sta temp_zp_byte2 ; add offset of a row to lb nametable address of ppu vram
+    lda temp_zp_byte1 ; get current hb address
+    ; not clearing carry here we need the overflow (16-bit address)
+    adc #0 ; applying overflow if needed
+    sta temp_zp_byte1 ; update hb address if needed
     inx
-    cpx #AMOUNT_PLATFORMS_PER_NAMETABLE
-    bne loop_platform_array_nt1
+    jmp :-
+:
+
+    ;;
+    pla ; get correct tile data back (in form ATTXXXXX)
+    tax
+    and #%10000000
+    beq platform_is_active
+        ; in case ATTXXXXX starts with A set to 0 -> means inactive -> setting local copy XXXXX at reg X to 11111 (equaling 32 (outside of iteration -> results in no platform drawn))
+        txa
+        ora #%00011111 ; setting platform out of range
+        tax
+platform_is_active:
+    txa ; getting platform data back, A in ATTXXXXX now doesn't matter
+    ;;; handle type here
+    ;;;
+    and #%00011111 ; getting only the X-pos from the platform data
+    sta temp_zp_byte0 ; for knowing when to draw platform or background in the loop underneath
+    ldx #0 ; X will iterate over the tiles in the specific row
+
+draw_tile_in_row_loop:
+    ;; BEGIN IF to check if need to draw platform or background
+    cpx temp_zp_byte0
+    bne :+
+        ; in case X != begin position platform -> draw background at this tile
+        jsr draw_back_ground_tile
+        jmp :++
+    :
+        ; in case X == begin position platform -> draw platform at this tile instead
+        lda temp_zp_byte0
+        pha
+
+        jsr draw_platform
+
+        pla
+        sta temp_zp_byte0
+    :
+    ;; END IF
+
+    ;; knowing what nt address to write to i do the following way, because draw_platform requires temp_zp_byte2 and 1 to be set to the current tile in the nametable
+    ;; otherwise i would have transfered X to A and handled overflow a bit different
+    ;; and i would have had to change how both draw_platform and the initial platform nt setup works
+    inc temp_zp_byte2 ; add the tile - offset on the current row to it
+    lda temp_zp_byte2 ; inc does not set V or N flags, only seems to update Z-flag, but I load it into A just to be sure
+    bne :+
+        ; in case the lb address overflows -> it will be equal to #0 -> so inc hb address
+        inc temp_zp_byte1 ; incrementing the hb address in case overflow
+:
+    inx ; increment the loop counter
+    cpx #NAMETABLE_X_TILES ; check if not at last tile in row
+    bne draw_tile_in_row_loop
 
     rts
 .endproc
