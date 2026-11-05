@@ -85,7 +85,7 @@ loop:
 	cpx #32
 	bcc loop
 
-	jsr redraw_nametable_row
+	jsr redraw_nametable_row_buffer
 
 	;ENABLE rendering
 	lda #%00011110

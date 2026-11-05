@@ -100,6 +100,10 @@ refresh_platform_param: .res 1 ; -BNIIIII :
 ;;                                  B: is refreshing needed: (!= 0 ? yes : no)
 ;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
 ;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
+refresh_row_buffer: .res (NAMETABLE_X_TILES + 2) ; buffer for transferring into ppu vram at vblanc ; +2 -> because first two bytes are hb and lb of where to write to
+;;									b0: hb ppu vram to write to
+;;									b1: lb ppu vram to write to
+;;									b(2:(NAMETABLE_X_TILES - 1)): actual buffer
 
 ;*****************************************************************
 ; RAM
@@ -218,6 +222,7 @@ wait_vblank2:
 .proc main
 .include "Start/C_Start.s"
 .include "Mainloop/C_Mainloop.s"
+.include "Mainloop/C_Refresh_Row.s"
 .endproc
 
 ;*****************************************************************
