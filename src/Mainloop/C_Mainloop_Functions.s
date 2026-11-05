@@ -233,13 +233,14 @@ end:
    ;;                                  B: is refreshing needed: (!= 0 ? yes : no)
    ;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
    ;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
-   cpy #0
    lda refresh_platforms_last_row ; get current row in A (will populate ---IIIII) in refresh_platform_param
-   and #%01000000 ; tell that refresh is needed
+   ora #%01000000 ; tell that refresh is needed: toggle B on
+   cpy #0
    bne :+
       ; in case y = nametable2 used? is not 0 -> use nt2
-      and #%00100000 ; toggle nt2 on
+      ora #%00100000 ; toggle nt2 on
 :
+   sta refresh_platform_param ; storing it inside the parameter for the vblanc platform refreshing to handle
    rts ; not forgetting it this time
 .endproc
 
