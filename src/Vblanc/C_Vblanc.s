@@ -34,6 +34,7 @@ continue_ppu:
 			;Based on whether the start screen is already drawn or not. 
 			lda needs_to_draw_start_screen 
 			beq :++
+				jsr setup_palette
 				jsr draw_start_screen
 				jmp :++
 
@@ -66,24 +67,24 @@ cont_render:
 
 
 	; transfer current palette to PPU
-	lda ppu_control_copy
-	sta PPU_CONTROL 
-	lda PPU_STATUS
-	lda #$3F ; set PPU address to $3F00
-	sta PPU_ADDRESS
-    ldx #0
-	stx PPU_ADDRESS
+	;lda ppu_control_copy
+	;sta PPU_CONTROL 
+	;lda PPU_STATUS
+	;lda #$3F ; set PPU address to $3F00
+	;sta PPU_ADDRESS
+    ;ldx #0
+	;stx PPU_ADDRESS
+;
+;
+    ;;Pallete
+	;ldx #0 ; transfer the 32 bytes to VRAM
 
-
-    ;Pallete
-	ldx #0 ; transfer the 32 bytes to VRAM
-
-loop:
-	lda palette, x
-	sta PPU_DATA
-	inx
-	cpx #32
-	bcc loop
+;loop:
+	;lda palette, x
+	;sta PPU_DATA
+	;inx
+	;cpx #32
+	;bcc loop
 
 	jsr redraw_nametable_row_buffer
 

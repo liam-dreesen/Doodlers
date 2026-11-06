@@ -94,7 +94,6 @@ is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen
 needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
 
 ;;; refreshing platforms at runtime:
-refresh_platforms_last_row: .res 1 ; this keeps the last row of the nametable that has updated ; doesn't need 8 bits technically (only 5, can combine with a bool if too little zp)
 last_y_scroll_value_on_refresh: .res 1 ; keeps previous frames y scroll value, the difference between the last and current y value gets checked if new platform row refresh needed
 refresh_platform_param: .res 1 ; -BNIIIII :
 ;;                                  B: is refreshing needed: (!= 0 ? yes : no)

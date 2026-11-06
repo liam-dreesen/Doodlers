@@ -9,8 +9,8 @@
 ;;; end:
 
 .proc intialize_specific_RAM_start_values
-   lda #PLATFORM_REFRESH_Y_ROW_OFFSET
-   sta refresh_platforms_last_row ; setting the offset to the last refreshed row
+   lda #239
+   sta last_y_scroll_value_on_refresh
    rts
 .endproc
 
@@ -79,10 +79,10 @@ iterate_platforms_loop:
       pha ; keep current rand byte platform save on stack
       lda random_number_lb
       ; no clear carry here, because we want new random number -> saves instruction and more randomness
-      adc random_number_hb
+      adc random_number_hb ; doing this for determining platform active or not ( have to use both, because otherwise on hb or lb would always be (in)active )
       sec ; set carry before subtraction
       sbc #WEIGHT_PLATFORM_ACTIVE_BIT ; applying weight here (if negative then not active, else active)
-      bpl set_current_platform_active ; two '+', because i check another condition in the set to not active
+      bpl set_current_platform_active
       ; currently in case: active bit has to be set to inactive
       pla ; get original rand byte platform back
       and #%01111111 ; set only A bit to inactive

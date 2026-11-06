@@ -1,9 +1,10 @@
 ;;;; Summary:
 ;; updating platform bytes in nametable at runtime:
-;; function will update the platforms in the platform_nametable_arrays and redraw them
-;; in one single nametable row only, will be based on current y_scroll parameter (updated by player movement)
+;; checks if refresh of a row is needed, based on how much the viewport went up
+;; function will update the platform_nametable_arrays with a new platform at the row where refresh is needed (if refresh is needed)
+;; function will call buffer_nametable_row that will make a buffer of tile indexes for 1 row to be drawn into ppu vram
 ;; 
-;; check: will keep a 'previous y changed' zp byte and checks if distance between current scroll_y and 'prev y changed' is bigger then 8 (TILE_HEIGHT) pixels
+;; check: will keep a previous y changed zp byte and checks if distance between current scroll_y and 'prev y changed' is bigger then 8 (TILE_HEIGHT) pixels
 ;; only then it will update the row ( to avoid updating a row each frame )
 ;;
 ;; Params: None
@@ -11,83 +12,120 @@
 ;; Modifies:
 ;;    zp platform_array_nametable_1
 ;;    zp platform_array_nametable_2
-;;    zp refresh_platforms_last_row
 ;;    zp last_y_scroll_value_on_refresh
 ;;    reg A, X, Y
 ;;    refresh_platform_param
-;; Temp zp byte use: None
+;; Temp zp byte use:
+;;      calls function buffer_nametable_row, which uses:
+;;          temp_zp_byte0
+;;          temp_zp_byte1
 ;; Reads:
 ;;    scroll_y: getting current scroll y value in pixels of viewport
 ;;    ppu_control_copy: second to last byte: to see which nametable is currently in use
-;;    PLATFORM_REFRESH_ROW_Y_OFFSET: an offset above the current viewport at where the tiles are refreshed in rows, not pixels!!!!
-;; Needs: zp RAM to be reset to #0 at startup
+;; Needs: 
+;;      PLATFORM_REFRESH_ROW_Y_OFFSET (!! in rows not in pixels !!)
+;;      TILE_HEIGHT
 ;;;; end
 
 .proc update_new_platform_runtime
 
-   ;; ppu control bit 6 has current nametable viewport is on (bits: [0-7])
+    ;; ppu control bit 6 has current nametable viewport is on (bits: [0-7])
 
-   ;; check the difference between scroll
-   lda scroll_y
-   sec ; setting carry before subtraction
-   sbc last_y_scroll_value_on_refresh ; subtract to see if difference is bigger then tile-height
-   bvc :+ ; if not overflowing
-      ;; in case of overflow (now negative number), basically take abs()
-      eor #255 ; flipping bits to get it positive
-      clc ; clear carry before addition
-      adc #1 ; incrementing a by 1 to get correct difference between two y_scroll values
+    ;; check the difference between scroll
+    lda last_y_scroll_value_on_refresh ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
+    sec ; setting carry before subtraction
+    sbc scroll_y ; subtract to see if difference is bigger then tile-height
+    bvc :+ ; if not overflowing
+        ;; in case of overflow (now negative number), add 239 to it 239 = height in pixels (0-239)
+        clc ; clear carry before addition
+        adc #239 ; now we have correct distance between
 :
-   sec ; setting carry before subtraction
-   sbc #(TILE_HEIGHT-1) ; seeing if we scrolled an entire tile height up (-1 because 0 is flagged negative)
-   bpl :+
-      ;; in case we did not scroll 1 tile up, we just return
-      rts
+    sec ; setting carry before subtraction
+    sbc #(TILE_HEIGHT-1) ; seeing if we scrolled an entire tile height up (-1 because 0 is flagged negative)
+    bpl :+
+        ;; in case we did not scroll 1 tile up, we just return
+        rts
 :
-   ;; if we get here it means we scrolled up 1 tile, and we need to refresh
-   lda scroll_y
-   sta last_y_scroll_value_on_refresh
+    ;; if we get here it means we scrolled up 1 tile, and we need to refresh
+    lda scroll_y
+    sta last_y_scroll_value_on_refresh
 
-   inc refresh_platforms_last_row
+    ;; seeing which tile scroll is currently on keep in mind 0 is at top of nametable/viewport
+    ldx #0 ; X will be current tile scroll is on = result of int division scroll_y/8 (8=tile height)
+scroll_y_division_loop:
+        inx
+        sec
+        sbc #TILE_HEIGHT ; seeing how many times 8 fits in here
+        bcs scroll_y_division_loop
+    dex ; decrementing x because x is one too high
+    ; x will be value between 0 and 29
 
-   ;; setting up params for resetting platform in platforms_array_nt
-   jsr create_random_number ; calling this before setting up the register parameters, so they don't get overwritten
-   lda ppu_control_copy
-   and #%00000010 ; only need the current nt
-   tay ; y = param: current nt array that needs redrawing ( == 0 -> nt1 else -> nt2 )
-   ldx refresh_platforms_last_row ; x = param -> current row/index that needs reloading
-   lda random_number_lb ; a = param: random byte ; currently always making a new random number, could be optimized !! TODO
-   jsr load_random_platform_in_array ; is a function that is reused from C_Start_Functions
-
-   ;; end
-
-   ;; setting up redrawing current nametable row
-   ;; refresh_platform_param : -BNIIIII :
-   ;;                                  B: is refreshing needed: (!= 0 ? yes : no)
-   ;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
-   ;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
-   lda refresh_platforms_last_row ; get current row in A (will populate ---IIIII) in refresh_platform_param
-   ora #%01000000 ; tell that refresh is needed: toggle B on
-   cpy #0
-   bne :+
-      ; in case y = nametable2 used? is not 0 -> use nt2
-      ora #%00100000 ; toggle nt2 on
+    ;; now we will find the tile where the row needs refreshing
+    ;; remember y goes from top, so we need to subtract the offset from current current row the scroll is on
+    ;; and if overflow occurs then we need to add 30 to it and change nametable to the non active one
+    ldy #0 ; y set to: no nt switch
+    txa ; get current tile of viewport into A
+    sec ; set carry before subtraction
+    sbc #PLATFORM_REFRESH_Y_ROW_OFFSET ; now we have what row we need to refresh, if negative -> different nametable: see below
+    bcs :+
+        clc
+        adc #30 ; we add 30 if negative to get the correct row on the next nametable (e.g.: -1 + 30 = 29 (which is the corresponding tile on next nt))
+        iny ; y set to: nt switch (not ldy #1 to safe space in program rom)
 :
+    tax
+    ;; Now x = row that needs refreshing
+    ;; y = nt switch needed?
+    lda ppu_control_copy
+    and #%00000010 ; getting current nt of viewport out of there
+    cpy #0
+    beq :+
+        ; in case nt switch needed (y != 0):
+        eor #%00000010 ; switching nt
+:
+    ; now A == 0 -> nt1
+    ; A == 1 -> nt2
+    
+    ;; setting up redrawing current nametable row (param to be used both in setting up buffer and in vblanc to put new row into nametable)
+    ;; refresh_platform_param : -BNIIIII :
+    ;;                                  B: is refreshing needed: (!= 0 ? yes : no)
+    ;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
+    ;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
+    tay
+    txa ; get current row that needs refreshing into A (the IIIII in -BNIIIII)
+    cpy #0
+    beq :+
+        ; in case y != 0 -> set nt to nt2
+        ora #%00100000 ; will toggle nt2 in use on (the N in -BNIIIII)
+:
+    ;; now -BNIIIII only needs B left
+    ora #%01000000 ; -> setting refresh needed (B) to on
 
-   sta refresh_platform_param ; storing it inside the parameter for the buffer_nametable_row and vblanc refresh to handle
-   jsr buffer_nametable_row ; put new row into a buffer to then get transferred to ppu vram at vblanc
-   rts ; not forgetting it this time
+    sta refresh_platform_param ; storing it inside the parameter for the buffer_nametable_row and vblanc refresh to handle
+
+    ;; now reloading a random platform in the platform_array_nt:
+    ;; Needs following Param:
+    ;;    reg A: random byte (from random generator)
+    ;;    reg Y: nt selection: == 0 -> nt1 ; else: nt2 --> already set
+    ;;    reg X: current Row ( = index in array = row in nametable ) --> already set
+    jsr create_random_number ; calling this before setting up the register parameters, so they don't get overwritten
+    lda random_number_lb ; a = param: random byte ; currently always making a new random number, could be optimized !! TODO
+    jsr load_random_platform_in_array ; is a function that is reused from C_Start_Functions
+
+    jsr buffer_nametable_row ; put new row into a buffer to then get transferred to ppu vram at vblanc
+
+    rts
 .endproc
 
 
 ;;;; Summary:
 ;; Puts row in buffer by params (currently background + platforms in platform array), if refreshed is needed
 ;; Params:
-;;      refresh_platform_param : VBNIIIII :
+;;      refresh_platform_param : -BNIIIII :
 ;;                                  B: is refreshing needed during vblanc: (!= 0 ? yes : no)
 ;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
 ;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
 ;; Modifies:
-;;      refresh_row_buffer -> vblanc function will take care of this
+;;      refresh_row_buffer -> vblanc function will take care of this buffer and put it into vram
 ;;      temp_zp_byte1
 ;;      temp_zp_byte0 
 ;;      A, X, Y register
