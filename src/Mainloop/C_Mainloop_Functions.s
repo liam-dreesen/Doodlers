@@ -19,7 +19,6 @@
    ;; constants
    START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
    JUMP_LENGTH = 255 ; max frames for the timer; this determines for how long will the player be dragging the screen
-   JUMP_SPEED = 1 ; the speed with which player moves during the jump
 
    lda player_movement
    lsr ; shift right once to get R into the carry
@@ -51,10 +50,6 @@ going_up_logic:
 
 move_relative_to_screen: ; redundent label but clearer
    dec player_y ; moves the player up
-   ; lda player_y ; load player_y into
-   ; clc ; clear carry
-   ; sbc #JUMP_SPEED ; subtract JUMP_SPEED from A
-   ; sta player_y ; store new player_y from A
 
    lda player_y ; loads player_y into A
    cmp #START_SCROLL_ON_Y ; checks if it has passed the strart_scrolling value
@@ -147,17 +142,8 @@ end:
 .endproc
 
 .proc update_player_jump
-   ;; constants
-   BOTTOM_Y = 224 ; 240 (screen y size) - 16 (full sprite size) = 224
-
-
-   ; lda player_y ; loads the value of player_y into A
-   ; cmp #BOTTOM_Y ; checks if player_y value is bigger than or bellow the BOTTOM_Y
-   ; bpl jump ; jumps if player_y is bigger than BOTTOM_Y
-   
    jsr get_player_collision ; call this function to store if there is collision in the carry
-   bcs jump ; if carry is set, there was collision, so branch to jump
-      jmp end ; otherwise end the update
+   bcc end ; if carry is not set, there was no collision, so skip jumping
 jump:
    lda player_movement ; loads player_movement into A
    ora #%00000010 ; set U to 1 so the player goes up, meaning player jumps
@@ -166,34 +152,47 @@ end:
    rts
 .endproc
 
-;; stores if player has collided with a platform in the CARRY!!
+;; Stores if player has collided with a platform in the CARRY!
 .proc get_player_collision
-   PLAYER_WIDTH = 16 ; player width in pixels
-   PLATFORM_WIDTH = 24 ; platform width in pixels
+   ;; constants
+   PLAYER_WIDTH = 12 ; player width in pixels (not 16, because player sprite's body is only 12 pixels, other 4 are for the mouth)
+   PLATFORM_WIDTH = 24 ; platform width in pixels (3 tiles, so 8 * 3 = 24)
 
    clc ; clear carry
    lda player_y ; load player_y into A
-   adc scroll_y ; add the scroll_y to player_y to get the player's world position
-   ; pha ; push player world y to the stack
-   jsr get_platform_index_at_y ; call this function to get the platform index at the player's position!
+   adc #16 ; add 16 to player_y to get player's bottom position
+   ;; TODO: collision with scrolling
+   ; clc ; clear carry
+   ; adc scroll_y ; add the scroll_y to player_y to get the player's world position
+   sta temp_zp_byte0
 
-   ; pla ; pull the platform's index from the stack
+   jsr get_platform_index_at_y ; call this function to get the platform index at the player's position!
+   lda temp_zp_byte0 ; load the platform index from temp_zp_byte0
    tax ; and put it into the X register
 
-   lda platform_array_nametable_1, X ; load the platform of index X
+   lda platform_array_nametable_1, X ; load the platform of index store in X
+   sta temp_zp_byte0 ; store this platform into temp_zp_byte0 to reuse it later
 
+   lda temp_zp_byte0 ; load platform stored in temp_zp_byte0
    asl ; get A into the carry
-   bcc no_collision ; if A is 0, the platform is not active, so branch to no collision
+   bcc no_collision ; if carry is clear (A is 0), the platform is not active, so branch to no collision
 
-   and #%00011111 ; get the x position of the platform
-   sta temp_zp_byte0 ; store it in temp_zp_byte0 to reuse later
+   lda temp_zp_byte0 ; load platform stored in temp_zp_byte0
+   and #%00011111 ; get the platform's tile x
 
+   ; bit shift left 3 times to multiply by 8 (2 ^ 3 = 8), to get the platform's x position in pixels
+   asl ; bit shift left to multiply by 2 (total multiplication = 2)
+   asl ; bit shift left to multiply by 2 (total multiplication = 4)
+   asl ; bit shift left to multiply by 2 (total multiplication = 8)
+   sta temp_zp_byte0 ; store platform x position in temp_zp_byte0 to reuse later
+
+   clc ; clear carry
    lda temp_zp_byte0 ; load platform x from temp_zp_byte0 into A
-   cmp player_y
-   bmi :+ ; branch to next : if platform x is bigger than player x (platform is to the right)
+   cmp player_x ; compare to player_x
+   bpl :+ ; branch to next : if platform x is bigger than player x (platform is to the right)
       ; else the platform is to the left of the player
       clc ; clear carry
-      lda player_y ; load player_y into A
+      lda player_x ; load player_x into A
       sbc temp_zp_byte0 ; subtract platform x stored in temp_zp_byte0 to get absolute x difference
       cmp #PLATFORM_WIDTH ; compare to platform width when the platform is to the left
       bmi collision ; branch to collision if x difference is less than the platform's width
@@ -202,14 +201,14 @@ end:
       ; platform is right to the player
       clc ; clear carry
       lda temp_zp_byte0 ; load platform x that is stored in temp_zp_byte0 into A
-      sbc player_y ; subtract player_y to get absolute x difference
+      sbc player_x ; subtract player_x to get absolute x difference
       cmp #PLAYER_WIDTH ; compare to player width when the platform is to the right
       bmi collision ; branch to collision if x difference is less than the player's width
       jmp no_collision ; otherwise jump to no collision
 
 collision:
    sec ; set carry (carry = 1 means there is collision)
-   jmp end
+   jmp end ; jump to end
 no_collision:
    clc ; clear carry (carry = 0 means there is no collision)
 
@@ -218,23 +217,17 @@ end:
 .endproc
 
 ;; !!! HOW TO USE !!!
-;; Push the world y position onto the stack before calling this function!!!
-;; Put the world y position into A before calling this function!!!
+;; Put the world y position into temp_zp_byte0 before calling this function!!!
 ;; Index of the platform on this world y position will be pushed to stack and can be pulled after this function was called
 .proc get_platform_index_at_y
-   ; pla ; pulls the return address from the stack
-   ; sta temp_zp_byte0 ; store the return address into temp_zp_byte0 to later push it back
-
-   ; pla ; pull the platform index from the stack
+   lda temp_zp_byte0 ; load platform's world y position from temp_zp_byte0
 
    ; bit shift right 3 times to divide by 8 (2 ^ 3 = 8)
    lsr ; bit shift right to divide by 2 (total division = 2)
    lsr ; bit shift right to divide by 2 again (total division = 4)
    lsr ; bit shift right to divide by 2 again (total division = 8)
+   
+   sta temp_zp_byte0 ; store platform's index in temp_zp_byte0
 
-   ; pha ; push platform index to the stack
-
-   ; lda temp_zp_byte0 ; load return address from temp_zp_byte0 into A
-   ; pha ; push return address back to the stack
    rts ; return from this subroutine
 .endproc

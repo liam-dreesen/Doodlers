@@ -91,6 +91,9 @@ player_jump_timer: .res 1 ; timer to track how long does the player move along t
 ; input
 input_buffer: .res 1 ; the input values from the controller
 
+
+counter: .res 1 ; put any number to be displayed on the counter in hex
+
 ;*****************************************************************
 ; RAM
 ;*****************************************************************
@@ -117,6 +120,7 @@ irq:
 .include "Mainloop/C_Mainloop_Functions.s"
 .include "General/C_Random.s"
 .include "General/C_Controller_Input.s"
+.include "General/C_Counter.s"
 
 ;*****************************************************************
 ; SETUP
