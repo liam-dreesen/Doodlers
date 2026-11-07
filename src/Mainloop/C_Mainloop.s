@@ -23,7 +23,7 @@ mainloop:
 	lsr ; shift right to get R in the carry
 	bcs continue_update_player ; if R is 1, continue
 		; else, change the scroll
-    	; dec scroll_y ; if moving is not relative (so dragging the screen), scroll up
+    	dec scroll_y ; if moving is not relative (so dragging the screen), scroll up
 continue_update_player:
 	jsr update_player
 

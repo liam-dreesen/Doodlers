@@ -81,10 +81,11 @@ player_x: .res 1
 player_y: .res 1
 
 ; player movement info byte
-; -----LUR (all the "-" bits can be used for anything else)
+; S----LUR (all the "-" bits can be used for anything else)
 ; R - 1 if player moves relative to the screen, 0 if player drags the screen
 ; U - 1 if relative movement is up
 ; L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
+; S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
 player_movement: .res 1 ; use this variable to change player's movement behaviour
 player_jump_timer: .res 1 ; timer to track how long does the player move along the screen
 

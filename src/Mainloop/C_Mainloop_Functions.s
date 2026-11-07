@@ -18,7 +18,7 @@
 .proc update_player_vertical_movement
    ;; constants
    START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
-   JUMP_LENGTH = 255 ; max frames for the timer; this determines for how long will the player be dragging the screen
+   JUMP_TIME = 195 ; max frames for the timer; this determines for how long will the player be dragging the screen
 
    lda player_movement
    lsr ; shift right once to get R into the carry
@@ -30,7 +30,7 @@
 going_up_logic:
    inc player_jump_timer ; increases the jump timer
    lda player_jump_timer ; loads it in A
-   cmp #JUMP_LENGTH ; checks if the player_timer has reached the end
+   cmp #JUMP_TIME ; checks if the player_timer has reached the end
    bne :+ ; branch to the next : if not yet does, otherwise resets the whole timer and makes the player go down
       lda #0 ; sets A to 0
       sta player_jump_timer ; resets the timer to 0
@@ -158,19 +158,54 @@ end:
    PLAYER_WIDTH = 12 ; player width in pixels (not 16, because player sprite's body is only 12 pixels, other 4 are for the mouth)
    PLATFORM_WIDTH = 24 ; platform width in pixels (3 tiles, so 8 * 3 = 24)
 
+   lda player_movement ; load player_movement into A
+   and #%01111111 ; reset S to 0
+   sta player_movement ; store changed player_movement
+
    clc ; clear carry
    lda player_y ; load player_y into A
    adc #16 ; add 16 to player_y to get player's bottom position
-   ;; TODO: collision with scrolling
-   ; clc ; clear carry
-   ; adc scroll_y ; add the scroll_y to player_y to get the player's world position
-   sta temp_zp_byte0
+   clc ; clear carry
+   adc scroll_y ; add the scroll_y to player_y to get the player's world position
+   sta temp_zp_byte0 ; store player world y position into temp_zp_byte0
+   bcc :+ ; if carry is clear, branch to next :
+      clc ; clear carry
+      adc #16 ; add 16 if overflown (256 - 240 = 16 <- these are the lost pixels, when overflowing)
+      sta temp_zp_byte0 ; store player world y position into temp_zp_byte0
+
+      lda player_movement ; load player_movement into A
+      ora #%10000000 ; set S to 1
+      sta player_movement ; store changed player_movement
+
+      jmp :++
+   :
+      cmp #240 ; compare player world y to 240
+      bmi :+ ; if player world y is less than 240 branch to next :
+         ; otherwise player world y is more than 240
+         clc ; clear carry
+         sbc #240 ; subtract 240
+         sta temp_zp_byte0 ; store player world y position into temp_zp_byte0
+         
+         lda player_movement ; load player_movement into A
+         ora #%10000000 ; set S to 1
+         sta player_movement ; store changed player_movement
+   :
 
    jsr get_platform_index_at_y ; call this function to get the platform index at the player's position!
    lda temp_zp_byte0 ; load the platform index from temp_zp_byte0
    tax ; and put it into the X register
 
-   lda platform_array_nametable_1, X ; load the platform of index store in X
+   jsr get_player_nametable_y ; call this function to get the player's nametable
+   lda temp_zp_byte2 ; load the nametable y from temp_zp_byte2
+   cmp #0 ; compare nametable y to 0
+   bne :+ ; if nametable y is not 0, branch to next : to load from 2nd nametable
+      ; otherwise nametable y is 0, so load from 1st nametable
+      lda platform_array_nametable_1, X ; load the platform of index stored in X from nametable 1
+      jmp :++ ; jump to 2nd next :
+   :
+      ; nametable y is 1, so load from 2nd nametable
+      lda platform_array_nametable_2, X ; load the platform of index stored in X from nametable 2
+   :
    sta temp_zp_byte0 ; store this platform into temp_zp_byte0 to reuse it later
 
    lda temp_zp_byte0 ; load platform stored in temp_zp_byte0
@@ -230,4 +265,39 @@ end:
    sta temp_zp_byte0 ; store platform's index in temp_zp_byte0
 
    rts ; return from this subroutine
+.endproc
+
+; Stores y of the nametable that the player is on into temp_zp_byte2
+.proc get_player_nametable_y
+   lda player_movement ; load player_movement into A
+   asl ; arithmetic bit shift left to get S into the carry
+   bcs switch_nametable ; branch to switch_nametable if carry is set (S = 1)
+
+   ; otherwise store the scroll's nametable y position
+   lda ppu_control_copy ; load ppu_control_copy
+   lsr ; shift right to get current nametable x into carry
+   lsr ; shift right again to get current nametable y into carry
+   bcs :+ ; branch to next : if carry is set
+      lda #0 ; 0 if carry is clear
+      sta temp_zp_byte2 ; store result into temp_zp_byte2
+      jmp :++
+   :
+      lda #1 ; 1 if carry is set
+      sta temp_zp_byte2  ; store result into temp_zp_byte2
+   :
+   jmp end
+switch_nametable:
+   lda ppu_control_copy ; load ppu_control_copy
+   lsr ; shift right to get current nametable x into carry
+   lsr ; shift right again to get current nametable y into carry
+   bcs :+ ; branch to next : if carry is set
+      lda #1 ; 1 if carry is clear (!0 = 1)
+      sta temp_zp_byte2 ; store result into temp_zp_byte2
+      jmp :++
+   :
+      lda #0 ; 0 if carry is clear (!1 = 0)
+      sta temp_zp_byte2 ; store result into temp_zp_byte2
+   :
+end:
+   rts
 .endproc
