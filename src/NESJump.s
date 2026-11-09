@@ -81,15 +81,19 @@ player_x: .res 1
 player_y: .res 1
 
 ; player movement info byte
-; ------UR (all the "-" bits can be used for anything else)
-; R - 1 if players move relative to the screen, 0 if player drags the screen
+; S----LUR (all the "-" bits can be used for anything else)
+; R - 1 if player moves relative to the screen, 0 if player drags the screen
 ; U - 1 if relative movement is up
+; L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
+; S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
 player_movement: .res 1 ; use this variable to change player's movement behaviour
 player_jump_timer: .res 1 ; timer to track how long does the player move along the screen
 
 ; input
 input_buffer: .res 1 ; the input values from the controller
 
+
+counter: .res 1 ; put any number to be displayed on the counter in hex
 is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
 needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
 
@@ -130,6 +134,7 @@ irq:
 .include "Mainloop/C_Mainloop_Functions.s"
 .include "General/C_Random.s"
 .include "General/C_Controller_Input.s"
+.include "General/C_Counter.s"
 .include "General/C_Start_Screen.s"
 
 ;*****************************************************************

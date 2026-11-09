@@ -7,10 +7,15 @@
 
 
 ;One loop per vblanc
- mainloop:
+mainloop:
  	lda nmi_ready
  	cmp #0
  	bne mainloop
+
+    ;Code here
+
+	;; uncomment this line to show the counter
+	; jsr draw_counter
 
     jsr input_buffer_setup ; calls the function that gets the controller input
 
@@ -39,8 +44,6 @@ update_code:
 
 continue_update_player:
 	jsr update_player
-	
-	; dec scroll_y ; decrements the value in scroll_y
 	; overflow condition in y direction for scroll_y
 	lda scroll_y ; loads the value from scroll_y into A
 	cmp #255 ; checks if there happened a overflow from 0 to 255 (negative overflow)
