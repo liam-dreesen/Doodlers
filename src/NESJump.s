@@ -94,6 +94,9 @@ input_buffer: .res 1 ; the input values from the controller
 
 
 counter: .res 1 ; put any number to be displayed on the counter in hex
+is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
+needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
+
 
 ;*****************************************************************
 ; RAM
@@ -122,6 +125,7 @@ irq:
 .include "General/C_Random.s"
 .include "General/C_Controller_Input.s"
 .include "General/C_Counter.s"
+.include "General/C_Start_Screen.s"
 
 ;*****************************************************************
 ; SETUP
@@ -168,6 +172,9 @@ clear_ram:
 	sta $0700,x
 	inx
 	bne clear_ram
+
+	;THIS IS ADDED SO WE START WITH THE START SCREEN
+	jsr activate_start_screen
 
 	;HIDE all sprites offscreen at Y = 255
 	lda #255
@@ -220,10 +227,13 @@ default_palette:
 ; tile palletes
 .byte $0F,$00,$22,$23 ; bg0 basicPlatform
 .byte $0F,$09,$19,$29 ; bg1 green
-.byte $0F,$01,$11,$21 ; bg2 blue
-.byte $0F,$00,$10,$30 ; bg3 greyscale
+.byte $30,$01,$11,$0F ; bg2 black 
+.byte $00,$0F,$10,$30 ; bg3 greyscale, need this!
 ; sprite palletes
 .byte $0F,$18,$28,$38 ; sp0 yellow
 .byte $0F,$14,$24,$34 ; sp1 purple
 .byte $0F,$1B,$2B,$3B ; sp2 teal
 .byte $0F,$12,$22,$32 ; sp3 marine
+
+start_screen_text:
+.byte 'P','R','E','S','S', 0 ,'A', 0 ,'T','O', 0 ,'S','T','A','R','T'

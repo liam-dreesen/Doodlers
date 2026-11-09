@@ -27,13 +27,29 @@ continue_ppu:
 		and #%01111111    ;first bit sets nmi interrupts on or off, need to be off for heavy rendering
 		sta PPU_CONTROL
 
+		;Based on whether the start screen is used or the gameplay loop
+		lda is_at_start_screen
+		beq :+
+			;START SCREEN 
+			;Based on whether the start screen is already drawn or not. 
+			lda needs_to_draw_start_screen 
+			beq :++
+				jsr draw_start_screen
+				jmp :++
+
+		: ;GANEPLAY LOOP, put code here
 		lda #0 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
 		jsr draw_platform_nametables
 		lda #1 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
 		jsr draw_platform_nametables
 	
+		: ;Enable everything again
 		ldx #0 ;Tells the vblanc, to tell we do not currently need to update the graphics
 		stx nmi_ready
+
+		;ENABLE rendering
+		lda #%00011110
+		sta PPU_MASK
 
 		lda ppu_control_copy
 		and #%11111111    ; first bit sets nmi interrupts on, set it back on to continue code
