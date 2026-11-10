@@ -35,7 +35,7 @@
     lda last_y_scroll_value_on_refresh ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
     sec ; setting carry before subtraction
     sbc scroll_y ; subtract to see if difference is bigger then tile-height
-    bvc :+ ; if not overflowing
+    bcs :+ ; if not going from 0 -> 255
         ;; in case of overflow (now negative number), add 239 to it 239 = height in pixels (0-239)
         clc ; clear carry before addition
         adc #239 ; now we have correct distance between
@@ -107,6 +107,9 @@ scroll_y_division_loop:
     ;;    reg A: random byte (from random generator)
     ;;    reg Y: nt selection: == 0 -> nt1 ; else: nt2 --> already set
     ;;    reg X: current Row ( = index in array = row in nametable ) --> already set
+
+    lda #1
+    sta temp_zp_byte1 ; param deciding direction of filling -> 0 : top down ; !0 -> bottom up | for load_random_platform_in_array
     jsr create_random_number ; calling this before setting up the register parameters, so they don't get overwritten
     lda random_number_lb ; a = param: random byte ; currently always making a new random number, could be optimized !! TODO
     jsr load_random_platform_in_array ; is a function that is reused from C_Start_Functions

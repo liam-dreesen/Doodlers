@@ -10,6 +10,12 @@
 	pha
 	tya
 	pha
+	lda temp_zp_byte0
+	pha
+	lda temp_zp_byte1
+	pha
+	lda temp_zp_byte2
+	pha
     php
 
 	lda nmi_ready
@@ -107,6 +113,12 @@ scroll:
 ppu_update_end:
 	; restore registers and return
     plp
+	pla
+	sta temp_zp_byte2
+	pla
+	sta temp_zp_byte1
+	pla
+	sta temp_zp_byte0
 	pla
 	tay
 	pla

@@ -25,6 +25,7 @@
 
 	; setting platforms XXXXX pos clamped between [00000, 11101] (inclusive) (from left to right)
     lda #0 ; A will determine to use lb or hb of rand function (so randomization happens #AMOUNT_PLATFORMS_PER_NT/2 times)
+    sta temp_zp_byte1 ; param deciding direction of filling -> 0 : top down ; !0 -> bottom up
     ldx #0 ; X is incremented
 iterate_platforms_loop:
     pha ; push wether we currently use hb or lb to stack
@@ -57,10 +58,12 @@ iterate_platforms_loop:
 ;;    reg A: random byte (from random generator)
 ;;    reg Y: nt selection: == 0 -> nt1 ; else: nt2
 ;;    reg X: current Row ( = index in array = row in nametable )
+;;    temp_zp_byte1: deciding direction of filling -> 0 : top down ; !0 -> bottom up
 ;; Returns:
 ;;    Nothing
 ;; Modifies:
 ;;    temp_zp_byte0
+;;    temp_zp_byte2
 ;;;;
 .proc load_random_platform_in_array
 
@@ -106,7 +109,17 @@ iterate_platforms_loop:
       ;           just continue
       pha
       ; the following block of code will get the distance between previous and current platform
-      txa ; get current_platform_y_pos into a
+      lda temp_zp_byte1 ; temp_zp_byte1 is direction of filling: 0 -> top down, 1 -> bottom up
+      beq :+
+         ; in case direction of filling != 0 -> filling from bottom up
+         ; we need to switch our operands for calculating the distance (this has to do with overflow 255 - 0)
+         txa ; A now has current platform y pos
+         ldx last_y_pos_prev_platform ; for when continuing with code under branch ( we transfer x to A )
+         sta last_y_pos_prev_platform
+         sta temp_zp_byte2 ; keep current platform_y into y for later ; i swear the var name makes sense besides these few lines of assembly below
+      :
+      txa ; get current_platform_y_pos into a ( if in branch previously -> get prev_platform_y_pos into a)
+
       sec ; set carry before subtraction
       sbc last_y_pos_prev_platform ; overflow example: 2 - 29 -> overflows and clears carry
       ; if result overflowed (carry is clear (for subtraction)) then change nt occured -> then we need to do 30 - last_y_pos + current_y_pos to find distance
@@ -121,6 +134,16 @@ iterate_platforms_loop:
       adc temp_zp_byte0
 
    no_overflow_occured:
+      ;;; will go through this code after overflow corrections
+      ;; check in what direction we are filling:
+      pha ; we still need the value in A
+      lda temp_zp_byte1 ; same check for direction of filling as above
+      beq :+
+         ldx temp_zp_byte2 ; get the actual current platform into x
+      :
+      pla
+      ;; end check
+
       sec ; setting carry before addition (in case we had an overflow)
       sbc #PLATFORM_Y_DISTANCE_THRESHOLD ; now we have distance between 2 platforms and we subtract the threshold from it
       bmi :+ ; if threshold not exceeded then keep negative
@@ -158,7 +181,6 @@ iterate_platforms_loop:
    :
 
    skip_clamping: ; when platform inactive clamping is wasted instructions
-
       ;choosing in which nametable array to store platform byte
       cpy #0 ; checking argument here -> if y == 0 -> use nt1, otherwise nt2
       bne :+

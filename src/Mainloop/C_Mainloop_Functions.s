@@ -18,7 +18,8 @@
 .proc update_player_vertical_movement
    ;; constants
    START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
-   JUMP_TIME = 195 ; max frames for the timer; this determines for how long will the player be dragging the screen
+   ;JUMP_TIME = 195 ; max frames for the timer; this determines for how long will the player be dragging the screen
+   JUMP_TIME = 60
 
    lda player_movement
    lsr ; shift right once to get R into the carry
