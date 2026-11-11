@@ -10,6 +10,12 @@
 	pha
 	tya
 	pha
+	lda temp_zp_byte0
+	pha
+	lda temp_zp_byte1
+	pha
+	lda temp_zp_byte2
+	pha
     php
 
 	lda nmi_ready
@@ -26,6 +32,9 @@ continue_ppu:
 		lda ppu_control_copy
 		and #%01111111    ;first bit sets nmi interrupts on or off, need to be off for heavy rendering
 		sta PPU_CONTROL
+		;sta ppu_control_copy
+
+		;jsr set_background_color ; writes to ppu address $3F00 the background color to be used in the game
 
 		;Based on whether the start screen is used or the gameplay loop
 		lda is_at_start_screen
@@ -34,6 +43,7 @@ continue_ppu:
 			;Based on whether the start screen is already drawn or not. 
 			lda needs_to_draw_start_screen 
 			beq :++
+				jsr setup_palette
 				jsr draw_start_screen
 				jmp :++
 
@@ -52,8 +62,9 @@ continue_ppu:
 		sta PPU_MASK
 
 		lda ppu_control_copy
-		and #%11111111    ; first bit sets nmi interrupts on, set it back on to continue code
+		ora #%10000000
 		sta PPU_CONTROL
+		sta ppu_control_copy
 		jmp ppu_update_end
 
 
@@ -66,24 +77,26 @@ cont_render:
 
 
 	; transfer current palette to PPU
-	lda ppu_control_copy
-	sta PPU_CONTROL 
-	lda PPU_STATUS
-	lda #$3F ; set PPU address to $3F00
-	sta PPU_ADDRESS
-    ldx #0
-	stx PPU_ADDRESS
+	;lda ppu_control_copy
+	;sta PPU_CONTROL 
+	;lda PPU_STATUS
+	;lda #$3F ; set PPU address to $3F00
+	;sta PPU_ADDRESS
+    ;ldx #0
+	;stx PPU_ADDRESS
+;
+;
+    ;;Pallete
+	;ldx #0 ; transfer the 32 bytes to VRAM
 
+;loop:
+	;lda palette, x
+	;sta PPU_DATA
+	;inx
+	;cpx #32
+	;bcc loop
 
-    ;Pallete
-	ldx #0 ; transfer the 32 bytes to VRAM
-
-loop:
-	lda palette, x
-	sta PPU_DATA
-	inx
-	cpx #32
-	bcc loop
+	jsr redraw_nametable_row_buffer
 
 	;ENABLE rendering
 	lda #%00011110
@@ -104,6 +117,12 @@ scroll:
 ppu_update_end:
 	; restore registers and return
     plp
+	pla
+	sta temp_zp_byte2
+	pla
+	sta temp_zp_byte1
+	pla
+	sta temp_zp_byte0
 	pla
 	tay
 	pla

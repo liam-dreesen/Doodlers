@@ -1,0 +1,4 @@
+1. tileset -> export both background and sprite tileset
+2. open cmd
+3. navigate to export directory
+4. copy /b bg.chr + sprites.chr combined.chr

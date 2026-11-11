@@ -51,7 +51,7 @@ oam: .res 256	; sprite OAM data
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
 ;;; !!!!!!!!!!!
-;;; currently used up: [77 bytes (out of 255)]
+;;; currently used up: [80 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -63,7 +63,7 @@ platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which namet
 platform_chosen_nametable_ppu_adress_hb: .res 1
 is_nametable_2_used: .res 1 ;For drawing
 
-;NEVER EVER CHANGE THESE NUMBERS MANUALLY, READ FUCKING ONLY!!!!!
+;NEVER EVER CHANGE THESE NUMBERS MANUALLY, READ FUCKING ONLY!!!!! ; jeez calm down
 random_number_hb: .res 1
 random_number_lb: .res 1
 
@@ -97,6 +97,16 @@ counter: .res 1 ; put any number to be displayed on the counter in hex
 is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
 needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
 
+;;; refreshing platforms at runtime:
+last_y_scroll_value_on_refresh: .res 1 ; keeps previous frames y scroll value, the difference between the last and current y value gets checked if new platform row refresh needed
+refresh_platform_param: .res 1 ; -BNIIIII :
+;;                                  B: is refreshing needed: (!= 0 ? yes : no)
+;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
+;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
+refresh_row_buffer: .res (NAMETABLE_X_TILES + 2) ; buffer for transferring into ppu vram at vblanc ; +2 -> because first two bytes are hb and lb of where to write to
+;;									b0: hb ppu vram to write to
+;;									b1: lb ppu vram to write to
+;;									b(2:(NAMETABLE_X_TILES - 1)): actual buffer
 
 ;*****************************************************************
 ; RAM
@@ -216,6 +226,7 @@ wait_vblank2:
 .proc main
 .include "Start/C_Start.s"
 .include "Mainloop/C_Mainloop.s"
+.include "Mainloop/C_Refresh_Row.s"
 .endproc
 
 ;*****************************************************************
@@ -225,15 +236,15 @@ wait_vblank2:
 .segment "RODATA"
 default_palette:
 ; tile palletes
-.byte $0F,$00,$22,$23 ; bg0 basicPlatform
-.byte $0F,$09,$19,$29 ; bg1 green
-.byte $30,$01,$11,$0F ; bg2 black 
-.byte $00,$0F,$10,$30 ; bg3 greyscale, need this!
+.byte BACKGROUND_COLOR_WHITE,$18,$28,GRID_COLOR_WHITE ; bg0 basic (green-yellow-ish)
+.byte BACKGROUND_COLOR_WHITE,$09,$1A,$00 ; UNUSED
+.byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED 
+.byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
 ; sprite palletes
-.byte $0F,$18,$28,$38 ; sp0 yellow
-.byte $0F,$14,$24,$34 ; sp1 purple
-.byte $0F,$1B,$2B,$3B ; sp2 teal
-.byte $0F,$12,$22,$32 ; sp3 marine
+.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
+.byte BACKGROUND_COLOR_WHITE,$14,$24,$34 ; sp1 purple
+.byte BACKGROUND_COLOR_WHITE,$1B,$2B,$3B ; sp2 teal
+.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
 start_screen_text:
 .byte 'P','R','E','S','S', 0 ,'A', 0 ,'T','O', 0 ,'S','T','A','R','T'

@@ -2,6 +2,24 @@
 ; Functions
 ;*****************************************************************
 
+.proc setup_palette
+    lda PPU_STATUS
+    lda #$3F ;; start address in ppu for seting palette ($3F00)
+    sta PPU_ADDRESS
+    lda #$00
+    sta PPU_ADDRESS
+    
+    ldx #0
+loop:
+	lda palette, x
+	sta PPU_DATA
+	inx
+	cpx #32
+	bcc loop
+
+    rts
+.endproc
+
 .proc draw_platform_nametables
     ;Based on what you put in A, it will either draw the platforms in nametable 1 or 2
 
@@ -117,11 +135,37 @@ increment_current_nt_addr: ; ($2000 + 32 * platform_index)
     sta temp_zp_byte2 ; update high byte address for nametable of current platform
     ; Now we have the actual address of the nametable we need to draw the platform
 
+    jsr draw_platform
 
+
+platform_inactive:
+    inx
+    cpx #AMOUNT_PLATFORMS_PER_NAMETABLE
+    bne loop_platform_array_nt1
+
+    rts
+.endproc
+
+;;;; Summary:
+;; IMPORTANT: currently does not modify reg X, if you change this and modify X pls note this will have effect for the start loading of the tiles, pls put it in stack there and pull again!!!!!!
+;; update ppu vram of nametable addresses for drawing a platform (consisting of 3 tiles)
+;; Note: does not draw background, only the platform
+;; Param:
+;;      temp_zp_byte2 -> high byte of current nametable address (passed by reference)
+;;      temp_zp_byte1 -> low byte of current nametable address (passed by reference)
+;; Modifies:
+;;      PPU VRAM at nametable addresses
+;;      temp_zp_byte2 -> high byte of current nametable address -> will have been updated to last tile written
+;;      temp_zp_byte1 -> low byte of current nametable address -> will have been updated to last tile written
+;;      A, Y registers
+;;      temp_zp_byte0
+;; Return:
+;;      Nothing
+;;;; end
+.proc draw_platform
     ldy #0 ; Y will be the tile index (0, 1, 2), given platform is 3 tiles long. platform pivot position is the left tile
-
-
-draw_tile: ; here the tile will be put into the nametable at the VRAM address stored currently into
+: ; start iterating loop
+    ; here the tile will be put into the nametable at the VRAM address stored currently into
     ; updating the ppu VRAM at the nametable address ; (here the TT (of ATTXXXXX) could be implemented later (for nametable drawing it would mean another tile index offset))
     lda PPU_STATUS ; resetting ppu write latch
     lda temp_zp_byte2 ; loading in high byte of current nametable address
@@ -145,14 +189,69 @@ draw_tile: ; here the tile will be put into the nametable at the VRAM address st
 
     iny
     cpy #PLATFORM_WIDTH ; the tile width
-    bne draw_tile
+    bne :-
 
+    rts
+.endproc
 
-platform_inactive:
-    inx
-    cpx #AMOUNT_PLATFORMS_PER_NAMETABLE
-    bne loop_platform_array_nt1
+;;;; Summary:
+;; Redraws row in nametable by params (currently background + platforms in platform array), if refreshed is needed
+;; Params:
+;;      refresh_platform_param : -BNIIIII :
+;;                                  B: is refreshing needed: (!= 0 ? yes : no)
+;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
+;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
+;; Modifies:
+;;      nametables in ppu VRAM
+;;      temp_zp_byte1 ; Low byte nametable address in ppu VRAM
+;;      temp_zp_byte2 ; High byte nametable address in ppu VRAM
+;;      temp_zp_byte0 ; Tile index
+;;      A, X, Y register
+;; Returns:
+;;      Nothing
+;; Reads:
+;;      platforms_array_nt (1 & 2)
+;; Needs:
+;;      TEMP: BACKGROUND_TILE_INDEX
+;;      start index tile for platform in .chr
+;;;; end
+.proc redraw_nametable_row_buffer
+    lda refresh_platform_param ; -BNIIIII (look in summary)
+    and #%01000000 ; getting only B out of here
+    bne :+
+        ; in case A == 0 ; means no refresh needed
+        rts
+:
 
+    ;; Go over buffer and store into ppu vram
+    ldx #2 ; to start looping over the buffer ; start at 2 to avoid the hb and lb address inside the buffer
+    ;lda ppu_control_copy
+	;sta PPU_CONTROL 
+    lda PPU_STATUS ; resetting ppu write latch
+    lda refresh_row_buffer
+    sta PPU_ADDRESS ; writing to ppu
+    lda refresh_row_buffer + 1
+    sta PPU_ADDRESS ; writing to ppu
+go_over_buffer:
+    
+    lda refresh_row_buffer, X ; get the correct tile out of the buffer
+    sta PPU_DATA ; write tile index to ppu
+    
+    ;; increment the address in nt by 1
+    ;lda temp_zp_byte1
+    ;clc ; clearing carry before addition
+    ;adc #1 ; could be done with inc, to save an instruction but i do not trust the nes to set the N-flag for inc on overflow, so i'm playing it safe
+    ;bvc :+ ; if overflow set -> increment hb
+    ;inc temp_zp_byte2
+;:
+    ;sta temp_zp_byte1 ; setting lb to correct value
+
+    inx ; increment the loop counter
+    cpx #(NAMETABLE_X_TILES + 2); check if not at last tile in row ; -1 because start at 0 (+2 because we start at x=2)
+    bcc go_over_buffer ; bcc, because X >=  -> sets carry (avoid inf loop)
+
+    lda #0
+    sta refresh_platform_param ; resetting the param, basicaly saying the refresh is handled in this vblanc, as to not refresh again next vblanc
     rts
 .endproc
 

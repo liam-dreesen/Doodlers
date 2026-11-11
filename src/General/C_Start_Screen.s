@@ -108,7 +108,7 @@ sta scroll_y
 
 ;sets the current nametable to the topleft one
 lda ppu_control_copy
-and #%11111100
+and #%01111100
 sta PPU_CONTROL
 sta ppu_control_copy
 
@@ -138,14 +138,36 @@ rts
 .proc start_screen_set_palettes
 ;Sets the start screen palettes
 ;IMPORTANT TO THIS CODE IS THAT WHEN YOU WRITE TO PPU_DATA IT AUTO INCREMENTS ITS ADRESS SO PERFECT FOR HERE!!!!
+;;ldx #0 ; will decide on what nt to use
 
+;;nt_loop:
 lda PPU_STATUS ;Resets the write toggle
-lda #NAMETABLE_1_ATRIBUTE_hb ;Puts the hb of the first attribute table in ppu adress
+;;cpx #0
+;;beq :+
+    ;;lda #NAMETABLE_2_ATRIBUTE_hb
+    ;;jmp :++
+;;:
+    lda #NAMETABLE_1_ATRIBUTE_hb ;Puts the hb of the first attribute table in ppu adress
+;;:
 sta PPU_ADDRESS
-lda #NAMETABLE_1_ATRIBUTE_lb ;Puts the lb of the first attribute table in ppu adress
+;;cpx #0
+;;beq :+
+    ;;lda #NAMETABLE_2_ATRIBUTE_lb
+    ;;jmp :++
+;;:
+    lda #NAMETABLE_1_ATRIBUTE_lb ;Puts the hb of the first attribute table in ppu adress
+;;:
 sta PPU_ADDRESS
 
-lda #START_SCREEN_WANTED_PALETTE ;Put in a the palette which we will use to draw the background, 2 bits per tile-> 2x2
+;Put in a the palette which we will use to draw the background, 2 bits per tile-> 2x2
+;;cpx #0
+;;beq :+
+    ;;lda #BASIC_PALETTE_YELLOW ; 2 bits per tile-> 2x2
+    ;;jmp :++
+;;:
+    lda #BASIC_PALETTE_WHITE ; 2 bits per tile-> 2x2
+;;:
+
 ldy #0 ;set 0 for the loop
 
 loop:
@@ -154,20 +176,39 @@ loop:
     cpy #ATRIBUTE_TABLE_AMOUNT ;checks if it went over all palettes
     bne loop ;If idx is the same as the table amount stop.
 
+;;inx
+;;cpx #2
+;;bne nt_loop
+
 rts
 .endproc
 
 
 .proc start_screen_set_background
-;Draws the start screen tiles
+;Draws the start screen tiles ; now also for nt2
 ;IMPORTANT TO THIS CODE IS THAT WHEN YOU WRITE TO PPU_DATA IT AUTO INCREMENTS ITS ADRESS SO PERFECT FOR HERE!!!!
-
+;Update: will now also set background for nt2
+lda #0 ; 0 being nt1
+nametable_select:
+pha ; for comparing later and to switch to second nt
 ;Sets up the start position of where to draw
-lda PPU_STATUS ;Resets the write toggle
-lda #$20 ;Puts the hb of the first nametable in ppu adress
-sta PPU_ADDRESS
-lda #$00 ;Puts the lb of the first nametable in ppu adress
-sta PPU_ADDRESS
+ldx PPU_STATUS ;Resets the write toggle
+cmp #0
+beq :+
+    ldx #>PPU_NAMETABLE_TWO_START
+    jmp :++
+:
+    ldx #>PPU_NAMETABLE_ONE_START ;Puts the hb of the first nametable in ppu adress
+:
+stx PPU_ADDRESS
+cmp #0
+beq :+
+    ldx #<PPU_NAMETABLE_TWO_START
+    jmp :++
+:
+    ldx #<PPU_NAMETABLE_ONE_START ;Puts the hb of the first nametable in ppu adress
+:
+stx PPU_ADDRESS
 lda #START_SCREEN_TILE ;Put in a the tile which we will use to draw the background
 
 ldy #0 ;Will keep count of the Y tiles
@@ -189,6 +230,12 @@ beq loop_y
     jmp loop_x
 
 end:
+pla
+clc ; clearing before addition
+adc #1 ; incrementing A
+cmp #1
+beq nametable_select
+
 rts
 .endproc
 
