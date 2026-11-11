@@ -32,6 +32,9 @@ continue_ppu:
 		lda ppu_control_copy
 		and #%01111111    ;first bit sets nmi interrupts on or off, need to be off for heavy rendering
 		sta PPU_CONTROL
+		;sta ppu_control_copy
+
+		;jsr set_background_color ; writes to ppu address $3F00 the background color to be used in the game
 
 		;Based on whether the start screen is used or the gameplay loop
 		lda is_at_start_screen
@@ -59,8 +62,9 @@ continue_ppu:
 		sta PPU_MASK
 
 		lda ppu_control_copy
-		and #%11111111    ; first bit sets nmi interrupts on, set it back on to continue code
+		ora #%10000000
 		sta PPU_CONTROL
+		sta ppu_control_copy
 		jmp ppu_update_end
 
 

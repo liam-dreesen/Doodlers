@@ -12,6 +12,7 @@ PPU_SCROLL = $2005 ; PPU VRAM Address Register 1 (Write)
 PPU_ADDRESS = $2006 ; PPU VRAM Address Register 2 (Write)
 PPU_DATA = $2007 ; VRAM I/O Register (Read/Write)
 OAM_DMA = $4014 ; Sprite DMA Register
+; set background color at $3F00
 
 ;APU
 APU_DM_CONTROL = $4010 ; APU Delta Modulation Control Register (Write)
@@ -36,6 +37,10 @@ AMOUNT_PLATFORMS_PER_NAMETABLE = 30
 
 PPU_NAMETABLE_ONE_START = $2000
 PPU_NAMETABLE_TWO_START = $2800
+NAMETABLE_1_ATRIBUTE_hb = $23
+NAMETABLE_1_ATRIBUTE_lb = $C0
+NAMETABLE_2_ATRIBUTE_hb = $2B
+NAMETABLE_2_ATRIBUTE_lb = $C0
 
 TILE_INDEX_START_NORMAL_PLATFORM = $01
 PLATFORM_WIDTH = $03 ; amount of tiles per platform in x - direction
@@ -50,11 +55,6 @@ ATRIBUTE_TABLE_AMOUNT = 64
 NAMETABLE_X_TILES = 32
 NAMETABLE_Y_TILES = 30
 
-NAMETABLE_1_ATRIBUTE_hb = $23
-NAMETABLE_1_ATRIBUTE_lb = $C0
-
-START_SCREEN_WANTED_PALETTE = %11111111 ;The palettes for the base background in the start screen
-
 NAME_START_SCREEN_GAME_HORIZONTAL_LENGTH = 8
 NAME_START_SCREEN_GAME_START_TILE = 12
 
@@ -67,3 +67,11 @@ TEXT_START_SCREEN_AMOUNT = 16
 
 PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
 TILE_HEIGHT = 8 ; height of a tile
+
+;PALLETTES AND COLORS
+BACKGROUND_COLOR_WHITE = $30 ; 37 for beige/yellow
+GRID_COLOR_WHITE = $37 ; 27 for brown
+BACKGROUND_COLOR_YELLOW = $37
+GRID_COLOR_YELLOW = $27
+BASIC_PALETTE_WHITE = %00000000 ;The palettes for the base background in the start screen
+BASIC_PALETTE_YELLOW = %01010101 ;The palettes for the base background in the start screen

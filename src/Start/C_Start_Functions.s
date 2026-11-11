@@ -15,6 +15,22 @@
 .endproc
 
 ;;; Summary:
+;; Sets up current palette in use in BSS ram to write to ppu later
+;; Could be expanded with params if we use more palettes then we currently do
+;;;
+.proc put_palette_in_bss
+   ldx #0
+paletteloop:
+	lda default_palette, x
+	sta palette, x
+	inx
+	cpx #32
+	bcc paletteloop
+
+   rts
+.endproc
+
+;;; Summary:
 ; will randomize platform array of a nametable given through argument
 ; --> Param: (y == 0 ? nt1 : nt2)
 ; --> Will overwrite temp_zp_byte0 ; in case that code called in another function that also uses it, edit the code so it restores temp_zp_byte0 (use stack for this)

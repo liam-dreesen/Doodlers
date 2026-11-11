@@ -145,7 +145,7 @@ scroll_y_division_loop:
     HB_NAMETABLE_START = refresh_row_buffer
     LB_NAMETABLE_START = (refresh_row_buffer + 1)
     ;;TEMP background tile
-    BACKGROUND_TILE_INDEX = 0
+    BACKGROUND_TILE_INDEX = 8
     ;;; end constants
 
     ; getting only the row/index out of the parameter:
@@ -207,7 +207,7 @@ put_tile_in_row_loop:
     cpx temp_zp_byte0
     beq :+ ; X == column_index -> draw platform
         ; in case X != begin position platform -> draw background at this tile
-        lda BACKGROUND_TILE_INDEX
+        lda #BACKGROUND_TILE_INDEX
         sta refresh_row_buffer + 2, X ; put background tile into buffer at correct position
         jmp continue_put_tile_in_row_loop
     :
@@ -218,7 +218,7 @@ put_tile_in_row_loop:
         and #%10000000 ; get A-flag
         bne :+
             ; in case A not set -> not active -> put background tile and continue
-            lda BACKGROUND_TILE_INDEX
+            lda #BACKGROUND_TILE_INDEX
             sta refresh_row_buffer + 2, X ; put background tile into buffer at correct position
             jmp continue_put_tile_in_row_loop
     :
