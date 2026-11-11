@@ -145,7 +145,7 @@ sta PPU_ADDRESS
 lda #NAMETABLE_1_ATRIBUTE_lb ;Puts the lb of the first attribute table in ppu adress
 sta PPU_ADDRESS
 
-lda #START_SCREEN_WANTED_PALETTE ;Put in a the palette which we will use to draw the background, 2 bits per tile-> 2x2
+lda #BASIC_PALETTE ;Put in a the palette which we will use to draw the background, 2 bits per tile-> 2x2
 ldy #0 ;set 0 for the loop
 
 loop:

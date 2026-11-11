@@ -15,6 +15,22 @@
 .endproc
 
 ;;; Summary:
+;; Sets up the background color
+;; Writes the value of the color to address $3F00 of ppu
+;; To be used in vblanc at start
+;;;
+.proc set_background_color
+   lda PPU_STATUS
+   lda #$3F
+   sta PPU_ADDRESS
+   lda #$00
+   sta PPU_ADDRESS
+   lda #BACKGROUND_COLOR
+   sta PPU_DATA
+   rts
+.endproc
+
+;;; Summary:
 ; will randomize platform array of a nametable given through argument
 ; --> Param: (y == 0 ? nt1 : nt2)
 ; --> Will overwrite temp_zp_byte0 ; in case that code called in another function that also uses it, edit the code so it restores temp_zp_byte0 (use stack for this)
