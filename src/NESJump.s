@@ -236,15 +236,15 @@ wait_vblank2:
 .segment "RODATA"
 default_palette:
 ; tile palletes
-.byte BACKGROUND_COLOR,$18,$28,$27 ; bg0 basic (green-yellow-ish)
-.byte BACKGROUND_COLOR,$09,$1A,$39 ; bg1 green
-.byte BACKGROUND_COLOR,$01,$11,$0F ; bg2 black 
-.byte BACKGROUND_COLOR,$0F,$10,$30 ; bg3 greyscale, need this!
+.byte BACKGROUND_COLOR_WHITE,$18,$28,GRID_COLOR_WHITE ; bg0 basic (green-yellow-ish)
+.byte BACKGROUND_COLOR_WHITE,$09,$1A,$00 ; UNUSED
+.byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED 
+.byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
 ; sprite palletes
-.byte BACKGROUND_COLOR,$18,$28,$38 ; sp0 yellow
-.byte BACKGROUND_COLOR,$14,$24,$34 ; sp1 purple
-.byte BACKGROUND_COLOR,$1B,$2B,$3B ; sp2 teal
-.byte BACKGROUND_COLOR,$12,$22,$32 ; sp3 marine
+.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
+.byte BACKGROUND_COLOR_WHITE,$14,$24,$34 ; sp1 purple
+.byte BACKGROUND_COLOR_WHITE,$1B,$2B,$3B ; sp2 teal
+.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
 start_screen_text:
 .byte 'P','R','E','S','S', 0 ,'A', 0 ,'T','O', 0 ,'S','T','A','R','T'

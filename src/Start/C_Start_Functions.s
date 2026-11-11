@@ -15,18 +15,18 @@
 .endproc
 
 ;;; Summary:
-;; Sets up the background color
-;; Writes the value of the color to address $3F00 of ppu
-;; To be used in vblanc at start
+;; Sets up current palette in use in BSS ram to write to ppu later
+;; Could be expanded with params if we use more palettes then we currently do
 ;;;
-.proc set_background_color
-   lda PPU_STATUS
-   lda #$3F
-   sta PPU_ADDRESS
-   lda #$00
-   sta PPU_ADDRESS
-   lda #BACKGROUND_COLOR
-   sta PPU_DATA
+.proc put_palette_in_bss
+   ldx #0
+paletteloop:
+	lda default_palette, x
+	sta palette, x
+	inx
+	cpx #32
+	bcc paletteloop
+
    rts
 .endproc
 
