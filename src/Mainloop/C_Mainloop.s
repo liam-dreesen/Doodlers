@@ -17,6 +17,8 @@ mainloop:
 	;; uncomment this line to show the counter
 	; jsr draw_counter
 
+	jsr update_score
+
     jsr input_buffer_setup ; calls the function that gets the controller input
 
     ;Code here

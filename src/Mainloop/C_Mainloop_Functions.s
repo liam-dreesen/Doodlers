@@ -47,6 +47,7 @@ going_up_logic:
    lda player_movement
    lsr ; get R into the carry by shifting right
    bcs move_relative_to_screen ; branch to move relative to screen aka if R is 1
+      jsr add_score ; increase score if dragging the screen (R = 0)
       jmp end
 
 move_relative_to_screen: ; redundent label but clearer

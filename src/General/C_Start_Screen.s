@@ -50,6 +50,11 @@ sta player_movement
 ; load the player's sprite to OAM
 jsr load_player_sprite
 
+; reset score
+lda #0
+sta score
+sta score + 1
+
 rts
 .endproc
 

@@ -93,7 +93,14 @@ player_jump_timer: .res 1 ; timer to track how long does the player move along t
 input_buffer: .res 1 ; the input values from the controller
 
 
+; FOR DEBUGGING
 counter: .res 1 ; put any number to be displayed on the counter in hex
+
+score: .res 2
+score_copy: .res 2 ; copy of the score for calculations
+score_mod10: .res 2 ; used to store the remainder when dividing by 10
+
+
 is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
 needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
 
@@ -136,6 +143,7 @@ irq:
 .include "General/C_Controller_Input.s"
 .include "General/C_Counter.s"
 .include "General/C_Start_Screen.s"
+.include "General/C_Score.s"
 
 ;*****************************************************************
 ; SETUP
@@ -242,7 +250,8 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
 ; sprite palletes
 .byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
-.byte BACKGROUND_COLOR_WHITE,$14,$24,$34 ; sp1 purple
+; .byte BACKGROUND_COLOR_WHITE,$14,$24,$34 ; sp1 purple
+.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; sp1 blue
 .byte BACKGROUND_COLOR_WHITE,$1B,$2B,$3B ; sp2 teal
 .byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 

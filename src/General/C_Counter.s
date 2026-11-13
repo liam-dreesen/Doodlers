@@ -2,8 +2,8 @@
 	;; constants
 	COUNTER_Y = 10 ; counter y position
 	COUNTER_X = 100 ; counter x position
-	COUNTER_OAM_ADDRESS = $10 ; counter sprites oam adresses
-	NUMBERS_START = $10 ; numbers tile indecies start
+	COUNTER_OAM_ADDRESS = $3E ; counter sprites oam adresses
+	NUMBERS_START = $20 ; numbers tile indecies start
 	COUNTER_PALETTE = 1 ; palette used for the counter
 
 	clc ; clear carry to not mess up calculations
@@ -20,7 +20,7 @@
 	sta temp_zp_byte0 ; store result COUNTER_OAM_ADDRESS * 4 into temp_zp_byte0
 
 draw_loop:
-	; top left of the right sprite
+	;; -- 1st hex digit --
 	; set sprite Y
 	lda #COUNTER_Y
 	ldx temp_zp_byte0 ; load current digit's OAM address to X
