@@ -136,6 +136,7 @@ irq:
 .include "General/C_Controller_Input.s"
 .include "General/C_Counter.s"
 .include "General/C_Start_Screen.s"
+.include "General/C_Enemy.s"
 
 ;*****************************************************************
 ; SETUP

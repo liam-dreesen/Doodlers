@@ -12,8 +12,6 @@ mainloop:
  	cmp #0
  	bne mainloop
 
-    ;Code here
-
 	;; uncomment this line to show the counter
 	; jsr draw_counter
 
@@ -31,7 +29,8 @@ mainloop:
 	;GAMEPLAY LOOP CODE HERE
 update_code:
 	jsr start_start_screen_player_input ;This goes to start screem if B is pressed
-	
+	jsr spawn_enemy
+
 	lda player_movement
 	lsr ; shift right to get R in the carry
 	bcs continue_update_player ; if R is 1, continue
@@ -39,8 +38,6 @@ update_code:
     	dec scroll_y ; if moving is not relative (so dragging the screen), scroll up
 		;;; runtime adding new random platform to nametable above current viewport
 		jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-
-
 
 continue_update_player:
 	jsr update_player
