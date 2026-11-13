@@ -5,9 +5,16 @@
 ;TEMPORARY SO I CAN SEE ALL MY RAM STUFF
 
 enemies_temp: .res 1; Used as a temporary byte for calculations
+enemies_temp_1: .res 1; Used as a temporary byte for calculations
+enemies_temp_2: .res 1; Used as a temporary byte for calculations
 enemies_initialize_oam_adress: .res 2; This holds the oam adress I will write to for the enemies
 
 enemies_in_scene: .res 1 ;xxxx x321 -> the numbers if 1 means the enemy is active in scene.
+enemies_old_scroll: .res 1 ;Holds the old scroll data, to move the enemies down
+enemies_scroll: .res 1 ;Holds the old scroll data, to move the enemies down
+
+enemies_y_pos: .res 3 ;Holds the y position for all 3 enemies
+enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
 
 .segment "CODE"
 ;TEMPORARY SO I CAN SEE ALL CONSTANTS
@@ -15,8 +22,8 @@ enemies_in_scene: .res 1 ;xxxx x321 -> the numbers if 1 means the enemy is activ
 .proc initialize_enemy_sprites
 ;Sets the tile and pallete data for all the enemy sprites
 
-ldx #0 ;We will need 0 for the indirect adressing
-ldy #0 ;Loop idx
+ldx #0 ;Loop d=idx
+ldy #0 ;We will need 0 for the indirect adressing
 stx enemies_temp ;Store 0 in here to reset
 
 loop:
@@ -199,78 +206,6 @@ rts
 
 .proc reset_enemy
 
-lda enemies_in_scene
-and #%00000001
-cmp #%00000001
-bne next
-
-lda #0
-sta oam + (4 * 4) + 0
-
-lda #0
-sta oam + (5 * 4) + 0
-
-lda #8
-sta oam + (5 * 4) + 3
-
-lda #8
-sta oam + (6 * 4) + 0
-
-lda #8
-sta oam + (7 * 4) + 0
-
-lda #8
-sta oam + (7 * 4) + 3
-
-next:
-lda enemies_in_scene
-and #%00000010
-cmp #%00000010
-bne then
-
-lda #16
-sta oam + (8 * 4) + 0
-
-lda #16
-sta oam + (9 * 4) + 0
-
-lda #8
-sta oam + (9* 4) + 3
-
-lda #24
-sta oam + (10 * 4) + 0
-
-lda #24
-sta oam + (11* 4) + 0
-
-lda #8
-sta oam + (11 * 4) + 3
-
-then:
-lda enemies_in_scene
-and #%00000100
-cmp #%00000100
-bne end
-
-lda #32
-sta oam + (12 * 4) + 0
-
-lda #32
-sta oam + (13 * 4) + 0
-
-lda #8
-sta oam + (13* 4) + 3
-
-lda #40
-sta oam + (14 * 4) + 0
-
-lda #40
-sta oam + (15* 4) + 0
-
-lda #8
-sta oam + (15 * 4) + 3
-
-end:
 rts
 .endproc
 
@@ -287,9 +222,139 @@ rts
 
 
 .proc enemys_move_vertical
+;Moves the enemy's Y position based on the scroll previous and current position
+
+ldx #0 ;The loop idx
+
+lda #%00000001 ;The bit we will use to check whether the enemy's enabled
+sta enemies_temp ;Store it in the temporary
+
+loop:
+cpx #MAX_AMOUNT_ENEMIES ;Check if we went over all the enemies
+beq end ;If we did go to the end
+    lda enemies_temp ;If not load the current enable bit
+    and enemies_in_scene ;Check whether it is enabled if the resul is enemies_temp, it is enabled
+    cmp enemies_temp ;
+    beq move_enemy ;Its enabled so do some move magic
+    
+    set_next_iteration:
+        inx ;Increment loop idx
+        lda enemies_temp ;load the enable bit
+        asl ;Move to the left
+        sta enemies_temp ;Store it back
+        jmp loop ;Continue the loop
+
+move_enemy:
+jsr move_enemy_position ;This moves the character
+jsr move_enemy_oam ;This puts their position in oam
+jmp set_next_iteration ;do the next iteration logic
+
+end:
+rts
+.endproc
+
+.proc move_enemy_position
+;This moves the character
+
+lda enemies_old_scroll ;loads the old scroll
+sec ;set the carry
+sbc scroll_y ;subtract the current scroll from it -> this way because it gives us a down "vector" not a up one
+sta enemies_temp_1 ;Store in temp 1
+
+lda enemies_y_pos,x ;load the current y pos for enemy
+clc ;Clear the carry
+adc enemies_temp_1 ;add the scroll position differences
+sta enemies_y_pos,x ;store the y pos
 
 rts
 .endproc
+
+.proc move_enemy_oam
+;This puts their Y position in oam
+lda #0
+ldy #0
+
+loop:
+stx enemies_temp_2
+cpy enemies_temp_2
+beq continue
+    clc 
+    adc #16
+    iny
+    jmp loop
+
+continue:
+sta enemies_temp_1
+ldy #0
+
+;TOPLeft CORNER
+lda #<(oam + (4 * 4) + 0) ;load the lower byte of where we want to write
+clc ;Clear the carry
+adc enemies_temp_1 ;Add the next sprite amount (16, 32, ...)
+sta enemies_initialize_oam_adress ;Store it in the adress's low byte
+
+lda #>(oam + (4 * 4) + 0) ;Load the hb of where we want to write
+adc #0 ;Add the carry to the hb
+sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
+
+lda enemies_y_pos,x; load our current y pos
+sec ;Set the carry
+sbc #10 ;Because our screen starts at position 10, subtract 10
+sta (enemies_initialize_oam_adress) ,y ;Store the y position at the adress IN enemies_initialize_oam_adress. Y is 0 !!
+;END
+
+;TOPRIGHT CORNER
+lda #<(oam + (5 * 4) + 0) ;load the lower byte of where we want to write
+clc ;Clear the carry
+adc enemies_temp_1 ;Add the next sprite amount (16, 32, ...)
+sta enemies_initialize_oam_adress ;Store it in the adress's low byte
+
+lda #>(oam + (5 * 4) + 0) ;Load the hb of where we want to write
+adc #0 ;Add the carry to the hb
+sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
+
+lda enemies_y_pos,x; load our current y pos
+sec ;Set the carry
+sbc #10 ;Because our screen starts at position 10, subtract 10
+sta (enemies_initialize_oam_adress) ,y ;Store the y position at the adress IN enemies_initialize_oam_adress. Y is 0 !!
+;END
+
+;BOTTOMLEFT CORNER
+lda #<(oam + (6 * 4) + 0) ;load the lower byte of where we want to write
+clc ;Clear the carry
+adc enemies_temp_1 ;Add the next sprite amount (16, 32, ...)
+sta enemies_initialize_oam_adress ;Store it in the adress's low byte
+
+lda #>(oam + (6 * 4) + 0) ;Load the hb of where we want to write
+adc #0 ;Add the carry to the hb
+sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
+
+lda enemies_y_pos,x; load our current y pos
+sec ;Set the carry
+sbc #2 ;Because our screen starts at position 10, subtract 10
+sta (enemies_initialize_oam_adress) ,y ;Store the y position at the adress IN enemies_initialize_oam_adress. Y is 0 !!
+;END
+
+;BOTTOMRIGHT CORNER
+lda #<(oam + (7 * 4) + 0) ;load the lower byte of where we want to write
+clc ;Clear the carry
+adc enemies_temp_1 ;Add the next sprite amount (16, 32, ...)
+sta enemies_initialize_oam_adress ;Store it in the adress's low byte
+
+lda #>(oam + (7 * 4) + 0) ;Load the hb of where we want to write
+adc #0 ;Add the carry to the hb
+sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
+
+lda enemies_y_pos,x; load our current y pos
+sec ;Set the carry
+sbc #2 ;Because our screen starts at position 10, subtract 10
+sta (enemies_initialize_oam_adress) ,y ;Store the y position at the adress IN enemies_initialize_oam_adress. Y is 0 !!
+;END
+
+end:
+rts
+.endproc
+
 
 .proc enemys_move_horizontal
 
@@ -302,6 +367,15 @@ rts
 .endproc
 
 .proc enemys_out_of_screen
+
+rts
+.endproc
+
+.proc store_previous_scroll
+;Just stores the previous scroll y position
+
+lda scroll_y
+sta enemies_old_scroll
 
 rts
 .endproc

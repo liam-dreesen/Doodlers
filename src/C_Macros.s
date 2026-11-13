@@ -77,7 +77,7 @@ BASIC_PALETTE_WHITE = %00000000 ;The palettes for the base background in the sta
 BASIC_PALETTE_YELLOW = %01010101 ;The palettes for the base background in the start screen
 
 MAX_AMOUNT_ENEMIES = 2 ;3 ENEMIES but start the count from 0, easier for calculations
-ENEMIES_HB_SPAWN_CHECK = %01101001
+ENEMIES_HB_SPAWN_CHECK = %00001001
 ENEMIES_LB_SPAWN_CHECK = %01101101
 
 ENEMY_PALETTE = $01

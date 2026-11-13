@@ -28,6 +28,7 @@ mainloop:
 
 	;GAMEPLAY LOOP CODE HERE
 update_code:
+	jsr store_previous_scroll ;Needs to be at top
 	jsr start_start_screen_player_input ;This goes to start screem if B is pressed
 	jsr spawn_enemy
 
@@ -49,6 +50,7 @@ continue_update_player:
 	sta scroll_y ; actually puts the value in scroll_y
 
 continue_from_scroll:
+jsr enemy_update
 
 endLoop:
 	lda nmi_ready ;This keeps it if 2 is put in, it stays at 2. IMPORTANT
