@@ -26,7 +26,13 @@
    lsr ; shift right second time to get U into the carry
    bcs going_up_logic ; checks if U is 1 (meaning going up) jumps to going_up_logic, otherwise goes down and jmp to end
       inc player_y ; so player goes down
-      jmp end ; jumps to end
+      
+      lda player_y ; load player_y into A
+      cmp #240 ; compare player_y to 240
+      bmi end ; if player_y is less than 240, branch to end
+         jsr activate_start_screen ; if player_y is more than 240, call activate_start_screen
+
+      ; jmp end ; jumps to end
 
 going_up_logic:
    inc player_jump_timer ; increases the jump timer
