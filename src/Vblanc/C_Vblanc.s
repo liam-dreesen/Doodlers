@@ -75,27 +75,6 @@ cont_render:
 	lda #>oam
 	sta OAM_DMA
 
-
-	; transfer current palette to PPU
-	;lda ppu_control_copy
-	;sta PPU_CONTROL 
-	;lda PPU_STATUS
-	;lda #$3F ; set PPU address to $3F00
-	;sta PPU_ADDRESS
-    ;ldx #0
-	;stx PPU_ADDRESS
-;
-;
-    ;;Pallete
-	;ldx #0 ; transfer the 32 bytes to VRAM
-
-;loop:
-	;lda palette, x
-	;sta PPU_DATA
-	;inx
-	;cpx #32
-	;bcc loop
-
 	jsr redraw_nametable_row_buffer
 
 	;ENABLE rendering
