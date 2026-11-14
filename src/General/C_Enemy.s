@@ -230,7 +230,7 @@ lda #%00000001 ;The bit we will use to check whether the enemy's enabled
 sta enemies_temp ;Store it in the temporary
 
 loop:
-cpx #MAX_AMOUNT_ENEMIES ;Check if we went over all the enemies
+cpx #MAX_AMOUNT_ENEMIES + 1;Check if we went over all the enemies
 beq end ;If we did go to the end
     lda enemies_temp ;If not load the current enable bit
     and enemies_in_scene ;Check whether it is enabled if the resul is enemies_temp, it is enabled
