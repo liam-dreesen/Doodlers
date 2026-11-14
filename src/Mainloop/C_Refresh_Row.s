@@ -39,10 +39,13 @@
         ;; in case of overflow (now negative number), add 239 to it 239 = height in pixels (0-239)
         clc ; clear carry before addition
         adc #239 ; now we have correct distance between
+        bcc :+
+            ; in case no overflow occured then scroll_y is 255
+            rts
 :
     sec ; setting carry before subtraction
-    sbc #(TILE_HEIGHT-1) ; seeing if we scrolled an entire tile height up (-1 because 0 is flagged negative)
-    bpl :+
+    sbc #TILE_HEIGHT ; seeing if we scrolled an entire tile height up
+    bcs :+
         ;; in case we did not scroll 1 tile up, we just return
         rts
 :

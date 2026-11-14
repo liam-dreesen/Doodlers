@@ -79,7 +79,6 @@ iterate_platforms_loop:
 ;;    Nothing
 ;; Modifies:
 ;;    temp_zp_byte0
-;;    temp_zp_byte2
 ;;;;
 .proc load_random_platform_in_array
 
@@ -100,8 +99,8 @@ iterate_platforms_loop:
       ; no clear carry here, because we want new random number -> saves instruction and more randomness
       adc random_number_hb ; doing this for determining platform active or not ( have to use both, because otherwise on hb or lb would always be (in)active )
       sec ; set carry before subtraction
-      sbc #WEIGHT_PLATFORM_ACTIVE_BIT ; applying weight here (if negative then not active, else active)
-      bpl set_current_platform_active
+      sbc #WEIGHT_PLATFORM_ACTIVE_BIT ; applying weight here (if overflowed to negative -> not active)
+      bcc set_current_platform_active
       ; currently in case: active bit has to be set to inactive
       pla ; get original rand byte platform back
       and #%01111111 ; set only A bit to inactive
@@ -128,37 +127,58 @@ iterate_platforms_loop:
       lda temp_zp_byte1 ; temp_zp_byte1 is direction of filling: 0 -> top down, 1 -> bottom up
       beq :+
          ; in case direction of filling != 0 -> filling from bottom up
-         ; we need to switch our operands for calculating the distance (this has to do with overflow 255 - 0)
-         txa ; A now has current platform y pos
-         ldx last_y_pos_prev_platform ; for when continuing with code under branch ( we transfer x to A )
-         sta last_y_pos_prev_platform
-         sta temp_zp_byte2 ; keep current platform_y into y for later ; i swear the var name makes sense besides these few lines of assembly below
+         ; do: lastY - currentY -> (lastY > currentY (unless switch nt (then overflow)))
+         lda last_y_pos_prev_platform ; A = lastY = first operand for sbc below
+         stx temp_zp_byte0 ; currentY into operand (for sbc below)
+         jmp :++
+         ;sta temp_zp_byte2 ; keep current platform_y into temp zp for later -> we need to get original current platform pos back in X after this branch
       :
-      txa ; get current_platform_y_pos into a ( if in branch previously -> get prev_platform_y_pos into a)
+         ; else filling top down
+         ; do: currentY - lastY -> (currentY > lastY (unless switch nt (then overflow)))
+         lda last_y_pos_prev_platform ; A = prevY = first operand for sbc below
+         sta temp_zp_byte0 ; lastY into operand (for sbc below)
+         txa ; get current_platform_y_pos into A
+      :
 
+      ;; Getting distance between into A
       sec ; set carry before subtraction
-      sbc last_y_pos_prev_platform ; overflow example: 2 - 29 -> overflows and clears carry
+      sbc temp_zp_byte0 ; overflow example: 2 - 29 -> overflows and clears carry
       ; if result overflowed (carry is clear (for subtraction)) then change nt occured -> then we need to do 30 - last_y_pos + current_y_pos to find distance
       bcs no_overflow_occured ; if no overflow occured, than distance_between the 2 platforms is correct so go onto check if under threshold
       
-      stx temp_zp_byte0 ; for sbc a with current_y_pos which is stored in X we have to supply an address
-      ;doing computation 30 - last_y_pos + current_y_pos to find distance ; (30 = amount_platforms_per_nametable)
-      lda #AMOUNT_PLATFORMS_PER_NAMETABLE
+      ;; Overflow occured -> switch nt
+      ;; How:
+      ;;    (AMOUNT_PLATFORMS_PER_NT + 1) - (y pos of previous nt (will be large like 28,29...))
+      ;;       (AMOUNT_PLATFORMS_PER_NT + 1: because when we add y pos current after getting the amount of tiles between prev nt Y and end nt we add 1 for the first tile instead of 0) 
+      ;;    Then to this add (y pos of new nt (this will be small, like 1,2,...))
+      ;;    Result is correct distance between in A
+      ; Doing AMOUNT_PLATFORM_PER_NT - y pos of previous nt
+      lda #(AMOUNT_PLATFORMS_PER_NAMETABLE + 1) ; + 1 -> check description above for this part
       sec ; setting carry before subtraction
-      sbc last_y_pos_prev_platform
+      sbc temp_zp_byte0 ; top to bottom -> temp_zp0 = current ; bottom to top -> temp_zp0 = last
+      ; Adding the y pos of new nt
+      pha
+      lda temp_zp_byte1 ; temp_zp_byte1 is direction of filling: 0 -> top down, 1 -> bottom up
+      beq :+
+         ; in case bottom up -> operand is lastY
+         pha ; we still need currentY into X for updating lastY later and Y is already occupied
+         lda last_y_pos_prev_platform
+         sta temp_zp_byte0 ; operand sbc is lastY
+         pla
+         jmp :++
+      :
+         ; else case top down -> operand is currentY
+         stx temp_zp_byte0 ; operand sbc is currentY
+      :
+      pla
       clc ; clearing carry before addition
       adc temp_zp_byte0
+      ; end adding
+
+      ;; Got distance between in A
 
    no_overflow_occured:
       ;;; will go through this code after overflow corrections
-      ;; check in what direction we are filling:
-      pha ; we still need the value in A
-      lda temp_zp_byte1 ; same check for direction of filling as above
-      beq :+
-         ldx temp_zp_byte2 ; get the actual current platform into x
-      :
-      pla
-      ;; end check
 
       sec ; setting carry before addition (in case we had an overflow)
       sbc #PLATFORM_Y_DISTANCE_THRESHOLD ; now we have distance between 2 platforms and we subtract the threshold from it
