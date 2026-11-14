@@ -19,6 +19,8 @@ enemies_additional_y_offset: .res 1 ;For the bottom sprites an extra offset
 enemies_y_pos: .res 3 ;Holds the y position for all 3 enemies
 enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
 
+enemies_did_nametable_change: .res 1
+
 .segment "CODE"
 ;TEMPORARY SO I CAN SEE ALL CONSTANTS
 
@@ -267,7 +269,6 @@ rts
 
 jsr enemys_move
 jsr enemys_collision_character
-jsr enemys_out_of_screen
 
 rts
 .endproc
@@ -309,6 +310,9 @@ jsr move_enemy_oam ;This puts their position in oam
 jmp set_next_iteration ;do the next iteration logic
 
 end:
+lda #0 ;Load A
+sta enemies_did_nametable_change ;Set it so that this is back 0
+
 rts
 .endproc
 
@@ -323,8 +327,24 @@ sta enemies_temp_1 ;Store in temp 1
 lda enemies_y_pos,x ;load the current y pos for enemy
 clc ;Clear the carry
 adc enemies_temp_1 ;add the scroll position differences
+ldy enemies_did_nametable_change ;Checks if a new nametable gets chosen
+cpy #1 ;Check if it changed so == 1
+bne continue ;If it didnt continue
+    sec
+    sbc #15 ;If it did change, subtract 15. Why 15? My guess is that when the nametable changes the differences
+            ;between current scroll and previous scroll will be 240, 0. So 240 gets added so the doodler will teleport a bit downwards
+            ;This solves it.
+
+continue:
 sta enemies_y_pos,x ;store the y pos
 
+cmp #239 ;Check whether you are out of the screen
+bcc end ;If not, do nothing
+    lda enemies_in_scene ;Else load the enabled enemies
+    eor enemies_temp ;Exor it with the current checked enemies which well disable the enemy
+    sta enemies_in_scene ;Store it
+
+end:
 rts
 .endproc
 
@@ -501,12 +521,139 @@ rts
 .endproc
 
 .proc enemys_collision_character
+;Checks all the points of all the sprites if they are in the character
 
-rts
-.endproc
+lda #<(oam + (4 * 4) + 0) ;Load the low byte of the first sprite of the enemies
+sta enemies_initialize_oam_adress ;Store the lb adress
+lda #>(oam + (4 * 4) + 0) ;Load the high byte of the first sprite of the enemies
+sta enemies_initialize_oam_adress + 1 ;Store the hb adress
 
-.proc enemys_out_of_screen
+ldx #0 ;This is the loop idx of the enemies, so 0, 1, 2
 
+loop_x:
+ldy #0 ;This is the sprite of an enemy, so 0, 1, 2, 3
+
+cpx #(MAX_AMOUNT_ENEMIES + 1) ;Check did we go over all the enemies
+beq jump_to_end ;If so jump to end (branching not possible to far away)
+    inx ;Increment x
+    jmp loop_y ;Do the y loop
+
+jump_to_end:
+    jmp end
+
+loop_y:
+cpy #4 ;4 Sprites per enemy, check if we went over all the sprites
+beq loop_x ;If so conitnue the enemy loop
+    tya ;If not, push the y idx to stack
+    pha
+
+    ;I need the y for indirect adressing with y, what happens is I go to the adress IN enemies_initialize_oam_adress.
+    ;Y gets added to the adress found IN enemies_initialize_oam_adress
+    ;We find here the x, y position of the sprite
+    ldy #0 ;Check the first byte of the sprite so the y position
+    lda (enemies_initialize_oam_adress), y
+    sta enemies_temp_1 ;Store the y position
+    ldy #3 ;Check the fourth byte of the sprite so the x position
+    lda (enemies_initialize_oam_adress), y
+    sta enemies_temp_2 ;Store the x position
+
+    pla ;retreive the y idx
+    tay
+
+    ;Based on the sprite in this order: topleft -> topright -> bottomleft -> bottomright, we check if one of the points are in bounds
+    ;These will give the sprites top left point, but for example for the top right one. We want the top right point. Thats why I add
+    ;an extra offset here.
+    ;Also an extra offset gets added everywhere to give some wiggle room with empty pixels
+top_left_offset: ;IMMA EXPLAIN 1 OK CUZ ITS EXACTLY THE SAME FOR ANOTHER SPRITE, WHICH SPRITE??? LOOK AT THE LABEL NAME!!
+    cmp #0 ;Check if the y loop idx is the same as the idx for this sprite
+    bne top_right_offset ;If not do not add this offset and check the next one
+        lda enemies_temp_1 ;Load the y positiom
+        clc ;Clear carry
+        adc #2 ;Add 2, to give the player some more wiggle room when being close to an enemy
+        sta enemies_temp_1 ;Store the y position
+
+        lda enemies_temp_2 ;Load the x positiom
+        clc ;Clear carry
+        adc #3 ;Add 2, to give the player some more wiggle room when being close to an enemy
+        sta enemies_temp_2 ;Store the y position
+
+top_right_offset: ;LOOK AT top_left_offset
+    cmp #1
+    bne bottom_left_offset
+        lda enemies_temp_1
+        clc
+        adc #2
+        sta enemies_temp_1
+
+        lda enemies_temp_2
+        clc
+        adc #5
+        sta enemies_temp_2
+
+bottom_left_offset: ;LOOK AT top_left_offset
+    cmp #2
+    bne bottom_right_offset
+        lda enemies_temp_1
+        clc
+        adc #6
+        sta enemies_temp_1
+
+        lda enemies_temp_2
+        clc
+        adc #3
+        sta enemies_temp_2
+
+bottom_right_offset: ;LOOK AT top_left_offset
+    cmp #3
+    bne check_collision
+        lda enemies_temp_1
+        clc
+        adc #6
+        sta enemies_temp_1
+
+        lda enemies_temp_2
+        clc
+        adc #5
+        sta enemies_temp_2
+    ;End adding the offset.
+
+check_collision:
+    ;Checks whether the point is in the bounds of the player
+    ;Ill explain in c++ terms to make it easier.
+    lda oam + (0 * 4) + 0 ;Load the top position of the 16x16 player sprite
+    cmp enemies_temp_1 ;compare it to the y position of the enemy sprite
+    bcs continue ;if(enemy_Y_pos > character_top){ continue check; } else{ go_to_next_loop(); }
+        lda oam + (0 * 4) + 3 ;Load the left position of the 16x16 player sprite
+        cmp enemies_temp_2 ;compare it to the x position of the enemy sprite
+        bcs continue ; if(enemy_x_pos > character_left){ continue check; } else{ go_to_next_loop(); }
+            lda oam + (3 * 4) + 0 ;Load the bottom position of the 16x16 player sprite
+            clc ;clear carry
+            adc #8 ;Add 8 because we got the topleft point of the bottomright sprite
+            cmp enemies_temp_1 ;compare it to the y position of the enemy sprite
+            bcc continue ;if(enemy_y_pos < character_bottom){ continue check; } else{ go_to_next_loop(); }
+                lda oam + (3 * 4) + 3 ;Load the right position of the 16x16 player sprite
+                clc ;Clear carry
+                adc #8  ;Add 8 because we got the topleft point of the bottomright sprite
+                cmp enemies_temp_2 ;compare it to the x position of the enemy sprite
+                bcc continue ;if(enemy_x_pos < character_right){ continue check; } else{ go_to_next_loop(); }
+                    jsr activate_start_screen ;If it reaches this, it means a corner point of an enemy is in the player, so end
+                    jmp end
+
+continue:
+    iny ;increment our sprite index
+
+    lda enemies_initialize_oam_adress ;Load the current sprite lb address
+    clc ;Clear the carry
+    adc #4 ;Add 4 to get the next addres
+    sta enemies_initialize_oam_adress ;Store the this new lb adress
+
+    lda enemies_initialize_oam_adress + 1 ;Load the high byte
+    adc #0 ;Add a carry if there is one
+    sta enemies_initialize_oam_adress + 1 ;Store the new hb adress
+
+    jmp loop_y ;Continue y loop
+
+end:
 rts
 .endproc
 
