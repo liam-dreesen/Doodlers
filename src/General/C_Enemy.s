@@ -13,6 +13,9 @@ enemies_in_scene: .res 1 ;xxxx x321 -> the numbers if 1 means the enemy is activ
 must_enemies_reverse_walk: .res 1 ;xxxx x321 -> decides whether to move left to right or right to left
 enemies_old_scroll: .res 1 ;Holds the old scroll data, to move the enemies down
 
+enemies_additional_x_offset: .res 1 ;For the right sprites an extra offset
+enemies_additional_y_offset: .res 1 ;For the bottom sprites an extra offset
+
 enemies_y_pos: .res 3 ;Holds the y position for all 3 enemies
 enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
 
@@ -149,6 +152,37 @@ rts
 .endproc
 
 .proc reset_enemies
+;Reset all the enemies, when you go from start to gameplay loop
+
+;Set an addtional offset the to right sprites and bottom sprites, in this case none, we want every tile on the same pos
+lda #0
+sta enemies_additional_x_offset
+sta enemies_additional_y_offset
+;End
+
+ldx #0 ;The loop idx
+lda #%00000001 ;The bit we will use to check whether the enemy's enabled
+sta enemies_temp ;Store it in the temporary
+
+loop:
+cpx #MAX_AMOUNT_ENEMIES + 1;Check if we went over all the enemies
+beq end ;If we did go to the end
+    lda #0
+    sta enemies_x_pos,X
+    lda #255
+    sta enemies_y_pos, x
+    jsr move_enemy_oam
+
+    inx ;Increment loop idx
+    lda enemies_temp ;load the enable bit
+    asl ;Move to the left
+    sta enemies_temp ;Store it back
+    jmp loop ;Continue the loop
+
+end:
+lda #0
+sta enemies_in_scene
+sta must_enemies_reverse_walk
 
 rts
 .endproc
@@ -183,6 +217,8 @@ bcc set_correct_bit ;Is the carry 0, set the bit active
         JMP loop_find_empty_spot ;If not look further through the bytes for one we can activate
 
 set_correct_bit:
+txa ;Store our x idx in y, we need this idx to set the x,y position to 0
+tay
 lda #%00000001 ;Base byte, this is used to do AND
 
 loop_set_enemy_active: ;0000 0001 -> we want to actvate second byte -> 0000 0010 in A -> AND this
@@ -205,7 +241,24 @@ rts
 .endproc
 
 .proc reset_enemy
+;Sets the enemies position back to 0, rely's on the fact that y holds the idx of the enemy and enemies_temp holds the anble bit
 
+;Set the enemies position back to 0
+lda #0 
+sta enemies_x_pos, y
+sta enemies_y_pos, y
+;End
+
+;Set it so the character moves from left to right
+lda enemies_temp ;load the able byte
+and must_enemies_reverse_walk ;Check if the character we want to enable, his direction is from right to left
+cmp enemies_temp ;Check if its equal
+bne end ;If it is NOT equall it is already 0 so end
+    lda must_enemies_reverse_walk ;If it is 1 we must disable that bit so load the direction byte
+    eor enemies_temp ;eor with our enable byte which will make the direction byte 0
+    sta must_enemies_reverse_walk ;Store it back
+
+end:
 rts
 .endproc
 
@@ -223,8 +276,13 @@ rts
 .proc enemys_move
 ;Moves the enemy's Y position based on the scroll previous and current position
 
-ldx #0 ;The loop idx
+;Set an addtional offset the to right sprites and bottom sprites
+lda #8
+sta enemies_additional_x_offset
+sta enemies_additional_y_offset
+;End
 
+ldx #0 ;The loop idx
 lda #%00000001 ;The bit we will use to check whether the enemy's enabled
 sta enemies_temp ;Store it in the temporary
 
@@ -244,6 +302,7 @@ beq end ;If we did go to the end
         jmp loop ;Continue the loop
 
 move_enemy:
+;IMPORTANT, you cannot change x here or enemies_temp !!!! these are back in the iteration
 jsr move_enemy_Y_position ;This moves the y position of the character
 jsr move_enemy_X_position ;This moves the x position of the character
 jsr move_enemy_oam ;This puts their position in oam
@@ -337,7 +396,7 @@ adc #0 ;Add the carry if it got overflown
 
 lda enemies_x_pos,x; load our current x pos
 clc
-adc #8 ;This needs a bit of an offset, because its the righter tile
+adc enemies_additional_x_offset ;This needs a bit of an offset, because its the righter tile
 sta (enemies_initialize_oam_adress) ,y ;Store the x position at the adress IN enemies_initialize_oam_adress. Y is 0 !!
 ;END
 
@@ -353,7 +412,7 @@ sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
 lda enemies_y_pos,x; load our current y pos
 clc ;Set the carry
-adc #8 ;Because our screen starts at position 10, subtract 10
+adc enemies_additional_y_offset ;Because our screen starts at position 10, subtract 10
 sta (enemies_initialize_oam_adress) ,y ;Store the y position at the adress IN enemies_initialize_oam_adress. Y is 0 !!
 
 
@@ -381,7 +440,7 @@ sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
 lda enemies_y_pos,x; load our current y pos
 clc ;Set the carry
-adc #8 ;Because our screen starts at position 10, subtract 10
+adc enemies_additional_y_offset ;Because our screen starts at position 10, subtract 10
 sta (enemies_initialize_oam_adress) ,y ;Store the y position at the adress IN enemies_initialize_oam_adress. Y is 0 !!
 
 
@@ -395,7 +454,7 @@ adc #0 ;Add the carry if it got overflown
 
 lda enemies_x_pos,x; load our current x pos
 clc
-adc #8 ;This needs a bit of an offset, because its the righter tile
+adc enemies_additional_x_offset ;This needs a bit of an offset, because its the righter tile
 sta (enemies_initialize_oam_adress) ,y ;Store the x position at the adress IN enemies_initialize_oam_adress. Y is 0 !!
 ;END
 

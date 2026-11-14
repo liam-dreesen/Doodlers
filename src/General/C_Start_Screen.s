@@ -30,6 +30,7 @@ sta nmi_ready
 
 ;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
 jsr intialize_random_number
+jsr reset_enemies
 
 ldy #0 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
 sty last_y_pos_prev_platform ; also here initialize last_y_pos to 0 ; why here? because saves me an instruction
