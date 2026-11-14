@@ -98,7 +98,7 @@ counter: .res 1 ; put any number to be displayed on the counter in hex
 
 score: .res 2
 score_copy: .res 2 ; copy of the score for calculations
-score_mod10: .res 2 ; used to store the remainder when dividing by 10
+score_mod10: .res 1 ; used to store the remainder when dividing by 10
 
 
 is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
