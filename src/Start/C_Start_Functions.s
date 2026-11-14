@@ -11,6 +11,8 @@
 .proc intialize_specific_RAM_start_values
    lda #239
    sta last_y_scroll_value_on_refresh
+   lda #255
+   sta last_y_pos_prev_platform
    rts
 .endproc
 
@@ -153,7 +155,7 @@ iterate_platforms_loop:
       ;;    Then to this add (y pos of new nt (this will be small, like 1,2,...))
       ;;    Result is correct distance between in A
       ; Doing AMOUNT_PLATFORM_PER_NT - y pos of previous nt
-      lda #(AMOUNT_PLATFORMS_PER_NAMETABLE + 1) ; + 1 -> check description above for this part
+      lda #AMOUNT_PLATFORMS_PER_NAMETABLE
       sec ; setting carry before subtraction
       sbc temp_zp_byte0 ; top to bottom -> temp_zp0 = current ; bottom to top -> temp_zp0 = last
       ; Adding the y pos of new nt
@@ -161,10 +163,8 @@ iterate_platforms_loop:
       lda temp_zp_byte1 ; temp_zp_byte1 is direction of filling: 0 -> top down, 1 -> bottom up
       beq :+
          ; in case bottom up -> operand is lastY
-         pha ; we still need currentY into X for updating lastY later and Y is already occupied
-         lda last_y_pos_prev_platform
+         lda last_y_pos_prev_platform ; we pull a off stack later so we could just use it here
          sta temp_zp_byte0 ; operand sbc is lastY
-         pla
          jmp :++
       :
          ; else case top down -> operand is currentY

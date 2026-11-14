@@ -32,7 +32,6 @@ sta nmi_ready
 jsr intialize_random_number
 
 ldy #0 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
-sty last_y_pos_prev_platform ; also here initialize last_y_pos to 0 ; why here? because saves me an instruction
 jsr randomize_platform_arrays
 
 ldy #1 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
