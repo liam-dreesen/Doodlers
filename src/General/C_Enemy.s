@@ -1,26 +1,6 @@
 ;*****************************************************************
 ; Functions
 ;*****************************************************************
-.segment "ZEROPAGE"
-;TEMPORARY SO I CAN SEE ALL MY RAM STUFF
-
-enemies_temp: .res 1; Used as a temporary byte for calculations
-enemies_temp_1: .res 1; Used as a temporary byte for calculations
-enemies_temp_2: .res 1; Used as a temporary byte for calculations
-enemies_initialize_oam_adress: .res 2; This holds the oam adress I will write to for the enemies
-
-enemies_in_scene: .res 1 ;xxxx x321 -> the numbers if 1 means the enemy is active in scene.
-must_enemies_reverse_walk: .res 1 ;xxxx x321 -> decides whether to move left to right or right to left
-enemies_old_scroll: .res 1 ;Holds the old scroll data, to move the enemies down
-
-enemies_additional_x_offset: .res 1 ;For the right sprites an extra offset
-enemies_additional_y_offset: .res 1 ;For the bottom sprites an extra offset
-
-enemies_y_pos: .res 3 ;Holds the y position for all 3 enemies
-enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
-
-enemies_did_nametable_change: .res 1
-
 .segment "CODE"
 ;TEMPORARY SO I CAN SEE ALL CONSTANTS
 
