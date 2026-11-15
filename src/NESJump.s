@@ -59,6 +59,8 @@ temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
 
+return_address: .res 2
+
 platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which nametable we will draw to
 platform_chosen_nametable_ppu_adress_hb: .res 1
 is_nametable_2_used: .res 1 ;For drawing
@@ -80,7 +82,7 @@ last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains play
 player_x: .res 1
 player_y: .res 1
 
-; player movement info byte
+;; player movement info byte
 ; S----LUR (all the "-" bits can be used for anything else)
 ; R - 1 if player moves relative to the screen, 0 if player drags the screen
 ; U - 1 if relative movement is up
@@ -103,6 +105,12 @@ score_mod10: .res 1 ; used to store the remainder when dividing by 10
 
 is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
 needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
+
+;; end screen info byte
+end_screen_info: .res 1 ; ------DA:
+;;                        	A - is active (is end screen visible)
+;;                        	D - is end screen needed to be drawn
+
 
 ;;; refreshing platforms at runtime:
 last_y_scroll_value_on_refresh: .res 1 ; keeps previous frames y scroll value, the difference between the last and current y value gets checked if new platform row refresh needed
@@ -144,6 +152,7 @@ irq:
 .include "General/C_Counter.s"
 .include "General/C_Start_Screen.s"
 .include "General/C_Score.s"
+.include "General/C_End_Screen.s"
 
 ;*****************************************************************
 ; SETUP
@@ -256,4 +265,10 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
 start_screen_text:
-.byte 'P','R','E','S','S', 0 ,'A', 0 ,'T','O', 0 ,'S','T','A','R','T'
+.byte "PRESS A TO START"
+game_over_text:
+.byte "GAME OVER", EXCLAMATION_MARK_ADDRESS
+your_score_text:
+.byte "YOUR SCORE", COLUMN_ADDRESS, "  "
+press_a_to_restart_text:
+.byte "PRESS A TO RESTART"

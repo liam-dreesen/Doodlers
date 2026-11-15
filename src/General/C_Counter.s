@@ -75,6 +75,6 @@ draw_loop:
 	lda #COUNTER_PALETTE ; load the counter's palett into A
 	ldx temp_zp_byte0 ; load current digit's OAM address to X
 	sta oam + 2, X
-:
+
 	rts
 .endproc

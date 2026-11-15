@@ -30,7 +30,7 @@
       lda player_y ; load player_y into A
       cmp #240 ; compare player_y to 240
       bmi end ; if player_y is less than 240, branch to end
-         jsr activate_start_screen ; if player_y is more than 240, call activate_start_screen
+         jsr end_game ; if player_y is more than 240, call end_game
 
       ; jmp end ; jumps to end
 

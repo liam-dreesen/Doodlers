@@ -1,11 +1,8 @@
 .proc update_score
-	;; constants
-	SCORE_X = 52 ; score right-most digit's x position
-	SCORE_Y = 10 ; score top y position
-	SCORE_OAM_ADDRESS = $10 ; score first sprite oam address
-	NUMBERS_START = $20 ; numbers tile indecies start
-	SCORE_PALETTE = 1 ; palette used for the score
-	SCORE_DIGITS_COUNT = 5 ; how much digits does the score have
+	lda #0
+	sta temp_zp_byte0
+	jsr get_score_digits
+
 
 	; load SCORE_OAM_ADDRESS into A and add it 3 more time to achieve SCORE_OAM_ADDRESS * 4
 	; SCORE_OAM_ADDRESS * 4 is the OAM address of the first hex digit
@@ -18,6 +15,85 @@
 	adc #SCORE_OAM_ADDRESS ; add SCORE_OAM_ADDRESS to A (current value = SCORE_OAM_ADDRESS * 4)
 	sta temp_zp_byte0 ; store result SCORE_OAM_ADDRESS * 4 into temp_zp_byte0
 
+
+
+	lda #0
+	sta temp_zp_byte1
+draw_digit:
+	pla 
+	cmp #$FF
+	beq end
+
+	sta temp_zp_byte2
+
+	; set sprite Y
+	lda #SCORE_Y
+	ldx temp_zp_byte0 ; load current digit's OAM address to X
+	sta oam, X
+
+	; set sprite X
+	lda #SCORE_X
+	clc ; clear carry
+	ldx temp_zp_byte1 ; load digit index into X
+	inx ; increment X, to change the digit index into 
+	:
+		adc #8 ; add 8 (sprite size in pixels) for each digit index
+		dex ; decrement digit index in X
+		bne :-; if X is not 0, branch back to previous : to repeat the loop
+	ldx temp_zp_byte0 ; load current digit's OAM address to X
+	sta oam + 3, X
+
+	; store the sprite's tile index
+	clc ; clear carry
+	lda temp_zp_byte2
+	; lda score_mod10 ; load current digit from mod 10
+	adc #SPRITES_NUMBERS_START ; add the NUMBERS_START to the tile index
+	ldx temp_zp_byte0 ; load current digit's OAM address to X
+	sta oam + 1, X
+	
+	lda #SCORE_PALETTE ; load the counter's palette into A
+	ldx temp_zp_byte0 ; load current digit's OAM address to X
+	sta oam + 2, X
+
+	lda temp_zp_byte0 ; load OAM address from temp_zp_byte0 into A
+	adc #4 ; add 4 to the current OAM address to get the address of the next digit
+	sta temp_zp_byte0 ; store next digit OAM address into temp_zp_byte0
+
+	inc temp_zp_byte1 ; increment the digit index
+
+	; lda temp_zp_byte1
+	; cmp #SCORE_DIGITS_COUNT
+	
+	jmp draw_digit
+
+end:
+	rts
+.endproc
+
+
+.proc add_score
+   lda score
+   clc
+   adc #1
+   sta score
+   lda score + 1
+   adc #0
+   sta score + 1
+
+   rts
+.endproc
+
+
+;; pushes score digits to the stack
+;; store the digit offset in temp_zp_byte0 before calling!
+.proc get_score_digits
+	pla
+	sta return_address
+	pla
+	sta return_address + 1
+
+	lda #$FF ; push terminating character to the stack
+	pha
 
 ;; -- Init score digit calculations --
 	lda #0 ; load 0 into A
@@ -56,57 +132,20 @@ handle_result:
 	rol score_copy
 	rol score_copy + 1
 
-draw_digit:
-	; set sprite Y
-	lda #SCORE_Y
-	ldx temp_zp_byte0 ; load current digit's OAM address to X
-	sta oam, X
-
-	; set sprite X
-	lda #SCORE_X
-	clc ; clear carry
-	ldx temp_zp_byte1 ; load digit index into X
-	inx ; increment X, to change the digit index into 
-	:
-		sbc #8 ; add 8 (sprite size in pixels) for each digit index
-		dex ; decrement digit index in X
-		bne :-; if X is not 0, branch back to previous : to repeat the loop
-	ldx temp_zp_byte0 ; load current digit's OAM address to X
-	sta oam + 3, X
-
-	; store the sprite's tile index
-	clc ; clear carry
-	lda score_mod10 ; load current digit from mod 10
-	adc #NUMBERS_START ; add the NUMBERS_START to the tile index
-	ldx temp_zp_byte0 ; load current digit's OAM address to X
-	sta oam + 1, X
-	
-	lda #SCORE_PALETTE ; load the counter's palette into A
-	ldx temp_zp_byte0 ; load current digit's OAM address to X
-	sta oam + 2, X
-
-	lda temp_zp_byte0 ; load OAM address from temp_zp_byte0 into A
-	adc #4 ; add 4 to the current OAM address to get the address of the next digit
-	sta temp_zp_byte0 ; store next digit OAM address into temp_zp_byte0
+	lda score_mod10
+	clc
+	adc temp_zp_byte0
+	pha
 
 	inc temp_zp_byte1 ; increment the digit index
 
 	lda temp_zp_byte1
 	cmp #SCORE_DIGITS_COUNT
 	bne divide_by_ten
-:
+
+	lda return_address + 1
+	pha
+	lda return_address
+	pha
 	rts
-.endproc
-
-
-.proc add_score
-   lda score
-   clc
-   adc #1
-   sta score
-   lda score + 1
-   adc #0
-   sta score + 1
-
-   rts
 .endproc

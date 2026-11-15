@@ -65,6 +65,20 @@ TEXT_START_SCREEN_POSITION_HB = $20
 TEXT_START_SCREEN_POSITION_LB = $E8
 TEXT_START_SCREEN_AMOUNT = 16
 
+; TILES
+EXCLAMATION_MARK_ADDRESS = 'Z' + 1
+COLUMN_ADDRESS = 'Z' + 2
+TILE_NUMBERS_START = 'Z' + 6
+
+; SCORE
+SPRITES_NUMBERS_START = $20 ; numbers tile indecies start
+SCORE_X = 11 ; score left x position
+SCORE_Y = 10 ; score top y position
+SCORE_OAM_ADDRESS = $10 ; score first sprite oam address
+SCORE_PALETTE = 1 ; palette used for the score
+SCORE_DIGITS_COUNT = 5 ; how much digits does the score have
+
+
 PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
 TILE_HEIGHT = 8 ; height of a tile
 
