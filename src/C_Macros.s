@@ -81,3 +81,13 @@ BACKGROUND_COLOR_YELLOW = $37
 GRID_COLOR_YELLOW = $27
 BASIC_PALETTE_WHITE = %00000000 ;The palettes for the base background in the start screen
 BASIC_PALETTE_YELLOW = %01010101 ;The palettes for the base background in the start screen
+
+MAX_AMOUNT_ENEMIES = 2 ;3 ENEMIES but start the count from 0, easier for calculations
+ENEMIES_HB_SPAWN_CHECK = %01000101
+ENEMIES_LB_SPAWN_CHECK = %10101011
+
+ENEMY_PALETTE = $01
+ENEMY_TILE = 0
+ENEMY_MOVE_SPEED = 1
+ENEMY_TOPLEFT_TILE = 0
+ENEMY_TOPRIGHT_TILE = 1
