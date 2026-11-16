@@ -22,7 +22,7 @@ lda #>(oam + (4 * 4) + 1) ;Load the hb of where we want to write
 adc #0 ;Add the overflow carry if it happened
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
-lda #ENEMY_TOPLEFT_TILE;Load our tile
+lda #ENEMY_TILE;Load our tile
 sta (enemies_initialize_oam_adress) ,y ;Store the tile at the adress IN enemies_initialize_oam_adress. Y is 0 !!
 
 
@@ -49,7 +49,7 @@ lda #>(oam + (5 * 4) + 1) ;Load the hb of where we want to write
 adc #0 ;Add the overflow carry if it happened
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
-lda #ENEMY_TOPLEFT_TILE + 1;Load our tile
+lda #ENEMY_TILE + 1;Load our tile
 sta (enemies_initialize_oam_adress) ,y ;Store the tile at the adress IN enemies_initialize_oam_adress. Y is 0 !!
 
 
@@ -76,7 +76,7 @@ lda #>(oam + (6 * 4) + 1) ;Load the hb of where we want to write
 adc #0 ;Add the overflow carry if it happened
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
-lda #ENEMY_TOPLEFT_TILE + 2;Load our tile
+lda #ENEMY_TILE + 2;Load our tile
 sta (enemies_initialize_oam_adress) ,y ;Store the tile at the adress IN enemies_initialize_oam_adress. Y is 0 !!
 
 
@@ -103,7 +103,7 @@ lda #>(oam + (7 * 4) + 1) ;Load the hb of where we want to write
 adc #0 ;Add the overflow carry if it happened
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
-lda #ENEMY_TOPLEFT_TILE + 3;Load our tile
+lda #ENEMY_TILE + 3;Load our tile
 sta (enemies_initialize_oam_adress) ,y ;Store the tile at the adress IN enemies_initialize_oam_adress. Y is 0 !!
 
 

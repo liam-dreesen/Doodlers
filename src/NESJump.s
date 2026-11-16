@@ -281,7 +281,7 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
 ; .byte BACKGROUND_COLOR_WHITE,$14,$24,$34 ; sp1 purple
 .byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; sp1 blue
-.byte BACKGROUND_COLOR_WHITE,$1B,$2B,$3B ; sp2 teal
+.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; sp2 teal
 .byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
 start_screen_text:
