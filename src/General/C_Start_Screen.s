@@ -309,6 +309,8 @@ rts
     lda #TEXT_START_SCREEN_POSITION_HB ; load the high byte of the text position
     pha ; push it onto the stack
     jsr draw_tile_text ; call draw_tile_text
+
+    rts
 .endproc
 
 ; .proc start_screen_draw_press_a
