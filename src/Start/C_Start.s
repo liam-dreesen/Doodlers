@@ -6,8 +6,8 @@
 .proc start
 
 	jsr intialize_specific_RAM_start_values ; setting up specific ram addresses with their needed start values
-
  	jsr put_palette_in_bss
+	jsr initialize_enemy_sprites
 
 	lda #3
 	sta player_velocity

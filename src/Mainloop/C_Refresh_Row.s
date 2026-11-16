@@ -31,6 +31,16 @@
 
     ;; ppu control bit 6 has current nametable viewport is on (bits: [0-7])
 
+    ;; check that scroll_y is a legal value
+    lda scroll_y
+    sec
+    sbc #239
+    bcc :+
+        ; if no overflow 0 -> 255 occurred -> scroll_y > 239
+        rts
+    :
+    ;; end check
+
     ;; check the difference between scroll
     lda last_y_scroll_value_on_refresh ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
     sec ; setting carry before subtraction
@@ -41,8 +51,8 @@
         adc #239 ; now we have correct distance between
 :
     sec ; setting carry before subtraction
-    sbc #(TILE_HEIGHT-1) ; seeing if we scrolled an entire tile height up (-1 because 0 is flagged negative)
-    bpl :+
+    sbc #TILE_HEIGHT ; seeing if we scrolled an entire tile height up
+    bcs :+
         ;; in case we did not scroll 1 tile up, we just return
         rts
 :
