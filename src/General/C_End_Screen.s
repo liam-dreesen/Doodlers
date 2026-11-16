@@ -26,8 +26,8 @@
 
 update:
     lda input_buffer ; load the input into A
-    and #PAD_A ; apply PAD_A as a mask
-    cmp #PAD_A ; compare it to PAD_A
+    and #PAD_START ; apply PAD_A as a mask
+    cmp #PAD_START ; compare it to PAD_A
     bne :+ ; if it's not equal, A wasn't pressed
         ; else A is pressed
         lda end_screen_info ; load end_screen_info into A
@@ -162,7 +162,7 @@ end:
     SCORE_TEXT_POSITION_HB = $21
     SCORE_TEXT_POSITION_LB = $47
     RESTART_TEXT_POSITION_HB = $22
-    RESTART_TEXT_POSITION_LB = $27
+    RESTART_TEXT_POSITION_LB = $2A
 
     ; draw "game over!" text
     lda #$FF
@@ -200,10 +200,10 @@ end:
     ; draw "press A to restart text"
     lda #$FF
     pha
-    ldx #18
+    ldx #PRESS_START_TEXT_LENGTH
     :
         dex
-        lda press_a_to_restart_text, x
+        lda press_start_text, x
         pha
         cpx #0
         bne :-

@@ -106,6 +106,9 @@ score_mod10: .res 1 ; used to store the remainder when dividing by 10
 is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
 needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
 
+game_info: .res 1 ; -------P:
+;;                  	P - is game paused
+
 ;; end screen info byte
 end_screen_info: .res 1 ; ------DA:
 ;;                        	A - is active (is end screen visible)
@@ -173,6 +176,7 @@ irq:
 .include "General/C_Score.s"
 .include "General/C_End_Screen.s"
 .include "General/C_Enemy.s"
+.include "General/C_Pause.s"
 
 ;*****************************************************************
 ; SETUP
@@ -284,11 +288,12 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$1B,$2B,$3B ; sp2 teal
 .byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
-start_screen_text:
-.byte "PRESS A TO START"
+; start_screen_text:
+press_start_text:
+.byte "PRESS  START"
 game_over_text:
 .byte "GAME OVER", EXCLAMATION_MARK_ADDRESS
 your_score_text:
 .byte "YOUR SCORE", COLUMN_ADDRESS, "  "
-press_a_to_restart_text:
-.byte "PRESS A TO RESTART"
+; press_a_to_restart_text:
+; .byte "PRESS START TO RESTART"

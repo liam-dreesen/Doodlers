@@ -21,8 +21,8 @@ rts
 ;Based on player input go to the gameplay loop
 
 lda input_buffer ;Loads the input
-and #PAD_A  ;Makes it so only the A button remains
-cmp #PAD_A  ;Checks whether the A button is pressed
+and #PAD_START  ;Makes it so only the A button remains
+cmp #PAD_START  ;Checks whether the A button is pressed
 bne end ;If the button was not pressed dont do thins
 	jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
 
@@ -256,10 +256,10 @@ rts
 .proc start_screen_draw_press_a
     lda #$FF ; load $FF (terminating character) into A
     pha ; push it onto the stack
-    ldx #TEXT_START_SCREEN_AMOUNT ; load the length of the stack into X
+    ldx #PRESS_START_TEXT_LENGTH ; load the length of the stack into X
     :
         dex ; decrement X
-        lda start_screen_text, x ; get the character with index X
+        lda press_start_text, x ; get the character with index X
         pha ; push it onto the stack
         cpx #0 ; compare X with 0
         bne :- ; if X != 0, repeat the loop
