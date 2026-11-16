@@ -17,47 +17,6 @@ rts
 .endproc
 
 
-.proc deactivate_start_screen
-;Function is called when starting the gameplay loop
-
-;Tells the game we are in the gameplay loop, not at the start screen
-lda #0
-sta is_at_start_screen
-
-;Tells the game to draw all the platforms
-lda #2
-sta nmi_ready
-
-;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
-jsr intialize_random_number
-jsr reset_enemies
-
-ldy #0 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
-jsr randomize_platform_arrays
-
-ldy #1 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
-jsr randomize_platform_arrays
-
-;; player setup
-; set player's start position
-lda #120
-sta player_x
-lda #200 ; DON'T PUT TO 0 TO AVOID PHYSICS GLITCHES!
-sta player_y
-; set player movement info
-lda #%00000011 ; R = 1 (player will move relative to the screen), U = 1 (player will move up)
-sta player_movement
-; load the player's sprite to OAM
-jsr load_player_sprite
-
-; reset score
-lda #0
-sta score
-sta score + 1
-
-rts
-.endproc
-
 .proc start_gameplay_loop_player_input
 ;Based on player input go to the gameplay loop
 
@@ -65,7 +24,7 @@ lda input_buffer ;Loads the input
 and #PAD_A  ;Makes it so only the A button remains
 cmp #PAD_A  ;Checks whether the A button is pressed
 bne end ;If the button was not pressed dont do thins
-	jsr deactivate_start_screen ;If button was pressed, go to gameplay loop
+	jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
 
 end:
 rts

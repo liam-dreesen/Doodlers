@@ -34,7 +34,7 @@ update:
         and #%11111100 ; set A and D to 0
         sta end_screen_info ; store changes into end_screen_info
 
-        jsr deactivate_start_screen ;If button was pressed, go to gameplay loop
+        jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
     :
 
     lda player_y
