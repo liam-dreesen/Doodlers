@@ -9,6 +9,9 @@
 
  	jsr put_palette_in_bss
 
+	lda #3
+	sta player_velocity
+
 	lda #2
 	sta nmi_ready; -> put ppu rendering off for the heavy nametable update in the beginning of the game
 	

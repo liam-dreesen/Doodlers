@@ -5,7 +5,8 @@
 .proc update_player
    jsr update_player_jump ; call function for player jumping
 
-   jsr update_player_vertical_movement ; calls function for vertical movement
+   jsr velocity_handling
+   ; jsr update_player_vertical_movement ; calls function for vertical movement
    jsr update_player_horizontal_movement ; calls funtion for horizontal movement
     
    ; update the player sprite after all calculations are done
@@ -18,15 +19,14 @@
 .proc update_player_vertical_movement
    ;; constants
    START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
-   ;JUMP_TIME = 195 ; max frames for the timer; this determines for how long will the player be dragging the screen
-   JUMP_TIME = 60
+   JUMP_TIME = 60 ; the frames (or time) the player moves upwards
 
    lda player_movement
    lsr ; shift right once to get R into the carry
    lsr ; shift right second time to get U into the carry
    bcs going_up_logic ; checks if U is 1 (meaning going up) jumps to going_up_logic, otherwise goes down and jmp to end
       inc player_y ; so player goes down
-      jmp end ; jumps to end
+      jmp skip_to_end ; jumps to end
 
 going_up_logic:
    inc player_jump_timer ; increases the jump timer
@@ -41,28 +41,143 @@ going_up_logic:
       lda player_movement ; loads player_movement into A
       ora #%00000001 ; sets R to 1 for movement to be relative to the screen
       sta player_movement ; stores updated player_movement back
-      jmp end ; skip rest of logic
+      jmp skip_to_end ; skip rest of logic
 :
 
    lda player_movement
    lsr ; get R into the carry by shifting right
-   bcs move_relative_to_screen ; branch to move relative to screen aka if R is 1
-      jmp end
+      bcc skip_to_end ; branch to move relative to screen aka if R is 1
+      ; move_relative_to_screen:
+      dec player_y ; moves the player up
+      lda player_y ; loads player_y into A
+      cmp #START_SCROLL_ON_Y ; checks if it has passed the strart_scrolling value
+      bpl skip_to_end ; jumps to toggle_relative if it has passed
+         ; toggle_relative:
+         lda player_movement ; loads player_movement into  to toggle R
+         and #%11111110 ; setting R to 0 aka start moving screen instead of player
+         sta player_movement ; stores the updated player_movement
 
-move_relative_to_screen: ; redundent label but clearer
-   dec player_y ; moves the player up
 
-   lda player_y ; loads player_y into A
-   cmp #START_SCROLL_ON_Y ; checks if it has passed the strart_scrolling value
-   bmi toggle_relative ; jumps to toggle_relative if it has passed
-      jmp end ; jumps to end if not
+skip_to_end:
 
-toggle_relative: ; also a redundent label but a bit clearer
-   lda player_movement ; loads player_movement into  to toggle R
-   and #%11111110 ; setting R to 0 aka start moving screen instead of player
-   sta player_movement ; stores the updated player_movement
+   rts
 
-end:
+.endproc
+
+.proc velocity_handling
+
+   GRAVITY = 10 ; this is on the decimal so the fastest you can accelatate down is 256 aka 1 pixel a frame
+   START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
+   
+   lda player_movement
+   lsr 
+   lsr 
+   bcc :+
+      clc ; sets carry for subtract
+      lda player_velocity_decimal ; loads player velocity decimal point into A 
+      adc #GRAVITY ; substracts the gravity from set player velocity decimal
+      sta player_velocity_decimal ; stores the decimal point again
+      bcc skip_acceleration ; check if an underflow happened, overflow in reverse, which clears the carry flag after sbc
+         dec player_velocity ; inc the player_velocity to make it more negative
+      jmp skip_acceleration
+:
+   sec
+   lda player_velocity_decimal
+   sbc #GRAVITY
+   bcs :++
+      ldx player_velocity
+      cpx #0
+      bne :+
+         eor #$FF
+         clc
+         adc #1
+         sta player_velocity_decimal
+         lda player_movement
+         ora #%00000010
+         sta player_movement
+         jmp skip_acceleration
+   :
+      dec player_velocity
+:
+   sta player_velocity_decimal
+
+
+skip_acceleration:
+
+   lda player_movement
+   lsr
+   lsr 
+   bcc :+ ; branches if its not negative aka going up
+      
+      ; GOING DOWN
+
+      lda player_velocity ; this is all to flip the value from negative to positive
+      eor #$FF ; xor the whole byte to all bits are flipped
+      clc ; clear carry for adding
+      adc #1 ; add one so its now sign flip
+      sta temp_zp_byte0 ; stores flipped sign into a temp storage to use later
+
+      lda player_y_decimal ; loads player_y_decimal into A
+      clc ; clears carry for addition
+      adc player_velocity_decimal ; adds the velocity decimal to the players decimal
+      sta player_y_decimal ; stores the updated player decimal
+
+      lda player_y ; loads player_y into A
+      adc temp_zp_byte0 ; use the flipped sign number so its going the right way
+      sta player_y
+
+      lda player_movement ; loads player_movement into A
+      ora #%00000001 ; sets the R bit on 1 bc we are moving relative to the screen
+      sta player_movement ; stores the updated player_movement
+
+      jmp skip_velocity ; skips to the end of velocity
+: ; here if going up
+   lda player_y 
+   cmp #START_SCROLL_ON_Y
+   bmi :+ ; branches if not moving relative to screen
+
+      ; GOING UP RELATIVE
+
+      lda player_y_decimal ; load players decimal into A
+      sec ; sec carry for substraction
+      sbc player_velocity_decimal ; substract the velocity decimal
+      sta player_y_decimal ; stores the updated player decimal
+
+      lda player_y ; loads the players y pos
+      sbc player_velocity ; substracts the velocity from the player to go UP
+      sta player_y ; stores the updated y pos
+
+      lda player_movement ; loads player_movement into A 
+      ora #%00000001 ; sets R to 1 bc we are going up relative
+      sta player_movement ; stores the updated player_movement
+
+      jmp skip_velocity ; skips to the end of velocity
+: ; here if not moving relative aka the screen is scrolling
+
+      ; GOING UP WITH SCROLLING
+
+      lda player_y_decimal ; load players decimal into A
+      sec ; sec carry for substraction
+      sbc player_velocity_decimal ; substract the velocity decimal
+      sta player_y_decimal ; stores the updated player decimal
+
+      lda scroll_y ; loads scroll_y
+      sbc player_velocity ; substracts the velocity from the scroll, meaning going up
+      bcc :+
+      sec
+      sbc #16
+:
+      sta scroll_y ; stores the updated scroll_y
+
+      lda player_movement ; loads player_movement into A
+      and #%11111110 ; sets R to 0 bc we are NOT moving relative to the screen
+      sta player_movement ; stores the updated player_movement
+
+      jmp skip_velocity ; skips to the end of velocity
+
+
+skip_velocity: 
+
    rts
 
 .endproc
@@ -146,9 +261,14 @@ end:
    jsr get_player_collision ; call this function to store if there is collision in the carry
    bcc end ; if carry is not set, there was no collision, so skip jumping
 jump:
-   lda player_movement ; loads player_movement into A
-   ora #%00000010 ; set U to 1 so the player goes up, meaning player jumps
-   sta player_movement ; stores updates player_movement back
+   lda #2
+	sta player_velocity
+   lda #0
+   sta player_velocity_decimal
+   lda player_movement
+   and #%11111110
+   sta player_movement
+
 end:
    rts
 .endproc

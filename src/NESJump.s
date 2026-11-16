@@ -79,11 +79,14 @@ last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains play
 ; player position
 player_x: .res 1
 player_y: .res 1
+player_y_decimal: .res 1 ; part after the comma, used for velocity
+player_velocity: .res 1 ; players velocity, this is a signed int, which needs to be self implemented, negative is downwards
+player_velocity_decimal: .res 1 ; player velocity decimal, (after the comma)
 
 ; player movement info byte
-; S----LUR (all the "-" bits can be used for anything else)
+; S----LNR (all the "-" bits can be used for anything else)
 ; R - 1 if player moves relative to the screen, 0 if player drags the screen
-; U - 1 if relative movement is up
+; N - 1 if the velocity of the player is negative
 ; L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
 ; S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
 player_movement: .res 1 ; use this variable to change player's movement behaviour
