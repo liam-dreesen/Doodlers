@@ -37,6 +37,11 @@ update_code:
 	;; uncomment this line to show the debug counter
 	; jsr draw_counter
 
+	jsr pause_player_input
+	lda game_info
+	lsr
+	bcs endLoop
+
 	jsr update_score
 	
 	jsr store_previous_scroll ;Needs to be at top
