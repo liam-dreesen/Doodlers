@@ -44,9 +44,13 @@ NAMETABLE_2_ATRIBUTE_lb = $C0
 
 TILE_INDEX_START_NORMAL_PLATFORM = $01
 PLATFORM_WIDTH = $03 ; amount of tiles per platform in x - direction
-WEIGHT_PLATFORM_ACTIVE_BIT = 77 ; weight in percentage to calculate randomly wether platform should be active or not
-                                ; calculate the following way: (percentage wanted) * 2.55
-                                ; currently set to 77 -> 30% (of platforms are active)
+WEIGHT_PLATFORM_ACTIVE_BIT = 70 ; weight in percentage to calculate randomly wether platform should be active or not
+                                ; 0 = 0%
+                                ; 255 = 100%
+
+; The minimum distance between platforms for rendering at runtime
+; Needed for keeping the game playable when random sets too many inactive -> if this distance between 2 inactive platforms reaches this
+; how to interpret e.g. 4: The fourth platform after the last active one will be active (so in between is a gap of 3 non active platforms)
 PLATFORM_Y_DISTANCE_THRESHOLD = 4; (in tiles (so * 8 in pixels)) ; needed for making game playable and not setting two platforms to far apart on y pos
 
 START_SCREEN_TILE = $08
@@ -78,8 +82,9 @@ SCORE_OAM_ADDRESS = $10 ; score first sprite oam address
 SCORE_PALETTE = 1 ; palette used for the score
 SCORE_DIGITS_COUNT = 5 ; how much digits does the score have
 
+; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
+PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; THIS IS NOT THE MINIMUM DISTANCE BETWEEN TILES FOR REFRESH
 
-PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
 TILE_HEIGHT = 8 ; height of a tile
 
 ;PALLETTES AND COLORS
@@ -89,3 +94,13 @@ BACKGROUND_COLOR_YELLOW = $37
 GRID_COLOR_YELLOW = $27
 BASIC_PALETTE_WHITE = %00000000 ;The palettes for the base background in the start screen
 BASIC_PALETTE_YELLOW = %01010101 ;The palettes for the base background in the start screen
+
+MAX_AMOUNT_ENEMIES = 2 ;3 ENEMIES but start the count from 0, easier for calculations
+ENEMIES_HB_SPAWN_CHECK = %01000101
+ENEMIES_LB_SPAWN_CHECK = %10101011
+
+ENEMY_PALETTE = $01
+ENEMY_TILE = 0
+ENEMY_MOVE_SPEED = 1
+ENEMY_TOPLEFT_TILE = 0
+ENEMY_TOPRIGHT_TILE = 1

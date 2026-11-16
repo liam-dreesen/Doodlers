@@ -39,8 +39,10 @@ update_code:
 
 	jsr update_score
 	
+	jsr store_previous_scroll ;Needs to be at top
 	jsr start_start_screen_player_input ;This goes to start screem if B is pressed
-	
+	jsr spawn_enemy
+
 	lda player_movement
 	lsr ; shift right to get R in the carry
 	bcs continue_update_player ; if R is 1, continue
@@ -49,18 +51,19 @@ update_code:
 		;;; runtime adding new random platform to nametable above current viewport
 		jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
 
-
-
 continue_update_player:
 	jsr update_player
 	; overflow condition in y direction for scroll_y
 	lda scroll_y ; loads the value from scroll_y into A
 	cmp #255 ; checks if there happened a overflow from 0 to 255 (negative overflow)
 	bne continue_from_scroll ; skips if an overflow didn't happen
-	lda #239 ; sets the biggest value that scroll_y can be as 239 (not 255 as screen is 240)
-	sta scroll_y ; actually puts the value in scroll_y
+		lda #239 ; sets the biggest value that scroll_y can be as 239 (not 255 as screen is 240)
+		sta scroll_y ; actually puts the value in scroll_y
+		lda #1
+		sta enemies_did_nametable_change ;this is needed because i need to also subtract some movement from them
 
 continue_from_scroll:
+jsr enemy_update
 
 endLoop:
 	lda nmi_ready ;This keeps it if 2 is put in, it stays at 2. IMPORTANT
@@ -71,44 +74,4 @@ endLoop:
 end:
  	jmp mainloop
 
-.endproc
-
-
-.proc start_gameplay_loop
-    ;Tells the game we are in the gameplay loop, not at the start screen
-    lda #0
-    sta is_at_start_screen
-
-    ;Tells the game to draw all the platforms
-    lda #2
-    sta nmi_ready
-
-    ;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
-    jsr intialize_random_number
-
-    ldy #0 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
-    sty last_y_pos_prev_platform ; also here initialize last_y_pos to 0 ; why here? because saves me an instruction
-    jsr randomize_platform_arrays
-
-    ldy #1 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
-    jsr randomize_platform_arrays
-
-    ;; player setup
-    ; set player's start position
-    lda #120
-    sta player_x
-    lda #200 ; DON'T PUT TO 0 TO AVOID PHYSICS GLITCHES!
-    sta player_y
-    ; set player movement info
-    lda #%00000011 ; R = 1 (player will move relative to the screen), U = 1 (player will move up)
-    sta player_movement
-    ; load the player's sprite to OAM
-    jsr load_player_sprite
-
-    ; reset score
-    lda #0
-    sta score
-    sta score + 1
-
-    rts
 .endproc
