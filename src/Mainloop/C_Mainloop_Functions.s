@@ -163,7 +163,7 @@ skip_acceleration:
 
       lda scroll_y ; loads scroll_y
       sbc player_velocity ; substracts the velocity from the scroll, meaning going up
-      bcc :+
+      bcs :+
       sec
       sbc #16
 :
@@ -190,6 +190,7 @@ skip_velocity:
    bne :+ ; jumps to next : if not pressed
    
    dec player_x ; decreases the x position if pressed
+   dec player_x
    lda player_movement ; load player_movement into A
    ora #%00000100 ; set L to 1 (player is moving left)
    sta player_movement ; store new player_movement
@@ -200,6 +201,7 @@ skip_velocity:
    bne :+ ; jumps to next : if not pressed
 
    inc player_x ; increases the x position if pressed
+   inc player_x
    lda player_movement ; load player_movement into A
    and #%11111011 ; set L to 0 (player is moving right)
    sta player_movement ; store new player_movement
@@ -258,15 +260,21 @@ skip_velocity:
 .endproc
 
 .proc update_player_jump
+
+   lda player_movement
+   lsr
+   lsr
+   bcc end
+
    jsr get_player_collision ; call this function to store if there is collision in the carry
    bcc end ; if carry is not set, there was no collision, so skip jumping
 jump:
    lda #2
 	sta player_velocity
-   lda #0
+   lda #128
    sta player_velocity_decimal
    lda player_movement
-   and #%11111110
+   and #%11111101
    sta player_movement
 
 end:
