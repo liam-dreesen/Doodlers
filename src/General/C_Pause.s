@@ -1,22 +1,39 @@
 .proc pause_player_input
-    lda input_buffer ; load the input into A
-    and #PAD_SELECT ; apply PAD_SELECT as a mask
-    cmp #PAD_SELECT ; compare it to PAD_SELECT
-    bne :+ ; if it's not equal, Select wasn't pressed
-		lda game_info
-		ora #%00000001
-		sta game_info
-		jsr draw_pause_sprite
-	:
+    ; lda input_buffer ; load the input into A
+    ; and #PAD_SELECT ; apply PAD_SELECT as a mask
+    ; cmp #PAD_SELECT ; compare it to PAD_SELECT
+    ; bne :+ ; if it's not equal, Select wasn't pressed
+	; 	lda game_info
+	; 	ora #%00000001
+	; 	sta game_info
+	; 	jsr draw_pause_sprite
+	; :
     lda input_buffer ; load the input into A
     and #PAD_START ; apply PAD_START as a mask
     cmp #PAD_START ; compare it to PAD_START
-    bne :+ ; if it's not equal, Start wasn't pressed
+    bne notPressed ; if it's not equal, Start wasn't pressed
+		lda game_info ; load game_info into A
+		lsr ; but B into carry
+		bcs end
+
+		lsr ; put P into carry
+		bcs :+
+			jsr draw_pause_sprite
+			jmp :++
+		:
+			jsr hide_pause_sprite
+		:
+
 		lda game_info
-		and #%11111110
+		eor #%00000010
+		ora #%00000001
 		sta game_info
-		jsr hide_pause_sprite
-	:
+
+		jmp end
+notPressed:
+	lda game_info
+	and #%11111110
+	sta game_info
 end:
 	rts
 .endproc

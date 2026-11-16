@@ -40,6 +40,7 @@ update_code:
 	jsr pause_player_input
 	lda game_info
 	lsr
+	lsr
 	bcs endLoop
 
 	jsr update_score
