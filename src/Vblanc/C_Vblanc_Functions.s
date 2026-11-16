@@ -263,13 +263,18 @@ go_over_buffer:
     lda scroll_y ; loads the scroll_y into the y position of ppu_scroll
     sta PPU_SCROLL ; actually loads the scroll_y
 
-	lda scroll_y ; loads scroll_y into a
-	cmp #239 ; compared if scroll_y is equal to 239
-	bne continue ; if not equal skip the rest of this code
-	lda ppu_control_copy ; loads the copy of sppu_control into A
-	eor #%00000010 ; switched which nametable is currently being added from
-	sta PPU_CONTROL ; stores the new result into ppu_control
-	sta ppu_control_copy ; stores a copy of ppu_control
+    lda player_movement
+    and #%00001000
+    beq :+
+        lda ppu_control_copy ; loads the copy of sppu_control into A
+	    eor #%00000010 ; switched which nametable is currently being added from
+	    sta PPU_CONTROL ; stores the new result into ppu_control
+	    sta ppu_control_copy ; stores a copy of ppu_control
+        
+        lda player_movement
+        and #%11110111
+        sta player_movement
+:
     
 continue: ; continue label
     rts ; return back to the o

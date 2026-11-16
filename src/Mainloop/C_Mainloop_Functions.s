@@ -166,9 +166,15 @@ skip_acceleration:
       bcs :+
       sec
       sbc #16
+      sta scroll_y ; stores the updated scroll_y
+      lda player_movement
+      ora #%00001000
+      sta player_movement
+      sec
+      bcs :++
 :
       sta scroll_y ; stores the updated scroll_y
-
+:
       lda player_movement ; loads player_movement into A
       and #%11111110 ; sets R to 0 bc we are NOT moving relative to the screen
       sta player_movement ; stores the updated player_movement
