@@ -12,22 +12,33 @@ mainloop:
  	cmp #0
  	bne mainloop
 
-	;; uncomment this line to show the counter
-	; jsr draw_counter
 
     jsr input_buffer_setup ; calls the function that gets the controller input
 
     ;Code here
 	;This decides whether to use the start screen or the gameplay loop
 	lda is_at_start_screen
-	beq update_code
+	beq :+
 		;START SCREEN CODE HERE
 		jsr update_random_seed_start_screen ;Updates the random seed based on the frames
 		jsr start_gameplay_loop_player_input ;This goes to gameplay loop if A is pressed
 		jmp endLoop
+	:
+    
+	lda end_screen_info
+    lsr
+    bcc update_code
+		jsr update_end_screen
+
+		jmp endLoop
 
 	;GAMEPLAY LOOP CODE HERE
 update_code:
+	;; uncomment this line to show the debug counter
+	; jsr draw_counter
+
+	jsr update_score
+	
 	jsr store_previous_scroll ;Needs to be at top
 	jsr start_start_screen_player_input ;This goes to start screem if B is pressed
 	jsr spawn_enemy
