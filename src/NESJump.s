@@ -140,6 +140,7 @@ irq:
 .include "General/C_Controller_Input.s"
 .include "General/C_Counter.s"
 .include "General/C_Start_Screen.s"
+.include "Mainloop/C_Refresh_Row.s"
 
 ;*****************************************************************
 ; SETUP
@@ -230,7 +231,6 @@ wait_vblank2:
 .proc main
 .include "Start/C_Start.s"
 .include "Mainloop/C_Mainloop.s"
-.include "Mainloop/C_Refresh_Row.s"
 .endproc
 
 ;*****************************************************************

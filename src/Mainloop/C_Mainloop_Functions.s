@@ -6,62 +6,12 @@
    jsr update_player_jump ; call function for player jumping
 
    jsr velocity_handling
-   ; jsr update_player_vertical_movement ; calls function for vertical movement
    jsr update_player_horizontal_movement ; calls funtion for horizontal movement
     
    ; update the player sprite after all calculations are done
    jsr update_player_sprite
 
    rts ; returns
-.endproc
-
-
-.proc update_player_vertical_movement
-   ;; constants
-   START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
-   JUMP_TIME = 60 ; the frames (or time) the player moves upwards
-
-   lda player_movement
-   lsr ; shift right once to get R into the carry
-   lsr ; shift right second time to get U into the carry
-   bcs going_up_logic ; checks if U is 1 (meaning going up) jumps to going_up_logic, otherwise goes down and jmp to end
-      inc player_y ; so player goes down
-      jmp skip_to_end ; jumps to end
-
-going_up_logic:
-   inc player_jump_timer ; increases the jump timer
-   lda player_jump_timer ; loads it in A
-   cmp #JUMP_TIME ; checks if the player_timer has reached the end
-   bne :+ ; branch to the next : if not yet does, otherwise resets the whole timer and makes the player go down
-      lda #0 ; sets A to 0
-      sta player_jump_timer ; resets the timer to 0
-      lda player_movement ; loads player_movement into A
-      and #%11111101 ; sets U to 0 so it goes down
-      sta player_movement ; stores updated player_movement back
-      lda player_movement ; loads player_movement into A
-      ora #%00000001 ; sets R to 1 for movement to be relative to the screen
-      sta player_movement ; stores updated player_movement back
-      jmp skip_to_end ; skip rest of logic
-:
-
-   lda player_movement
-   lsr ; get R into the carry by shifting right
-      bcc skip_to_end ; branch to move relative to screen aka if R is 1
-      ; move_relative_to_screen:
-      dec player_y ; moves the player up
-      lda player_y ; loads player_y into A
-      cmp #START_SCROLL_ON_Y ; checks if it has passed the strart_scrolling value
-      bpl skip_to_end ; jumps to toggle_relative if it has passed
-         ; toggle_relative:
-         lda player_movement ; loads player_movement into  to toggle R
-         and #%11111110 ; setting R to 0 aka start moving screen instead of player
-         sta player_movement ; stores the updated player_movement
-
-
-skip_to_end:
-
-   rts
-
 .endproc
 
 .proc velocity_handling
@@ -164,16 +114,17 @@ skip_acceleration:
       lda scroll_y ; loads scroll_y
       sbc player_velocity ; substracts the velocity from the scroll, meaning going up
       bcs :+
-      sec
-      sbc #16
-      sta scroll_y ; stores the updated scroll_y
-      lda player_movement
-      ora #%00001000
-      sta player_movement
-      sec
-      bcs :++
+         sec
+         sbc #16
+         sta scroll_y ; stores the updated scroll_y
+         lda player_movement
+         ora #%00001000
+         sta player_movement
+         sec
+         bcs :++
 :
       sta scroll_y ; stores the updated scroll_y
+      jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
 :
       lda player_movement ; loads player_movement into A
       and #%11111110 ; sets R to 0 bc we are NOT moving relative to the screen
