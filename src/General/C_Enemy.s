@@ -237,10 +237,12 @@ rts
 .proc reset_enemy
 ;Sets the enemies position back to 0, rely's on the fact that y holds the idx of the enemy and enemies_temp holds the anble bit
 
-;Set the enemies position back to 0
-lda #0 
-sta enemies_x_pos, y
-sta enemies_y_pos, y
+;Set the enemy position
+jsr create_random_number ;Get a random number
+lda random_number_lb ;load the lb
+sta enemies_x_pos, y ;Store the random number in X
+lda #0  ;Load 0
+sta enemies_y_pos, y ;Set enemy y pos on 0
 ;End
 
 ;Set it so the character moves from left to right
