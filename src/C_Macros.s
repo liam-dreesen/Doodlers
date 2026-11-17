@@ -44,13 +44,9 @@ NAMETABLE_2_ATRIBUTE_lb = $C0
 
 TILE_INDEX_START_NORMAL_PLATFORM = $01
 PLATFORM_WIDTH = $03 ; amount of tiles per platform in x - direction
-WEIGHT_PLATFORM_ACTIVE_BIT = 70 ; weight in percentage to calculate randomly wether platform should be active or not
-                                ; 0 = 0%
-                                ; 255 = 100%
-
-; The minimum distance between platforms for rendering at runtime
-; Needed for keeping the game playable when random sets too many inactive -> if this distance between 2 inactive platforms reaches this
-; how to interpret e.g. 4: The fourth platform after the last active one will be active (so in between is a gap of 3 non active platforms)
+WEIGHT_PLATFORM_ACTIVE_BIT = 77 ; weight in percentage to calculate randomly wether platform should be active or not
+                                ; calculate the following way: (percentage wanted) * 2.55
+                                ; currently set to 77 -> 30% (of platforms are active)
 PLATFORM_Y_DISTANCE_THRESHOLD = 4; (in tiles (so * 8 in pixels)) ; needed for making game playable and not setting two platforms to far apart on y pos
 
 START_SCREEN_TILE = $08
@@ -66,34 +62,10 @@ NAME_START_SCREEN_GAME_POSITION_HB = $20
 NAME_START_SCREEN_GAME_POSITION_LB = $8C
 
 TEXT_START_SCREEN_POSITION_HB = $20
-; TEXT_START_SCREEN_POSITION_LB = $E8
-TEXT_START_SCREEN_POSITION_LB = $EA
-; TEXT_START_SCREEN_AMOUNT = 16
-PRESS_START_TEXT_LENGTH = 12
+TEXT_START_SCREEN_POSITION_LB = $E8
+TEXT_START_SCREEN_AMOUNT = 16
 
-; TILES
-EXCLAMATION_MARK_ADDRESS = 'Z' + 1
-COLUMN_ADDRESS = 'Z' + 2
-TILE_NUMBERS_START = 'Z' + 6
-
-; SCORE
-SPRITES_NUMBERS_START = $20 ; numbers tile indecies start
-SCORE_X = 11 ; score left x position
-SCORE_Y = 10 ; score top y position
-SCORE_OAM_ADDRESS = $10 ; score first sprite oam address
-SCORE_PALETTE = 1 ; palette used for the score
-SCORE_DIGITS_COUNT = 5 ; how much digits does the score have
-
-; PAUSE
-PAUSE_SPRITE_TILE_INDEX = $10
-PAUSE_SPRITE_OAM_ADDRESS = $30
-PAUSE_SPRITE_PALETTE = 1
-PAUSE_SPRITE_X = 240
-PAUSE_SPRITE_Y = 10
-
-; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
-PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; THIS IS NOT THE MINIMUM DISTANCE BETWEEN TILES FOR REFRESH
-
+PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
 TILE_HEIGHT = 8 ; height of a tile
 
 ;PALLETTES AND COLORS
@@ -103,11 +75,3 @@ BACKGROUND_COLOR_YELLOW = $37
 GRID_COLOR_YELLOW = $27
 BASIC_PALETTE_WHITE = %00000000 ;The palettes for the base background in the start screen
 BASIC_PALETTE_YELLOW = %01010101 ;The palettes for the base background in the start screen
-
-MAX_AMOUNT_ENEMIES = 2 ;3 ENEMIES but start the count from 0, easier for calculations
-ENEMIES_HB_SPAWN_CHECK = %01000101
-ENEMIES_LB_SPAWN_CHECK = %10101011
-
-ENEMY_PALETTE = $02
-ENEMY_TILE = 4
-ENEMY_MOVE_SPEED = 1
