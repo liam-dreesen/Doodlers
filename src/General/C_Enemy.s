@@ -240,6 +240,12 @@ rts
 ;Set the enemy position
 jsr create_random_number ;Get a random number
 lda random_number_lb ;load the lb
+cmp #239 ;Check if the random number we got is bigger thhen 200
+bcc store_positions ;If it was smaller continue
+    SEC ;Clear carry
+    sbc #16 ;Subctract 80, just so that the spawn more left then right
+
+store_positions:
 sta enemies_x_pos, y ;Store the random number in X
 lda #0  ;Load 0
 sta enemies_y_pos, y ;Set enemy y pos on 0
