@@ -96,6 +96,27 @@ iterate_platforms_loop:
       ; if result:
       ;   negative: pop current byte platform off stack and set not active
       ;   else: pop current byte platform off stack and set active
+
+      ;; set type to either normal or cloud TT = 1_
+      ; will be overridden when the platform is inactive and selected for being transparent
+      pha ; a is current rand byte platform
+      lda random_number_hb ; using high byte here, because refreshing platforms at runtime decides platform type based on low byte
+      sec ; set carry before subtraction
+      sbc #WEIGHT_NORMAL_PLATFORM_TO_CLOUD ; applying weight here (if overflowed to negative -> cloud type)
+      bcc :+
+         ; in here we set the type to normal
+         pla
+         and #%10011111 ; clear TT
+         ora #PLATFORM_TYPE_NORMAL ; TT normal = 10
+         jmp :++
+      :
+         ; in here we set the type to cloud
+         pla
+         and #%10011111 ; clear TT
+         ora #PLATFORM_TYPE_CLOUD ; TT normal = 11
+      :
+      ;; end setting type
+
       pha ; keep current rand byte platform save on stack
       lda random_number_lb
       ; no clear carry here, because we want new random number -> saves instruction and more randomness
@@ -186,7 +207,19 @@ iterate_platforms_loop:
       ; do not get original A random byte for platform back from stack here, this is done in set_current_platform_active!
       jmp set_current_platform_active ; else jump to set platform active code
    :
-      pla
+      ;; in here the platform is inactive
+      ;; next step: take chance to set platform transparent
+      lda random_number_hb ; taking rand byte, note: IS HIGH BYTE, refresh platforms at runtime is based on LOW BYTE
+      sec ; set carry before subtraction
+      sbc #WEIGHT_PLATFORM_ACTIVE_BIT ; applying weight here (if overflow into negative, then platform is transparent and active )
+      bcs set_platform_inactive
+         pla ; get random platform byte back
+         and #%10011111 ; set TT to 00 -> platform type is now transparent
+         pha ; put it back
+         jmp set_current_platform_active
+      
+   set_platform_inactive:
+      pla ; get random platform byte back
       jmp skip_clamping ; we skip clamping the value to a valid range because it is inactive anyway
 
    set_current_platform_active:

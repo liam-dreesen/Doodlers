@@ -239,7 +239,29 @@ put_tile_in_row_loop:
             iny ; loop counter
             inx ; incrementing to get the correct offset in buffer
 
-            lda #(TILE_INDEX_START_NORMAL_PLATFORM-1) ; (-1, because y goes from 1 - 3)
+            ;; we are getting the correct type here, so we know what tile to put into the buffer
+            lda temp_zp_byte1 ; get tile data back
+            and #%01100000
+            cmp #PLATFORM_TYPE_NORMAL
+            bne :+
+                lda #(TILE_INDEX_START_NORMAL_PLATFORM - 1) ; -1 because y goes from 1 to 3
+                jmp put_in_buffer
+            :
+            cmp #PLATFORM_TYPE_TRANSPARENT
+            bne :+
+                lda #(TILE_INDEX_START_TRANSPARENT_PLATFORM - 1) ; -1 because y goes from 1 to 3
+                jmp put_in_buffer
+            :
+            cmp #PLATFORM_TYPE_CLOUD
+            bne :+
+                lda #(TILE_INDEX_START_CLOUD_PLATFORM - 1) ; -1 because y goes from 1 to 3
+                jmp put_in_buffer
+            :
+            ;;;; DEBUG
+            lda #255 ; in case TT didn't match then start index will start with debug symbel (index 0)
+            ;;;; END DEBUG
+        
+        put_in_buffer:
             sty temp_zp_byte2
             clc ; clearing carry before addition
             adc temp_zp_byte2 ; getting the correct tile offset to put into the correct place in the buffer
