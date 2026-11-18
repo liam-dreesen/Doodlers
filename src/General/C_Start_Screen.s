@@ -102,35 +102,28 @@ rts
 .proc start_screen_set_palettes
 ;Sets the start screen palettes
 ;IMPORTANT TO THIS CODE IS THAT WHEN YOU WRITE TO PPU_DATA IT AUTO INCREMENTS ITS ADRESS SO PERFECT FOR HERE!!!!
-;;ldx #0 ; will decide on what nt to use
+ldx #0 ; will decide on what nt to use
 
-;;nt_loop:
+nt_loop:
 lda PPU_STATUS ;Resets the write toggle
-;;cpx #0
-;;beq :+
-    ;;lda #NAMETABLE_2_ATRIBUTE_hb
-    ;;jmp :++
-;;:
+cpx #0
+beq :+
+    lda #NAMETABLE_2_ATRIBUTE_hb
+    jmp :++
+:
     lda #NAMETABLE_1_ATRIBUTE_hb ;Puts the hb of the first attribute table in ppu adress
-;;:
+:
 sta PPU_ADDRESS
-;;cpx #0
-;;beq :+
-    ;;lda #NAMETABLE_2_ATRIBUTE_lb
-    ;;jmp :++
-;;:
+cpx #0
+beq :+
+    lda #NAMETABLE_2_ATRIBUTE_lb
+    jmp :++
+:
     lda #NAMETABLE_1_ATRIBUTE_lb ;Puts the hb of the first attribute table in ppu adress
-;;:
+:
 sta PPU_ADDRESS
 
-;Put in a the palette which we will use to draw the background, 2 bits per tile-> 2x2
-;;cpx #0
-;;beq :+
-    ;;lda #BASIC_PALETTE_YELLOW ; 2 bits per tile-> 2x2
-    ;;jmp :++
-;;:
-    lda #BASIC_PALETTE_WHITE ; 2 bits per tile-> 2x2
-;;:
+lda #BASIC_PALETTE_WHITE ; 2 bits per tile-> 2x2
 
 ldy #0 ;set 0 for the loop
 
@@ -140,9 +133,9 @@ loop:
     cpy #ATRIBUTE_TABLE_AMOUNT ;checks if it went over all palettes
     bne loop ;If idx is the same as the table amount stop.
 
-;;inx
-;;cpx #2
-;;bne nt_loop
+inx
+cpx #2
+bne nt_loop
 
 rts
 .endproc
