@@ -8,6 +8,11 @@
     lda #0
     sta player_y
 
+    ;sets both player velocity as velocity decimal to 0
+    lda #0 ; loads 0 into A 
+    sta player_velocity ; sets player velocity to 0
+    sta player_velocity_decimal ; sets player velocity decimal to 0
+
     lda end_screen_info ; load end_screen_info into A
     ora #%00000011 ; set A and D to 1
     sta end_screen_info ; store changes into end_screen_info
