@@ -35,7 +35,16 @@ continue_ppu:
 		;sta ppu_control_copy
 
 		;jsr set_background_color ; writes to ppu address $3F00 the background color to be used in the game
-
+		
+		lda end_screen_info ; load end_screen_info into A
+		lsr ; get A into carry
+		lsr ; get D into carry
+		bcc :+ ; if D is 0, skip to next :
+			; else draw the end screen
+			jsr draw_end_screen
+			jmp :+++
+		:
+		
 		;Based on whether the start screen is used or the gameplay loop
 		lda is_at_start_screen
 		beq :+

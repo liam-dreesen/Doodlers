@@ -59,6 +59,8 @@ temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
 
+return_address: .res 2
+
 platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which nametable we will draw to
 platform_chosen_nametable_ppu_adress_hb: .res 1
 is_nametable_2_used: .res 1 ;For drawing
@@ -80,7 +82,7 @@ last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains play
 player_x: .res 1
 player_y: .res 1
 
-; player movement info byte
+;; player movement info byte
 ; S----LUR (all the "-" bits can be used for anything else)
 ; R - 1 if player moves relative to the screen, 0 if player drags the screen
 ; U - 1 if relative movement is up
@@ -93,9 +95,25 @@ player_jump_timer: .res 1 ; timer to track how long does the player move along t
 input_buffer: .res 1 ; the input values from the controller
 
 
+; FOR DEBUGGING
 counter: .res 1 ; put any number to be displayed on the counter in hex
+
+score: .res 2
+score_copy: .res 2 ; copy of the score for calculations
+score_mod10: .res 1 ; used to store the remainder when dividing by 10
+
+
 is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
 needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
+
+game_info: .res 1 ; -------P:
+;;                  	P - is game paused
+
+;; end screen info byte
+end_screen_info: .res 1 ; ------DA:
+;;                        	A - is active (is end screen visible)
+;;                        	D - is end screen needed to be drawn
+
 
 ;;; refreshing platforms at runtime:
 last_y_scroll_value_on_refresh: .res 1 ; keeps previous frames y scroll value, the difference between the last and current y value gets checked if new platform row refresh needed
@@ -155,7 +173,10 @@ irq:
 .include "General/C_Controller_Input.s"
 .include "General/C_Counter.s"
 .include "General/C_Start_Screen.s"
+.include "General/C_Score.s"
+.include "General/C_End_Screen.s"
 .include "General/C_Enemy.s"
+.include "General/C_Pause.s"
 
 ;*****************************************************************
 ; SETUP
@@ -262,9 +283,17 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
 ; sprite palletes
 .byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
-.byte BACKGROUND_COLOR_WHITE,$14,$24,$34 ; sp1 purple
-.byte BACKGROUND_COLOR_WHITE,$1B,$2B,$3B ; sp2 teal
+; .byte BACKGROUND_COLOR_WHITE,$14,$24,$34 ; sp1 purple
+.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; sp1 blue
+.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; sp2 teal
 .byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
-start_screen_text:
-.byte 'P','R','E','S','S', 0 ,'A', 0 ,'T','O', 0 ,'S','T','A','R','T'
+; start_screen_text:
+press_start_text:
+.byte "PRESS  START"
+game_over_text:
+.byte "GAME OVER", EXCLAMATION_MARK_ADDRESS
+your_score_text:
+.byte "YOUR SCORE", COLUMN_ADDRESS, "  "
+; press_a_to_restart_text:
+; .byte "PRESS START TO RESTART"

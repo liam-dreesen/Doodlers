@@ -17,50 +17,14 @@ rts
 .endproc
 
 
-.proc deactivate_start_screen
-;Function is called when starting the gameplay loop
-
-;Tells the game we are in the gameplay loop, not at the start screen
-lda #0
-sta is_at_start_screen
-
-;Tells the game to draw all the platforms
-lda #2
-sta nmi_ready
-
-;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
-jsr intialize_random_number
-jsr reset_enemies
-
-ldy #0 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
-jsr randomize_platform_arrays
-
-ldy #1 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
-jsr randomize_platform_arrays
-
-;; player setup
-; set player's start position
-lda #120
-sta player_x
-lda #200 ; DON'T PUT TO 0 TO AVOID PHYSICS GLITCHES!
-sta player_y
-; set player movement info
-lda #%00000011 ; R = 1 (player will move relative to the screen), U = 1 (player will move up)
-sta player_movement
-; load the player's sprite to OAM
-jsr load_player_sprite
-
-rts
-.endproc
-
 .proc start_gameplay_loop_player_input
 ;Based on player input go to the gameplay loop
 
 lda input_buffer ;Loads the input
-and #PAD_A  ;Makes it so only the A button remains
-cmp #PAD_A  ;Checks whether the A button is pressed
+and #PAD_START  ;Makes it so only the A button remains
+cmp #PAD_START  ;Checks whether the A button is pressed
 bne end ;If the button was not pressed dont do thins
-	jsr deactivate_start_screen ;If button was pressed, go to gameplay loop
+	jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
 
 end:
 rts
@@ -288,44 +252,64 @@ end:
 rts
 .endproc
 
+
 .proc start_screen_draw_press_a
-;DRAWS Press a to start
+    lda #$FF ; load $FF (terminating character) into A
+    pha ; push it onto the stack
+    ldx #PRESS_START_TEXT_LENGTH ; load the length of the stack into X
+    :
+        dex ; decrement X
+        lda press_start_text, x ; get the character with index X
+        pha ; push it onto the stack
+        cpx #0 ; compare X with 0
+        bne :- ; if X != 0, repeat the loop
+    lda #TEXT_START_SCREEN_POSITION_LB ; load the low byte of the text position
+    pha ; push it onto the stack
+    lda #TEXT_START_SCREEN_POSITION_HB ; load the high byte of the text position
+    pha ; push it onto the stack
+    jsr draw_tile_text ; call draw_tile_text
 
-lda PPU_STATUS ;Reset the toggle write
-lda #TEXT_START_SCREEN_POSITION_HB ;Load the hb of the wanted position where we want to draw the text
-sta PPU_ADDRESS ;Store the aress
-lda #TEXT_START_SCREEN_POSITION_LB ;Load the lb of the wanted position where we want to draw the text
-sta PPU_ADDRESS ;Store the adress
-
-ldx #0 ;loop idx
-ldy #TEXT_START_SCREEN_POSITION_LB ;Keeps track of the current lb adress where we are drawing the text
-
-loop:
-lda start_screen_text,x ;Gets the current letter defined in rom data
-cmp #0 ;Compare if the value is 0, in other words space
-bne not_0_letter ;If it is not 0, draw the letter
-    ;THE WHOLE GOAL OF THIS: is to skip drawing a letter when we need a space. This is this code for that. Important to understand!
-    inx ;Increment the current letter
-    lda PPU_STATUS ;Reset the toggle write
-    lda #TEXT_START_SCREEN_POSITION_HB ;Load the hb into ppu adress
-    sta PPU_ADDRESS ;store the aress
-
-    tya ;Transfer the lb we are following of the adress into a
-    clc ;Clear carry
-    adc #1 ;Add 1 because we ant to skip the current adress
-
-    sta PPU_ADDRESS ;Store lb into the adress
-    iny ;increment the current lb adress
-
-    jmp loop ;continue loop
-
-not_0_letter:
-sta PPU_DATA ;store the letter in ppu data, this corresponds to a tile defined in character rom
-inx ;Increment the loop idx
-iny ;Increment the current lb adress
-cpx #TEXT_START_SCREEN_AMOUNT ;Check if X is the size of the text we want to draw
-bne loop ;Loop if it isnt equal
-
-rts
-
+    rts
 .endproc
+
+; .proc start_screen_draw_press_a
+; ;DRAWS Press a to start
+
+; lda PPU_STATUS ;Reset the toggle write
+; lda #TEXT_START_SCREEN_POSITION_HB ;Load the hb of the wanted position where we want to draw the text
+; sta PPU_ADDRESS ;Store the aress
+; lda #TEXT_START_SCREEN_POSITION_LB ;Load the lb of the wanted position where we want to draw the text
+; sta PPU_ADDRESS ;Store the adress
+
+; ldx #0 ;loop idx
+; ldy #TEXT_START_SCREEN_POSITION_LB ;Keeps track of the current lb adress where we are drawing the text
+
+; loop:
+; lda start_screen_text,x ;Gets the current letter defined in rom data
+; cmp #0 ;Compare if the value is 0, in other words space
+; bne not_0_letter ;If it is not 0, draw the letter
+;     ;THE WHOLE GOAL OF THIS: is to skip drawing a letter when we need a space. This is this code for that. Important to understand!
+;     inx ;Increment the current letter
+;     lda PPU_STATUS ;Reset the toggle write
+;     lda #TEXT_START_SCREEN_POSITION_HB ;Load the hb into ppu adress
+;     sta PPU_ADDRESS ;store the aress
+
+;     tya ;Transfer the lb we are following of the adress into a
+;     clc ;Clear carry
+;     adc #1 ;Add 1 because we ant to skip the current adress
+
+;     sta PPU_ADDRESS ;Store lb into the adress
+;     iny ;increment the current lb adress
+
+;     jmp loop ;continue loop
+
+; not_0_letter:
+; sta PPU_DATA ;store the letter in ppu data, this corresponds to a tile defined in character rom
+; inx ;Increment the loop idx
+; iny ;Increment the current lb adress
+; cpx #TEXT_START_SCREEN_AMOUNT ;Check if X is the size of the text we want to draw
+; bne loop ;Loop if it isnt equal
+
+; rts
+
+; .endproc
