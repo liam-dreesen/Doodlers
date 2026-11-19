@@ -14,6 +14,7 @@
 	sta nmi_ready
 
 	;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
+   jsr intialize_specific_RAM_start_values
 	jsr intialize_random_number
 	jsr reset_enemies
 
