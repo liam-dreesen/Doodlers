@@ -68,10 +68,13 @@ iterate_platforms_loop:
 .endproc
 
 ;;;; Summary:
+;; Probably the most important function in all of platform generation
 ;; will overwrite platform at provided index in one of the platform arrays
 ;; based on: distance between platforms threshold (in macros)
 ;;           Active to Not Active percentage
 ;; function will be reused
+;;    in setting up the nametables at start gameplay
+;;    and at runtime refresh
 ;; Param:
 ;;    reg A: random byte (from random generator)
 ;;    reg Y: nt selection: == 0 -> nt1 ; else: nt2
@@ -211,7 +214,7 @@ iterate_platforms_loop:
       ;; next step: take chance to set platform transparent
       lda random_number_hb ; taking rand byte, note: IS HIGH BYTE, refresh platforms at runtime is based on LOW BYTE
       sec ; set carry before subtraction
-      sbc #WEIGHT_PLATFORM_ACTIVE_BIT ; applying weight here (if overflow into negative, then platform is transparent and active )
+      sbc #WEIGHT_PLATFORM_TRANSPARENT ; applying weight here (if overflow into negative, then platform is transparent and active )
       bcs set_platform_inactive
          pla ; get random platform byte back
          and #%10011111 ; set TT to 00 -> platform type is now transparent
@@ -223,9 +226,15 @@ iterate_platforms_loop:
       jmp skip_clamping ; we skip clamping the value to a valid range because it is inactive anyway
 
    set_current_platform_active:
-      stx last_y_pos_prev_platform ; update prev platform y pos
       pla ; get original rand byte platform back
-      ora #%10000000 ; set only A bit to active
+      pha ; we still need it
+      and #%01000000 ; get the first T out of there
+      beq :+
+         ; in case the platform is collideable (first T == 0), then update last_y_pos to current platforms row
+         stx last_y_pos_prev_platform ; update prev platform y pos
+      :
+      pla ; get original byte back
+      ora #%10000000 ; set A bit to active
 
 
       ; check to see if rand numbers in A it's XXXXX bytes are clamped between [00000, 11101] (inclusive)
