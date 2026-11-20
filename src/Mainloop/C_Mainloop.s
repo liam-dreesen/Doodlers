@@ -17,16 +17,20 @@ mainloop:
 
     ;Code here
 	;This decides whether to use the start screen or the gameplay loop
-	lda is_at_start_screen
-	beq :+
+    lda game_info ; load game_info into A
+    asl ; shift left to get S into the carry
+	; beq :+
+	bcc :+
 		;START SCREEN CODE HERE
 		jsr update_random_seed_start_screen ;Updates the random seed based on the frames
 		jsr start_gameplay_loop_player_input ;This goes to gameplay loop if A is pressed
 		jmp endLoop
 	:
     
-	lda end_screen_info
-    lsr
+	; lda end_screen_info
+    ; lsr
+    asl ; shift left to get s into the carry
+    asl ; shift left to get E into the carry
     bcc update_code
 		jsr update_end_screen
 

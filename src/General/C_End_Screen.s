@@ -13,9 +13,9 @@
     sta player_velocity ; sets player velocity to 0
     sta player_velocity_decimal ; sets player velocity decimal to 0
 
-    lda end_screen_info ; load end_screen_info into A
-    ora #%00000011 ; set A and D to 1
-    sta end_screen_info ; store changes into end_screen_info
+    lda game_info ; load game_info into A
+    ora #%00110000 ; set E and e to 1
+    sta game_info ; store changes into game_info
 
     ;Tells the game to redraw everything
     lda #2
@@ -25,8 +25,10 @@
 .endproc
 
 .proc update_end_screen
-    lda end_screen_info
-    lsr
+    lda game_info ; load game_info into A
+    asl ; shift left to get S into the carry
+    asl ; shift left to get s into the carry
+    asl ; shift left to get E into the carry
     bcc end
 
 update:
@@ -35,9 +37,9 @@ update:
     cmp #PAD_START ; compare it to PAD_A
     bne :+ ; if it's not equal, A wasn't pressed
         ; else A is pressed
-        lda end_screen_info ; load end_screen_info into A
-        and #%11111100 ; set A and D to 0
-        sta end_screen_info ; store changes into end_screen_info
+        lda game_info ; load game_info into A
+        and #%11001111 ; set E and e to 0
+        sta game_info ; store changes into game_info
 
         jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
     :
@@ -61,9 +63,9 @@ end:
     jsr end_screen_draw_text
 
     ; store that the end screen has been drawn
-    lda end_screen_info ; load end_screen_info into A
-    and #%11111101 ; set D to 0
-    sta end_screen_info ; store changes into end_screen_info
+    lda game_info ; load game_info into A
+    and #%11101111 ; set e to 0
+    sta game_info ; store changes into game_info
 
     rts
 .endproc
