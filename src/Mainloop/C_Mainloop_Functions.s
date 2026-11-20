@@ -284,8 +284,21 @@ skip_velocity:
 
    jsr get_player_collision ; call this function to store if there is collision in the carry
    bcc end ; if carry is not set, there was no collision, so skip jumping
-jump:
+      jsr player_jump
+; jump:
    
+;    lda #2
+; 	sta player_velocity
+;    lda #128
+;    sta player_velocity_decimal
+;    lda player_movement
+;    and #%11111101
+;    sta player_movement
+
+end:
+   rts
+.endproc
+.proc player_jump
    lda #2
 	sta player_velocity
    lda #128
@@ -294,7 +307,6 @@ jump:
    and #%11111101
    sta player_movement
 
-end:
    rts
 .endproc
 
