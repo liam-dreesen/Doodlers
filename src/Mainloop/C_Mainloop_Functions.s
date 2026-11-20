@@ -5,6 +5,9 @@
 .proc start_gameplay_loop
 	;Function is called when starting the gameplay loop
 
+	lda #%00000001
+	sta game_info
+
 	;Tells the game we are in the gameplay loop, not at the start screen
 	lda #0
 	sta is_at_start_screen

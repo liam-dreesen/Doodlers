@@ -37,12 +37,13 @@ update_code:
 	;; uncomment this line to show the debug counter
 	; jsr draw_counter
 
-	jsr pause_player_input
-	lda game_info
-	lsr
-	bcs endLoop
+	jsr pause_player_input ; call pause_player_input
+	lda game_info ; load game_info into A
+	lsr ; shift right to get B into carry
+	lsr ; shift right to get P into carry
+	bcs endLoop ; if P is 0, the game is paused so branch to endLoop
 
-	jsr update_score
+	jsr update_score ; update the score
 	
 	jsr store_previous_scroll ;Needs to be at top
 	jsr start_start_screen_player_input ;This goes to start screem if B is pressed
