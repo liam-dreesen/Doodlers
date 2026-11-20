@@ -43,10 +43,16 @@ end:
 	tax ; put PAUSE_SPRITE_OAM_ADDRESS * 4 from A to X
 
    	; set sprite Y
- 	lda #PAUSE_SPRITE_Y
+ 	; lda #PAUSE_SPRITE_Y
+	lda player_y
+	clc
+	sbc #8
  	sta oam + 0, X
     ; set sprite X
- 	lda #PAUSE_SPRITE_X
+ 	; lda #PAUSE_SPRITE_X
+	lda player_x
+	clc
+	adc #2
 	sta oam + 3, X
 
 	; set sprite tile
