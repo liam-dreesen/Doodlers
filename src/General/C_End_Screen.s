@@ -8,11 +8,6 @@
     lda #0
     sta player_y
 
-    ;sets both player velocity as velocity decimal to 0
-    lda #0 ; loads 0 into A 
-    sta player_velocity ; sets player velocity to 0
-    sta player_velocity_decimal ; sets player velocity decimal to 0
-
     lda game_info ; load game_info into A
     ora #%00110000 ; set E and e to 1
     sta game_info ; store changes into game_info
@@ -44,10 +39,18 @@ update:
         jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
     :
 
-    lda player_y
-    cmp #240
-    beq :+
-        inc player_y ; move player down
+    lda player_y ; load player_y into A
+    cmp #240 ; compare top 240 (y value to hide the sprite)
+    beq :+ ; if it equals to 240, skip this part
+        ; otherwise player falls down
+        lda player_y ; load player_y into A
+        clc ; clear carry
+        adc player_velocity ; add the player velocity
+        sta player_y  ; store changes into player_y
+        bcc :+ ; if player_y has overflown, put it to hiding value of 240
+            lda #240 ; load 240 into A
+            sta player_y ; store it into player_y
+
         jsr update_player_sprite ; update the player sprite
     :
 
