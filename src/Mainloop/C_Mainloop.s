@@ -27,8 +27,6 @@ mainloop:
 		jmp endLoop
 	:
     
-	; lda end_screen_info
-    ; lsr
     asl ; shift left to get s into the carry
     asl ; shift left to get E into the carry
     bcc update_code

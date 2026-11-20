@@ -618,13 +618,9 @@ check_collision:
                 adc #8  ;Add 8 because we got the topleft point of the bottomright sprite
                 cmp enemies_temp_2 ;compare it to the x position of the enemy sprite
                 bcc continue ;if(enemy_x_pos < character_right){ continue check; } else{ go_to_next_loop(); }
-                    ; lda player_movement
-                    ; lsr
-                    ; lsr
                     lda player_y
                     clc ;clear carry
                     adc #8 ;Add 8 because we got the topleft point of the bottomright sprite
-                    ; lda oam + (3 * 4) + 0 ;Load the bottom position of the 16x16 player sprite
                     cmp enemies_temp_1 
                     bcc :+
                         jsr end_game ;If it reaches this, it means a corner point of an enemy is in the player, so end
