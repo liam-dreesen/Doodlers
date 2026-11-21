@@ -41,15 +41,16 @@ update:
 
     lda player_y ; load player_y into A
     cmp #240 ; compare top 240 (y value to hide the sprite)
-    beq :+ ; if it equals to 240, skip this part
+    beq :++ ; if it equals to 240, skip this part
         ; otherwise player falls down
         lda player_y ; load player_y into A
         clc ; clear carry
         adc player_velocity ; add the player velocity
-        sta player_y  ; store changes into player_y
         bcc :+ ; if player_y has overflown, put it to hiding value of 240
             lda #240 ; load 240 into A
-            sta player_y ; store it into player_y
+            ; sta player_y ; store it into player_y
+        :
+        sta player_y  ; store changes into player_y
 
         jsr update_player_sprite ; update the player sprite
     :
