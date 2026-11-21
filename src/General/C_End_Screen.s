@@ -4,6 +4,14 @@
 
 ; Call this function to end the game
 .proc end_game
+    jsr init_apu
+
+    lda #<player_death_sound
+    sta sound_address
+    lda #>player_death_sound
+    sta sound_address + 1
+    jsr play_noise_sound
+
     ;put player on top of the screen
     lda #0
     sta player_y

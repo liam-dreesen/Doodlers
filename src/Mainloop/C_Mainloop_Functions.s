@@ -290,15 +290,22 @@ end:
    rts
 .endproc
 .proc player_jump
-   lda #2
+	lda #2
 	sta player_velocity
-   lda #128
-   sta player_velocity_decimal
-   lda player_movement
-   and #%11111101
-   sta player_movement
+	lda #128
+	sta player_velocity_decimal
+	lda player_movement
+	and #%11111101
+	sta player_movement
 
-   rts
+play_jump_sound:
+	lda #<player_jump_sound
+	sta sound_address
+	lda #>player_jump_sound
+	sta sound_address + 1
+	jsr play_pulse1_sound
+
+	rts
 .endproc
 
 ;; Stores if player has collided with a platform in the CARRY!
