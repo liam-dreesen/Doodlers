@@ -13,6 +13,7 @@
 	sta nmi_ready
 
 	;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
+   jsr intialize_specific_RAM_start_values
 	jsr intialize_random_number
 	jsr reset_enemies
 
@@ -346,7 +347,7 @@ end:
 
    jsr get_player_nametable_y ; call this function to get the player's nametable
    lda temp_zp_byte2 ; load the nametable y from temp_zp_byte2
-   cmp #0 ; compare nametable y to 0
+   ;cmp #0 ; compare nametable y to 0 ; this is a wasted instruction
    bne :+ ; if nametable y is not 0, branch to next : to load from 2nd nametable
       ; otherwise nametable y is 0, so load from 1st nametable
       lda platform_array_nametable_1, X ; load the platform of index stored in X from nametable 1
@@ -360,6 +361,14 @@ end:
    lda temp_zp_byte0 ; load platform stored in temp_zp_byte0
    asl ; get A into the carry
    bcc no_collision ; if carry is clear (A is 0), the platform is not active, so branch to no collision
+
+   ;; new code for transparent and cloud platforms
+   asl ; get first T into the carry (ATTXXXXX)
+   bcc no_collision ; if carry is clear (T is 0), the platform is not collideable, so branch to no collision
+   ;following in case not transparent platform
+   and #%10000000 ; get only the second T in A
+   pha ; push second T to stack, will need it later
+   ;; end new code for transparent and cloud platforms
 
    lda temp_zp_byte0 ; load platform stored in temp_zp_byte0
    and #%00011111 ; get the platform's tile x
@@ -380,6 +389,7 @@ end:
       sbc temp_zp_byte0 ; subtract platform x stored in temp_zp_byte0 to get absolute x difference
       cmp #PLATFORM_WIDTH ; compare to platform width when the platform is to the left
       bmi collision ; branch to collision if x difference is less than the platform's width
+      pla ; get rid of stack entry keeping track of type platform
       jmp no_collision ; otherwise jump to no collision
    :
       ; platform is right to the player
@@ -388,15 +398,23 @@ end:
       sbc player_x ; subtract player_x to get absolute x difference
       cmp #PLAYER_WIDTH ; compare to player width when the platform is to the right
       bmi collision ; branch to collision if x difference is less than the player's width
+      pla ; get rid of stack entry keeping track of type platform
       jmp no_collision ; otherwise jump to no collision
 
 collision:
    sec ; set carry (carry = 1 means there is collision)
-   jmp end ; jump to end
+   pla ; get Type collideable platform back
+   beq :+
+      ;; in case platform is of type cloud (T2 == 1)
+      ; KEEP IN MIND: has arguments X = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
+      jsr collide_with_cloud_platform
+   :
+   ;jmp end ; jump to end
+   rts ; rts will save an instruction instead of jumping to end
 no_collision:
    clc ; clear carry (carry = 0 means there is no collision)
 
-end:
+;end:
    rts
 .endproc
 
