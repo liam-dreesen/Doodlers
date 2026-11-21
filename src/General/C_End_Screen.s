@@ -8,14 +8,9 @@
     lda #0
     sta player_y
 
-    ;sets both player velocity as velocity decimal to 0
-    lda #0 ; loads 0 into A 
-    sta player_velocity ; sets player velocity to 0
-    sta player_velocity_decimal ; sets player velocity decimal to 0
-
-    lda end_screen_info ; load end_screen_info into A
-    ora #%00000011 ; set A and D to 1
-    sta end_screen_info ; store changes into end_screen_info
+    lda game_info ; load game_info into A
+    ora #%00110000 ; set E and e to 1
+    sta game_info ; store changes into game_info
 
     ;Tells the game to redraw everything
     lda #2
@@ -25,8 +20,10 @@
 .endproc
 
 .proc update_end_screen
-    lda end_screen_info
-    lsr
+    lda game_info ; load game_info into A
+    asl ; shift left to get S into the carry
+    asl ; shift left to get s into the carry
+    asl ; shift left to get E into the carry
     bcc end
 
 update:
@@ -35,17 +32,26 @@ update:
     cmp #PAD_START ; compare it to PAD_A
     bne :+ ; if it's not equal, A wasn't pressed
         ; else A is pressed
-        lda end_screen_info ; load end_screen_info into A
-        and #%11111100 ; set A and D to 0
-        sta end_screen_info ; store changes into end_screen_info
+        lda game_info ; load game_info into A
+        and #%11001111 ; set E and e to 0
+        sta game_info ; store changes into game_info
 
         jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
     :
 
-    lda player_y
-    cmp #240
-    beq :+
-        inc player_y ; move player down
+    lda player_y ; load player_y into A
+    cmp #240 ; compare top 240 (y value to hide the sprite)
+    beq :++ ; if it equals to 240, skip this part
+        ; otherwise player falls down
+        lda player_y ; load player_y into A
+        clc ; clear carry
+        adc player_velocity ; add the player velocity
+        bcc :+ ; if player_y has overflown, put it to hiding value of 240
+            lda #240 ; load 240 into A
+            ; sta player_y ; store it into player_y
+        :
+        sta player_y  ; store changes into player_y
+
         jsr update_player_sprite ; update the player sprite
     :
 
@@ -61,9 +67,9 @@ end:
     jsr end_screen_draw_text
 
     ; store that the end screen has been drawn
-    lda end_screen_info ; load end_screen_info into A
-    and #%11111101 ; set D to 0
-    sta end_screen_info ; store changes into end_screen_info
+    lda game_info ; load game_info into A
+    and #%11101111 ; set e to 0
+    sta game_info ; store changes into game_info
 
     rts
 .endproc
@@ -244,55 +250,53 @@ end:
 ;     pha ; push it onto the stack
 ;     jsr draw_tile_text ; call draw_tile_text
 .proc draw_tile_text
+    ; pull the return address and store it into 2 bytes of return_address
 	pla
 	sta return_address
 	pla
 	sta return_address + 1
 
-    lda PPU_STATUS ;Reset the toggle write
+    lda PPU_STATUS ; reset the write toggle
 
-    ; lda temp_zp_byte1
-    pla
-    sta PPU_ADDRESS ;Store the aress
-    sta temp_zp_byte2
+    pla ; pull hb from stack into A
+    sta PPU_ADDRESS ; store hb into PPU_ADDRESS
+    sta temp_zp_byte2 ; store hb into temp_zp_byte2
 
-    ; lda temp_zp_byte2
-    pla
-    sta PPU_ADDRESS ;Store the adress
-    tay
+    pla ; pull lb from stack into A
+    sta PPU_ADDRESS ; store lb into PPU_ADDRESS
+    tay ; transfer value from A to Y
 
-    ldx #0 ;loop idx
-
+    ldx #0 ; character idx
 loop:
-    pla
-    cmp #' ' ; compare with space
-    bne draw_letter ;If it is not 0, draw the letter
-        ;THE WHOLE GOAL OF THIS: is to skip drawing a letter when we need a space. This is this code for that. Important to understand!
-        inx ;Increment the current letter
-        lda PPU_STATUS ;Reset the toggle write
-        lda temp_zp_byte2
-        sta PPU_ADDRESS ;store the aress
+    pla ; pull the character from stack into A
+    cmp #' ' ; compare with space character
+    bne draw_letter ; if it's not the space character, branch to drawing it
+        inx ; increment the current character index
+        lda PPU_STATUS ; reset the write toggle
 
-        tya ;Transfer the lb we are following of the adress into a
-        clc ;Clear carry
-        adc #1 ;Add 1 because we ant to skip the current adress
+        lda temp_zp_byte2 ; load hb from temp_zp_byte2
+        sta PPU_ADDRESS ; store temp_zp_byte2 into PPU_ADDRESS
 
-        sta PPU_ADDRESS ;Store lb into the adress
-        ; iny ;increment the current lb adress
-        tay
+        tya ; transfer the lb into A
+        clc ; clear carry
+        adc #1 ; add 1 because we ant to skip the current adress
+        sta PPU_ADDRESS ; store lb into PPU_ADDRESS
+        tay ; store the new lb address
 
         jmp loop ;continue loop
 
 draw_letter:
-    cmp #$FF
-    beq end
+    cmp #$FF ; compare the letter with terminating character $FF
+    beq end ; if it is the terminating character, branch to end the text drawing
 
-    sta PPU_DATA ;store the letter in ppu data, this corresponds to a tile defined in character rom
-    inx ;Increment the loop idx
-    iny ;Increment the current lb adress
+    sta PPU_DATA ; store the letter in ppu data, this corresponds to a tile defined in character rom
+    inx ; increment the character idx in X
+    iny ; increment the current lb address in Y
 
     jmp loop
+
 end:
+    ; push the return address back on stack
 	lda return_address + 1
 	pha
 	lda return_address

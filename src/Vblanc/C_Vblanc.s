@@ -36,9 +36,11 @@ continue_ppu:
 
 		;jsr set_background_color ; writes to ppu address $3F00 the background color to be used in the game
 		
-		lda end_screen_info ; load end_screen_info into A
-		lsr ; get A into carry
-		lsr ; get D into carry
+		lda game_info ; load game_info into A
+		asl ; shift left to get S into the carry
+		asl ; shift left to get s into the carry
+		asl ; shift left to get E into the carry
+		asl ; shift left to get e into the carry
 		bcc :+ ; if D is 0, skip to next :
 			; else draw the end screen
 			jsr draw_end_screen
@@ -46,17 +48,24 @@ continue_ppu:
 		:
 		
 		;Based on whether the start screen is used or the gameplay loop
-		lda is_at_start_screen
-		beq :+
+		; lda is_at_start_screen
+		lda game_info ; load game_info into A
+		asl ; shift left to get S into the carry
+		; beq :+
+		bcc :+
 			;START SCREEN 
 			;Based on whether the start screen is already drawn or not. 
-			lda needs_to_draw_start_screen 
-			beq :++
+			lda game_info ; load game_info into A
+			asl ; shift left to get S into the carry
+			asl ; shift left to get s into the carry
+			; beq :++
+			bcc :++
 				jsr setup_palette
 				jsr draw_start_screen
 				jmp :++
 
 		: ;GANEPLAY LOOP, put code here
+		
 		lda #0 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
 		jsr draw_platform_nametables
 		lda #1 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)

@@ -5,12 +5,8 @@
 .proc start_gameplay_loop
 	;Function is called when starting the gameplay loop
 
-	lda #%00000001
-	sta game_info
-
-	;Tells the game we are in the gameplay loop, not at the start screen
-	lda #0
-	sta is_at_start_screen
+   lda #%00000001 ; S, s, E, e and P are 0, and B is 1
+	sta game_info ; store changes into game_info
 
 	;Tells the game to draw all the platforms
 	lda #2
@@ -288,8 +284,12 @@ skip_velocity:
 
    jsr get_player_collision ; call this function to store if there is collision in the carry
    bcc end ; if carry is not set, there was no collision, so skip jumping
-jump:
-   
+      jsr player_jump
+
+end:
+   rts
+.endproc
+.proc player_jump
    lda #2
 	sta player_velocity
    lda #128
@@ -298,7 +298,6 @@ jump:
    and #%11111101
    sta player_movement
 
-end:
    rts
 .endproc
 

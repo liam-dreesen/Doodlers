@@ -5,9 +5,12 @@
 .proc activate_start_screen
 ;Functions is called when dying or at the start to set the start screen
 
-lda #1 ;puts true into A
-sta is_at_start_screen ;Tells the game we are at the start screen
-sta needs_to_draw_start_screen ;Tells the game we need to draw the start screen
+; lda #1 ;puts true into A
+; sta is_at_start_screen ;Tells the game we are at the start screen
+; sta needs_to_draw_start_screen ;Tells the game we need to draw the start screen
+    lda game_info ; load game_info into A
+    ora #%11000000 ; set S and s to 1
+    sta game_info ; store changes into game_info
 
 ;Tells the game to redraw everything
 lda #2
@@ -56,8 +59,12 @@ jsr start_screen_draw_name
 jsr start_screen_draw_press_a
 
 ;Tells the game that we have drawn the screen, so it doesnt happen again
-lda #0
-sta needs_to_draw_start_screen
+
+   lda game_info ; load game_info into A
+   and #%10111111 ; set s to 0
+   sta game_info ; store changes into game_info
+; lda #0
+; sta needs_to_draw_start_screen
 
 rts
 .endproc

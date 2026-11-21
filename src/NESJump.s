@@ -107,17 +107,13 @@ score_copy: .res 2 ; copy of the score for calculations
 score_mod10: .res 1 ; used to store the remainder when dividing by 10
 
 
-is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
-needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
-
-game_info: .res 1 ; ------PB:
+game_info: .res 1 ; SsEe--PB:
 ;;                  	B - is pause button pressed
 ;;                  	P - is game paused
-
-;; end screen info byte
-end_screen_info: .res 1 ; ------DA:
-;;                        	A - is active (is end screen visible)
-;;                        	D - is end screen needed to be drawn
+;;                  	e - is end screen needed to be drawn
+;;                  	E - is end screen active
+;;                  	s - is start screen needed to be drawn
+;;                  	S - is start screen active
 
 
 ;;; refreshing platforms at runtime:
