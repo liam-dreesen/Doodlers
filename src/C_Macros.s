@@ -32,9 +32,6 @@ PAD_DOWN   = %00100000
 PAD_LEFT   = %01000000
 PAD_RIGHT  = %10000000
 
-;PLATFORMS
-AMOUNT_PLATFORMS_PER_NAMETABLE = 30
-
 PPU_NAMETABLE_ONE_START = $2000
 PPU_NAMETABLE_TWO_START = $2800
 NAMETABLE_1_ATRIBUTE_hb = $23
@@ -42,22 +39,56 @@ NAMETABLE_1_ATRIBUTE_lb = $C0
 NAMETABLE_2_ATRIBUTE_hb = $2B
 NAMETABLE_2_ATRIBUTE_lb = $C0
 
-TILE_INDEX_START_NORMAL_PLATFORM = $01
-PLATFORM_WIDTH = $03 ; amount of tiles per platform in x - direction
-WEIGHT_PLATFORM_ACTIVE_BIT = 70 ; weight in percentage to calculate randomly wether platform should be active or not
-                                ; 0 = 0%
-                                ; 255 = 100%
-
-; The minimum distance between platforms for rendering at runtime
-; Needed for keeping the game playable when random sets too many inactive -> if this distance between 2 inactive platforms reaches this
-; how to interpret e.g. 4: The fourth platform after the last active one will be active (so in between is a gap of 3 non active platforms)
-PLATFORM_Y_DISTANCE_THRESHOLD = 4; (in tiles (so * 8 in pixels)) ; needed for making game playable and not setting two platforms to far apart on y pos
-
-START_SCREEN_TILE = $08
-
 ATRIBUTE_TABLE_AMOUNT = 64
 NAMETABLE_X_TILES = 32
 NAMETABLE_Y_TILES = 30
+
+;;;;;;;;;;;;;;;;;;;
+;;;; PLATFORMS ;;;;
+;;;;;;;;;;;;;;;;;;;
+    ;;;; PLATFORM BYTE: ATTXXXXX -> A = active, T = type, XXXXX position in nametable column
+    AMOUNT_PLATFORMS_PER_NAMETABLE = 30
+
+    ;; platforms types
+    PLATFORM_TYPE_NORMAL = %01000000 ;; TT == 10 -> collideable, normal
+    PLATFORM_TYPE_CLOUD = %01100000 ;; TT == 11 -> collideable, cloud
+    PLATFORM_TYPE_TRANSPARENT = %00000000 ;; TT == 0_ -> non collideable, transparent
+
+    ;; Tile indeces platforms & items
+    TILE_INDEX_START_NORMAL_PLATFORM = $01
+    TILE_INDEX_START_TRANSPARENT_PLATFORM = $04
+    TILE_INDEX_START_CLOUD_PLATFORM = $09
+    TILE_INDEX_SPRING_ITEM = $30
+    TILE_INDEX_START_MOVING_PLATFORM = $30 ; keep in mind this is in the sprites part of the chr
+
+    PLATFORM_WIDTH = $03 ; amount of tiles per platform in x - direction
+    WEIGHT_PLATFORM_ACTIVE_BIT = 70 ; weight in percentage to calculate randomly wether platform should be active or not
+                                    ; 0 = 0%
+                                    ; 255 = 100%
+
+    ; The minimum distance between platforms for rendering at runtime
+    ; Needed for keeping the game playable when random sets too many inactive -> if this distance between 2 inactive platforms reaches this
+    ; how to interpret e.g. 4: The fourth platform after the last active one will be active (so in between is a gap of 3 non active platforms)
+    PLATFORM_Y_DISTANCE_THRESHOLD = 4; (in tiles (so * 8 in pixels)) ; needed for making game playable and not setting two platforms to far apart on y pos
+
+    WEIGHT_PLATFORM_TRANSPARENT = 70 ; weight in percentage for how many INACTIVE PLATFORMS are drawn as transparent platforms
+                                    ; 0 = 0%
+                                    ; 255 = 100%
+
+    WEIGHT_NORMAL_PLATFORM_TO_CLOUD = 20 ; weight in percentage for normal active platform to be converted into a cloud type platform upon creating in the platform_arrays
+                                    ; 0 = 0%
+                                    ; 255 = 100%
+
+    ;WEIGHT_SPRING_PLATFORM = 20 ; weight in percentage for normal or cloud platform to contain a spring
+                                    ; 0 = 0%
+                                    ; 255 = 100%
+
+    START_SCREEN_TILE = $08
+
+    ; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
+    PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; THIS IS NOT THE MINIMUM DISTANCE BETWEEN TILES FOR REFRESH
+;;;;;;;;;;;;;;;;;;;;;;;
+;;;; END PLATFORMS ;;;;
 
 NAME_START_SCREEN_GAME_HORIZONTAL_LENGTH = 8
 NAME_START_SCREEN_GAME_START_TILE = 12
@@ -91,9 +122,6 @@ PAUSE_SPRITE_PALETTE = 1
 PAUSE_SPRITE_X = 240
 PAUSE_SPRITE_Y = 10
 
-; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
-PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; THIS IS NOT THE MINIMUM DISTANCE BETWEEN TILES FOR REFRESH
-
 TILE_HEIGHT = 8 ; height of a tile
 
 ;PALLETTES AND COLORS
@@ -105,8 +133,8 @@ BASIC_PALETTE_WHITE = %00000000 ;The palettes for the base background in the sta
 BASIC_PALETTE_YELLOW = %01010101 ;The palettes for the base background in the start screen
 
 MAX_AMOUNT_ENEMIES = 2 ;3 ENEMIES but start the count from 0, easier for calculations
-ENEMIES_HB_SPAWN_CHECK = %01000101
-ENEMIES_LB_SPAWN_CHECK = %10101011
+ENEMIES_HB_SPAWN_CHECK = %01100110
+ENEMIES_LB_SPAWN_CHECK = %00101011
 
 ENEMY_PALETTE = $02
 ENEMY_TILE = 4

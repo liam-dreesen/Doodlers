@@ -239,7 +239,29 @@ put_tile_in_row_loop:
             iny ; loop counter
             inx ; incrementing to get the correct offset in buffer
 
-            lda #(TILE_INDEX_START_NORMAL_PLATFORM-1) ; (-1, because y goes from 1 - 3)
+            ;; we are getting the correct type here, so we know what tile to put into the buffer
+            lda temp_zp_byte1 ; get tile data back
+            and #%01100000
+            cmp #PLATFORM_TYPE_NORMAL
+            bne :+
+                lda #(TILE_INDEX_START_NORMAL_PLATFORM - 1) ; -1 because y goes from 1 to 3
+                jmp put_in_buffer
+            :
+            cmp #PLATFORM_TYPE_TRANSPARENT
+            bne :+
+                lda #(TILE_INDEX_START_TRANSPARENT_PLATFORM - 1) ; -1 because y goes from 1 to 3
+                jmp put_in_buffer
+            :
+            cmp #PLATFORM_TYPE_CLOUD
+            bne :+
+                lda #(TILE_INDEX_START_CLOUD_PLATFORM - 1) ; -1 because y goes from 1 to 3
+                jmp put_in_buffer
+            :
+            ;;;; DEBUG
+            lda #255 ; in case TT didn't match then start index will start with debug symbol tile (index 0)
+            ;;;; END DEBUG
+        
+        put_in_buffer:
             sty temp_zp_byte2
             clc ; clearing carry before addition
             adc temp_zp_byte2 ; getting the correct tile offset to put into the correct place in the buffer
@@ -255,5 +277,37 @@ put_tile_in_row_loop:
     cpx #NAMETABLE_X_TILES ; check if not at last tile in row ; -1 because start at 0
     bcc put_tile_in_row_loop ; X >= amount of tiles -> carry set
 
+    rts
+.endproc
+
+;;;; Summary:
+;;      To be called when collided with a platform of type cloud TT == 11
+;;      In this case this function will set the A bit to unactive (0)
+;;      And set it up for removal from the nametable on next Vblanc
+;;      for refreshing the buffer and the vblanc, the current byte parameter is needed again: -BNIIIII
+;;                                  B = refresh needed
+;;                                  N = nametable
+;;                                  I = the selected row
+;;;; PARAM:
+;;      temp_zp_byte2 = which nt the platform is in
+;;      X = the row of the platform in the array
+;;;;
+.proc collide_with_cloud_platform
+    lda temp_zp_byte2 ; load the nametable y from temp_zp_byte2
+    bne :+
+        ; nametable y is 0 -> nt 1
+        sta platform_array_nametable_1, X ; storing a byte with bit 7 (A in ATTXXXXX) set to 0 -> rendering it inactive
+        lda #%01000000 ; -BNIIIII -> sets up refresh needed and nametable
+        jmp :++
+    :
+        ; nametable y is 1 -> nt2
+        lda #%01100000 ; already setting the byte for the vblanc and the buffer, (given bit 7 is 0, we could put this also back into nametable array to stop it colliding (inactive platform))
+        sta platform_array_nametable_2, X ; storing a byte with bit 7 (A in ATTXXXXX) set to 0 -> rendering it inactive
+    :
+    clc ; clearing carry before addition
+    stx temp_zp_byte2 ; because we need to add it to A
+    adc temp_zp_byte2 ; we now have the correct -BNIIIII in A
+    sta refresh_platform_param ; vblanc function will check this as well
+    jsr buffer_nametable_row ; setup buffer
     rts
 .endproc

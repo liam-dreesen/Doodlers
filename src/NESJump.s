@@ -51,7 +51,7 @@ oam: .res 256	; sprite OAM data
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
 ;;; !!!!!!!!!!!
-;;; currently used up: [97 bytes (out of 255)]
+;;; currently used up: [99 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -148,6 +148,7 @@ enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
 
 ; APU
 sound_address: .res 2
+oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
 
 ;*****************************************************************
 ; RAM

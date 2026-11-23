@@ -20,6 +20,9 @@
     ora #%00110000 ; set E and e to 1
     sta game_info ; store changes into game_info
 
+    lda refresh_platform_param
+    and #%01111111
+
     ;Tells the game to redraw everything
     lda #2
     sta nmi_ready

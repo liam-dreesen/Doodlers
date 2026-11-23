@@ -164,7 +164,6 @@ beq end ;If we did go to the end
 end:
 lda #0
 sta enemies_in_scene
-sta must_enemies_reverse_walk
 
 rts
 .endproc
@@ -173,6 +172,20 @@ rts
 ;We will check a random number compared to a predefined one
 ;If it is the same, we will spawn an enemy and activate it
 
+;Check first if all the enemys are above the pixel 8, so they are never on the same line.
+;When an enemy is deactivated, their position is automatically higher then 8!!
+ldx #0 ;loop idx
+
+loop_check_distance:
+lda enemies_y_pos, X ;Check the y position of the current enemy
+cmp #16 ;Check if it is bigger then 16
+bcc end ;If its not, we know we cannot spawn an enemy
+    cpx #MAX_AMOUNT_ENEMIES ;Is his position is bigger then 16. Check if we went through all enemies, if not check the other ones
+    beq is_correct_distance 
+        inx ;Increment loop idx
+        jmp loop_check_distance ;Check the next enemy
+
+is_correct_distance:
 ;CREATE RANDOM NUMBER TO DECIDE WHETHER TO SPAWN ONE
 jsr create_random_number
 
@@ -215,7 +228,6 @@ sta enemies_temp ;We put the byte we will AND with in a temporary
 lda enemies_in_scene ;We load the byte which holds which enemies are active
 eor enemies_temp ;We AND it with the shifted but in our temp
 sta enemies_in_scene ;We store it back into the byte
-
 jsr reset_enemy
 
 end:
@@ -225,10 +237,18 @@ rts
 .proc reset_enemy
 ;Sets the enemies position back to 0, rely's on the fact that y holds the idx of the enemy and enemies_temp holds the anble bit
 
-;Set the enemies position back to 0
-lda #0 
-sta enemies_x_pos, y
-sta enemies_y_pos, y
+;Set the enemy position
+jsr create_random_number ;Get a random number
+lda random_number_lb ;load the lb
+cmp #239 ;Check if the random number we got is bigger thhen 200
+bcc store_positions ;If it was smaller continue
+    SEC ;Clear carry
+    sbc #16 ;Subctract 80, just so that the spawn more left then right
+
+store_positions:
+sta enemies_x_pos, y ;Store the random number in X
+lda #0  ;Load 0
+sta enemies_y_pos, y ;Set enemy y pos on 0
 ;End
 
 ;Set it so the character moves from left to right
@@ -239,6 +259,9 @@ bne end ;If it is NOT equall it is already 0 so end
     lda must_enemies_reverse_walk ;If it is 1 we must disable that bit so load the direction byte
     eor enemies_temp ;eor with our enable byte which will make the direction byte 0
     sta must_enemies_reverse_walk ;Store it back
+    tya ;Transfer the data which holds the enemy we will flip in x
+    tax
+    jsr horiontal_flip_enemy
 
 end:
 rts
@@ -329,22 +352,22 @@ rts
 .endproc
 
 .proc move_enemy_oam
-;This puts their Y position in oam
+;This puts their position in oam
 lda #0
 ldy #0
 
 loop:
-stx enemies_temp_2
-cpy enemies_temp_2
-beq continue
-    clc 
-    adc #16
-    iny
-    jmp loop
+stx enemies_temp_2 ;Store x in enemies temp 2
+cpy enemies_temp_2 ;Compare y to it
+beq continue ;If they are equall set the oam data
+    clc ;Clear the carry
+    adc #16 ;Add 16 to get to the next enemy
+    iny ;Increment y
+    jmp loop ;Jump to loop
 
 continue:
-sta enemies_temp_1
-ldy #0
+sta enemies_temp_1 ; store the enemy offset
+ldy #0 ;Reset y for indirect adressing
 
 ;TOPLeft CORNER
 lda #<(oam + (4 * 4) + 0) ;load the lower byte of where we want to write
@@ -482,6 +505,7 @@ bne end ;Is it not equall go to end
     lda must_enemies_reverse_walk ;Load the byte which holds the move direction
     eor enemies_temp ;Exor with enable byte, whis will toggle the move direction
     sta must_enemies_reverse_walk ;Store the move direction
+    jsr horiontal_flip_enemy
     jmp end
 
 move_right_to_left:
@@ -495,6 +519,7 @@ bne end ;If not 0, go to the end
     lda must_enemies_reverse_walk ;Load the byte which holds the move direction
     eor enemies_temp ;Exor with enable byte, whis will toggle the move direction
     sta must_enemies_reverse_walk ;Store the move direction
+    jsr horiontal_flip_enemy
 
 end:
 rts
@@ -655,4 +680,94 @@ sta enemies_old_scroll
 rts
 .endproc
 
+.proc horiontal_flip_enemy
+;Flips the enemy horizontally
+
+ldy #0 ;Loop idx
+sty enemies_temp_2 ;The place the increment is stored, to change which enemy gets flipped
+
+loop:
+sty enemies_temp_1 ;Store y in a temp
+cpx enemies_temp_1 ;Check with x, x holds which enemy needs to get flipped
+beq flip_enemy ;Is y and x the same. Flip that enemy
+    iny ;If not, increment our loop idx
+    lda enemies_temp_2 ;Load the temp which holds the increment to change which enemy we will flip
+    clc ;Clear carry
+    adc #16 ;Add 16 to go to next enemy
+    sta enemies_temp_2 ;store it back
+    jmp loop ;Loop
+
+flip_enemy:
+txa ;Transfer x to a
+pha ;Push x, this is important because where this function is called, x is still needed
+
+lda #<(oam + (4 * 4) + 0) ;Load the low byte of the first sprite of the enemies
+clc ;Clear carry
+adc enemies_temp_2 ;Add the offset of the enemy
+sta oam_sprites_horizontal_flip_adress ;Store the lb adress
+
+lda #>(oam + (4 * 4) + 0) ;Load the high byte of the first sprite of the enemies
+adc #0 ;Add the carry
+sta oam_sprites_horizontal_flip_adress + 1 ;Store the hb adress
+
+jsr horizontal_flip_4_sprite ;Flip the sprite
+
+pla ;Get back out x
+tax ;Transfer a to x
+
+end:
+rts
+.endproc
+
+.proc horizontal_flip_4_sprite
+;Important is that you put the first sprites oam adress in oam_sprites_horizontal_flip_adress.
+;This will horizontally flip the 2x2 sprites
+;Also important the sprites must be: topleft, topright, bottomleft, bottomright
+;So the first loop you flip the topleft and topright
+;The 2nd loop you flip the bottomleft and bottomright
+
+ldx #0 ;Out loop idx
+
+loop: 
+ldy #1; Will be used for indirect adressing.
+lda (oam_sprites_horizontal_flip_adress), y ;Go to the tile byte of the first sprite
+sta enemies_temp_2 ;Store in a temporary
+
+ldy #5 ;Will be used for indirect adressing.
+lda (oam_sprites_horizontal_flip_adress), y ;Go to the tile byte of the second sprite
+ldy #1 ;Go back to the tile of our first sprite and gice the tile data of the second sprite
+sta (oam_sprites_horizontal_flip_adress), y 
+
+ldy #5; Will be used for indirect adressing.
+lda enemies_temp_2 ;Load the tile data of the first sprite which we will put in the second sprite
+sta (oam_sprites_horizontal_flip_adress), y 
+
+
+ldy #2; Will be used for indirect adressing.
+lda (oam_sprites_horizontal_flip_adress), y ;Load the pallete data of the first sprite
+eor #%01000000 ;Flip horizontally
+sta (oam_sprites_horizontal_flip_adress), y ;store
+
+ldy #6; Will be used for indirect adressing.
+lda (oam_sprites_horizontal_flip_adress), y ;Load the pallete data of the second sprite
+eor #%01000000 ;Flip horizontally
+sta (oam_sprites_horizontal_flip_adress), y ;store
+
+
+cpx #1 ;Check if we did the second loop
+beq end ;If we did the 2nd loop end this
+    inx ;Otherwise increment our loop idx
+    lda oam_sprites_horizontal_flip_adress ;Load our low byte of oam adress
+    clc ;Clear carry
+    adc #8 ;Add 8 to get top the bottomleft sprite
+    sta oam_sprites_horizontal_flip_adress ;Store the new adress
+
+    lda oam_sprites_horizontal_flip_adress + 1 ;Store the high byte
+    adc #0 ;Add the carry
+    sta oam_sprites_horizontal_flip_adress + 1 ;Store the new adress
+    jmp loop ;Continue our loop
+
+end:
+rts
+.endproc
 
