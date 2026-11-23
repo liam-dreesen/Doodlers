@@ -204,26 +204,47 @@ skip_velocity:
    lda input_buffer ; loads input_buffer into A
    and #PAD_LEFT ; does an and to get only the value if PAD_LEFT
    cmp #PAD_LEFT ; checks if PAD_LEFT bit was actually pressed
-   bne :+ ; jumps to next : if not pressed
-   
-   dec player_x ; decreases the x position if pressed
-   dec player_x
-   lda player_movement ; load player_movement into A
-   ora #%00000100 ; set L to 1 (player is moving left)
-   sta player_movement ; store new player_movement
-:
+   bne check_right_movement ; jumps to next : if not pressed
+      lda player_movement ;Load the player movement
+      and #%00000100 ;Check if the player was already going left
+      cmp #%00000100
+      beq move_player_left ;If it was already going left, dont change the flip
+         lda #<(oam + (0 * 4) + 0) ;Load the low byte of the first sprite of the character
+         sta oam_sprites_horizontal_flip_adress ;Store
+         lda #>(oam + (0 * 4) + 0) ;Load the low byte of the first sprite of the character
+         sta oam_sprites_horizontal_flip_adress + 1 ;Store
+         jsr horizontal_flip_4_sprite ;Flip sprite
+
+      move_player_left:
+      dec player_x ; decreases the x position if pressed
+      dec player_x ; decreases the x position if pressed
+      lda player_movement ; load player_movement into A
+      ora #%00000100 ; set L to 1 (player is moving left)
+      sta player_movement ; store new player_movement
+
+check_right_movement:
    lda input_buffer ; loads input_buffer into A
    and #PAD_RIGHT ; does an and to get only the value if PAD_RIGHT
    cmp #PAD_RIGHT ; checks if PAD_RIGHT bit was actually pressed
-   bne :+ ; jumps to next : if not pressed
+   bne end ; jumps to next : if not pressed
+      lda player_movement 
+      and #%00000100 ;Check if the player was already going right
+      cmp #%00000100 ;Load the player movement
+      bne move_player_right ;If it was already going right, dont change the flip
+         lda #<(oam + (0 * 4) + 0) ;Load the low byte of the first sprite of the character
+         sta oam_sprites_horizontal_flip_adress ;Store
+         lda #>(oam + (0 * 4) + 0) ;Load the low byte of the first sprite of the character
+         sta oam_sprites_horizontal_flip_adress + 1 ;Store
+         jsr horizontal_flip_4_sprite ;Flip sprite
 
-   inc player_x ; increases the x position if pressed
-   inc player_x
-   lda player_movement ; load player_movement into A
-   and #%11111011 ; set L to 0 (player is moving right)
-   sta player_movement ; store new player_movement
-:
+      move_player_right:
+      inc player_x ; increases the x position if pressed
+      inc player_x ; increases the x position if pressed
+      lda player_movement ; load player_movement into A
+      and #%11111011 ; set L to 0 (player is moving right)
+      sta player_movement ; store new player_movement
 
+end:
    rts
 
 .endproc
