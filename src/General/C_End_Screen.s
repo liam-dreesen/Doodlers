@@ -16,6 +16,9 @@
     lda #0
     sta player_y
 
+    lda #5
+    sta player_velocity
+
     lda game_info ; load game_info into A
     ora #%00110000 ; set E and e to 1
     sta game_info ; store changes into game_info

@@ -67,7 +67,7 @@
 
 .proc velocity_handling
 
-   GRAVITY = 10 ; this is on the decimal so the fastest you can accelatate down is 256 aka 1 pixel a frame
+   GRAVITY = 15 ; this is on the decimal so the fastest you can accelatate down is 256 aka 1 pixel a frame
    START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
    
    lda player_movement ; loads player_movement in A
@@ -313,20 +313,23 @@ end:
    rts
 .endproc
 .proc player_jump
-	lda #2
+	lda #3
 	sta player_velocity
-	lda #128
+	lda #0
 	sta player_velocity_decimal
 	lda player_movement
 	and #%11111101
 	sta player_movement
 
 play_jump_sound:
-	lda #<player_jump_sound
-	sta sound_address
-	lda #>player_jump_sound
-	sta sound_address + 1
-	jsr play_pulse1_sound
+	; lda #<player_jump_sound
+	; sta sound_address
+	; lda #>player_jump_sound
+	; sta sound_address + 1
+	; jsr play_pulse1_sound
+   lda #0
+   ldx #FAMISTUDIO_SFX_CH0
+   jsr play_sfx
 
 	rts
 .endproc

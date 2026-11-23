@@ -1,3 +1,4 @@
+;; -- Manual audio --
 .proc init_apu
     ldy #$13
 @loop:
@@ -24,9 +25,7 @@
     .byte $00,$00,$00,$00
 .endproc
 
-
 .proc play_pulse1_sound
-    ; rts
     ldy #0 ; byte index
     @loop:
         lda (sound_address), y
@@ -60,7 +59,6 @@
     rts
 .endproc
 .proc play_noise_sound
-    rts
     ldy #0 ; byte index
     @loop:
         lda (sound_address), y
@@ -72,10 +70,13 @@
     rts
 .endproc
 
-;; FAMISTUDIO SETTINGS
+
+
+;; -- Audio using Famistudio Sound Engine --
+;; - FAMISTUDIO SETTINGS -
 FAMISTUDIO_CFG_EXTERNAL       = 1
 ; FAMISTUDIO_CFG_DPCM_SUPPORT   = 1
-; FAMISTUDIO_CFG_SFX_SUPPORT    = 1
+FAMISTUDIO_CFG_SFX_SUPPORT    = 1
 ; FAMISTUDIO_CFG_SFX_STREAMS    = 2
 ; FAMISTUDIO_CFG_EQUALIZER      = 1
 ; FAMISTUDIO_EXP_VRC6             = 1
@@ -93,8 +94,28 @@ FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1
 .define FAMISTUDIO_CA65_ZP_SEGMENT   ZEROPAGE
 .define FAMISTUDIO_CA65_RAM_SEGMENT  BSS
 .define FAMISTUDIO_CA65_CODE_SEGMENT CODE
-.include "General/Music/famistudio_ca65.s"
-.include "General/Music/music.s"
+
+.include "General/Music/famistudio_ca65.s" ; famistudio sound engine
+.include "General/Music/music.s" ; music data
+.include "General/Music/sfx.s" ; sfx data
+;; HOT TO USE!
+; 1. Load sfx index into A
+; 2. Load channel using FAMISTUDIO_SFX_CH0, FAMISTUDIO_SFX_CH1, etc. into X
+; 3. Call play_sfx
+.proc play_sfx
+    txa
+    pha ; push channel onto stack
+    pha ; push sfx index onto stack
+    ldx #<sounds ; load lb of sounds into X
+    ldy #>sounds ; load hb of sounds into Y
+    jsr famistudio_sfx_init ; init sounds using famistudio sound endgine
+
+    pla ; pull sfx index from stack into A
+    pla
+    tax ; pull channel from the stack into X
+    jsr famistudio_sfx_play ; play sound of the given index
+    rts
+.endproc
 .proc play_music
     ; reset APU_STATUS
     lda #%00000000
@@ -104,24 +125,12 @@ FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1
     ldx #<music_data_untitled
     ldy #>music_data_untitled
 
-    ; init famistudio
     lda #1
-    jsr famistudio_init
+    jsr famistudio_init ; init famistudio
 
     ; play the music
-    lda #0
-    jsr famistudio_music_play
+    lda #0 ; load music index into A
+    jsr famistudio_music_play ; play the music of index 0
 
     rts
 .endproc
-
-;; HOW TO CREATE SOUND BYTES!!!
-; Each sound type consists of 4 bytes! So create sound info like this:
-; sound_name: ; TYPE
-;     .byte b1, b2, b3, b4
-; Each sound type has different parameters in each byte
-; (for more info about each byte go to https://www.nesdev.org/wiki/APU)
-player_jump_sound: ; PULSE
-	.byte $84,$DF,$FF,$21
-player_death_sound: ; NOISE
-	.byte $14,$00,$05,$20
