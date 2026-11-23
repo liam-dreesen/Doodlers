@@ -57,6 +57,12 @@ draw_nametable_platforms_2:
 
 .endproc
 
+;;;; Summary
+;; Puts entire two nametables into ppu VRAM
+;; PARAM:
+;;      Nothing
+;; MODIFIES:
+;;      temp_zp_byte 0 1 2
 .proc draw_platform_nametable
 ;; Important!
 ; for setting up the nametables this way the XXXXX of ATTXXXXX of the platforms in the array cannot be at 11111 or 11110 because
@@ -124,6 +130,7 @@ increment_current_nt_addr: ; ($2000 + 32 * platform_index)
     .endproc
 
     :
+    pha ; we still need the TT for selecting the tile in pattern table
     and #%00011111 ; getting only 000XXXXX out of ATTXXXXX ; replaces A with result
     sta temp_zp_byte0
     lda temp_zp_byte1 ; getting low byte address in nametable of current platform
@@ -134,7 +141,34 @@ increment_current_nt_addr: ; ($2000 + 32 * platform_index)
     adc #0 ; again not clearing carry here because potential overflow
     sta temp_zp_byte2 ; update high byte address for nametable of current platform
     ; Now we have the actual address of the nametable we need to draw the platform
+    ; we still need the tile index in the .chr for drawing the correct tile
+    pla ; get original platform data back
+    and #%01100000
+    tay ; easier to compare y when basically using a switch statement here
+    cpy #PLATFORM_TYPE_NORMAL
+    bne :+
+        lda #TILE_INDEX_START_NORMAL_PLATFORM
+        sta temp_zp_byte0
+        jmp start_drawing
+    :
+    cpy #PLATFORM_TYPE_TRANSPARENT
+    bne :+
+        lda #TILE_INDEX_START_TRANSPARENT_PLATFORM
+        sta temp_zp_byte0
+        jmp start_drawing
+    :
+    cpy #PLATFORM_TYPE_CLOUD
+    bne :+
+        lda #TILE_INDEX_START_CLOUD_PLATFORM
+        sta temp_zp_byte0
+        jmp start_drawing
+    :
+    ;;;; DEBUG
+    lda #0 ; in case TT didn't match then start index will start with debug symbel (index 0)
+    sta temp_zp_byte0
+    ;;;; END DEBUG
 
+start_drawing:
     jsr draw_platform
 
 
@@ -153,6 +187,7 @@ platform_inactive:
 ;; Param:
 ;;      temp_zp_byte2 -> high byte of current nametable address (passed by reference)
 ;;      temp_zp_byte1 -> low byte of current nametable address (passed by reference)
+;;      temp_zp_byte0 -> TILE_START_INDEX
 ;; Modifies:
 ;;      PPU VRAM at nametable addresses
 ;;      temp_zp_byte2 -> high byte of current nametable address -> will have been updated to last tile written
@@ -164,7 +199,9 @@ platform_inactive:
 ;;;; end
 .proc draw_platform
     ldy #0 ; Y will be the tile index (0, 1, 2), given platform is 3 tiles long. platform pivot position is the left tile
-: ; start iterating loop
+    lda temp_zp_byte0
+    pha ; push the start tile index onto the stack
+tile_loop: ; start iterating loop
     ; here the tile will be put into the nametable at the VRAM address stored currently into
     ; updating the ppu VRAM at the nametable address ; (here the TT (of ATTXXXXX) could be implemented later (for nametable drawing it would mean another tile index offset))
     lda PPU_STATUS ; resetting ppu write latch
@@ -172,8 +209,9 @@ platform_inactive:
     sta PPU_ADDRESS ; writing to ppu
     lda temp_zp_byte1 ; loading in low byte of current nametable address
     sta PPU_ADDRESS ; writing to ppu
-    lda #TILE_INDEX_START_NORMAL_PLATFORM; get tile index + X (X being current tile index offset)
-    sty temp_zp_byte0
+    pla ; get start tile index back from the stack
+    pha ; push it back on the stack
+    sty temp_zp_byte0; + Y (Y being current tile index offset)
     clc
     adc temp_zp_byte0
     sta PPU_DATA ; write tile index to ppu
@@ -189,8 +227,9 @@ platform_inactive:
 
     iny
     cpy #PLATFORM_WIDTH ; the tile width
-    bne :-
+    bne tile_loop
 
+    pla ; pull tile index back from stack
     rts
 .endproc
 
@@ -236,15 +275,6 @@ go_over_buffer:
     
     lda refresh_row_buffer, X ; get the correct tile out of the buffer
     sta PPU_DATA ; write tile index to ppu
-    
-    ;; increment the address in nt by 1
-    ;lda temp_zp_byte1
-    ;clc ; clearing carry before addition
-    ;adc #1 ; could be done with inc, to save an instruction but i do not trust the nes to set the N-flag for inc on overflow, so i'm playing it safe
-    ;bvc :+ ; if overflow set -> increment hb
-    ;inc temp_zp_byte2
-;:
-    ;sta temp_zp_byte1 ; setting lb to correct value
 
     inx ; increment the loop counter
     cpx #(NAMETABLE_X_TILES + 2); check if not at last tile in row ; -1 because start at 0 (+2 because we start at x=2)
@@ -263,13 +293,18 @@ go_over_buffer:
     lda scroll_y ; loads the scroll_y into the y position of ppu_scroll
     sta PPU_SCROLL ; actually loads the scroll_y
 
-	lda scroll_y ; loads scroll_y into a
-	cmp #239 ; compared if scroll_y is equal to 239
-	bne continue ; if not equal skip the rest of this code
-	lda ppu_control_copy ; loads the copy of sppu_control into A
-	eor #%00000010 ; switched which nametable is currently being added from
-	sta PPU_CONTROL ; stores the new result into ppu_control
-	sta ppu_control_copy ; stores a copy of ppu_control
+    lda player_movement ; loads player_movement into A 
+    and #%00001000 ; to check if the A bit is on or off
+    beq :+ ; branches of A is off, meaning no nametable scroll_y adding switch needs to happen
+        lda ppu_control_copy ; loads the copy of ppu_control into A
+        eor #%00000010 ; switched which nametable is currently being added from
+	    sta PPU_CONTROL ; stores the new result into ppu_control
+	    sta ppu_control_copy ; stores a copy of ppu_control
+
+        lda player_movement ; loads player_movement into A
+        and #%11110111 ; sets the A bit to be 0 again bc the nametable adding got switched
+        sta player_movement ; stores updated player_movement
+:
     
 continue: ; continue label
     rts ; return back to the o

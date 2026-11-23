@@ -534,6 +534,8 @@ lda #>(oam + (4 * 4) + 0) ;Load the high byte of the first sprite of the enemies
 sta enemies_initialize_oam_adress + 1 ;Store the hb adress
 
 ldx #0 ;This is the loop idx of the enemies, so 0, 1, 2
+lda #%00000001 ;The bit we will use to check whether the enemy's enabled
+sta temp_zp_byte0 ;Store it in the temporary
 
 loop_x:
 ldy #0 ;This is the sprite of an enemy, so 0, 1, 2, 3
@@ -641,8 +643,15 @@ check_collision:
                 adc #8  ;Add 8 because we got the topleft point of the bottomright sprite
                 cmp enemies_temp_2 ;compare it to the x position of the enemy sprite
                 bcc continue ;if(enemy_x_pos < character_right){ continue check; } else{ go_to_next_loop(); }
-                    jsr end_game ;If it reaches this, it means a corner point of an enemy is in the player, so end
-                    jmp end
+                    lda player_y
+                    clc ;clear carry
+                    adc #8 ;Add 8 because we got the topleft point of the bottomright sprite
+                    cmp enemies_temp_1 
+                    bcc :+
+                        jsr end_game ;If it reaches this, it means a corner point of an enemy is in the player, so end
+                        jmp end
+                    :
+                        jsr player_jump
 
 continue:
     iny ;increment our sprite index

@@ -5,15 +5,15 @@
 .proc start_gameplay_loop
 	;Function is called when starting the gameplay loop
 
-	;Tells the game we are in the gameplay loop, not at the start screen
-	lda #0
-	sta is_at_start_screen
+   lda #%00000001 ; S, s, E, e and P are 0, and B is 1
+	sta game_info ; store changes into game_info
 
 	;Tells the game to draw all the platforms
 	lda #2
 	sta nmi_ready
 
 	;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
+   jsr intialize_specific_RAM_start_values
 	jsr intialize_random_number
 	jsr reset_enemies
 
@@ -29,8 +29,17 @@
 	sta player_x
 	lda #200 ; DON'T PUT TO 0 TO AVOID PHYSICS GLITCHES!
 	sta player_y
+   lda #0 ; puts the decimal point to 0 aswell
+   sta player_y_decimal
+
+   ;set players start velocity 
+   lda #3
+   sta player_velocity
+   lda #0
+   sta player_velocity_decimal
+
 	; set player movement info
-	lda #%00000011 ; R = 1 (player will move relative to the screen), U = 1 (player will move up)
+	lda #%00000001 ; R = 1 (player will move relative to the screen), U = 1 (player will move up)
 	sta player_movement
 	; load the player's sprite to OAM
 	jsr load_player_sprite
@@ -46,7 +55,7 @@
 .proc update_player
    jsr update_player_jump ; call function for player jumping
 
-   jsr update_player_vertical_movement ; calls function for vertical movement
+   jsr velocity_handling ; jumps to all the logic of velocity and player y movement
    jsr update_player_horizontal_movement ; calls funtion for horizontal movement
     
    ; update the player sprite after all calculations are done
@@ -55,62 +64,137 @@
    rts ; returns
 .endproc
 
+.proc velocity_handling
 
-.proc update_player_vertical_movement
-   ;; constants
+   GRAVITY = 10 ; this is on the decimal so the fastest you can accelatate down is 256 aka 1 pixel a frame
    START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
-   ;JUMP_TIME = 195 ; max frames for the timer; this determines for how long will the player be dragging the screen
-   JUMP_TIME = 60
+   
+   lda player_movement ; loads player_movement in A
+   lsr ; shifts twice to get N into carry
+   lsr ; ^
+   bcc :+ ; branches if we are going up aka N is 0, to do right velocity change
+      clc ; clears carry for addition
+      lda player_velocity_decimal ; loads player velocity decimal point into A 
+      adc #GRAVITY ; adds the gravity from set player velocity decimal, going down more
+      sta player_velocity_decimal ; stores the decimal point again
+      bcc skip_acceleration ; check if an underflow happened, overflow in reverse, which sets the carry flag after adc
+         inc player_velocity ; makes player_velocity bigger into the negative (aka smaller technically)
+      jmp skip_acceleration ; jumps to end of acceleration logic
+: ; here if still going up
+   sec ; set carry for substraction
+   lda player_velocity_decimal ; loads velocity decimal
+   sbc #GRAVITY ; substracts the gravity from it 
+   bcs :++ ; branches or skips over if no underflow happened
+      ldx player_velocity  ;load palyer_velocity in X
+      cpx #0 ; compare it to 0, to check if we need to flip the direction we are going (negative velocity)
+      bne :+ ; skip if not the case
+         eor #$FF ; xor all bits to inverse the velocity decimal, so instead of getting -0.99 for example you get -0.01 (how substraction works)
+         clc ; clear carry for adding 1
+         adc #1 ; add 1 to A to get the correct inversion
+         sta player_velocity_decimal ; stores correct decimal
+         lda player_movement ; loads player_movement
+         ora #%00000010 ; flips the N bit bc now we are going negative 
+         sta player_movement ; restores it
+         jmp skip_acceleration ; skip to end of acceleration
+   : ; here if not 0 yet
+      dec player_velocity ; deceases player_velocity (going slower)
+: ; here always accept when player_velocity was 0 (read above)
+   sta player_velocity_decimal ; stores correct velocity decimal
 
-   lda player_movement
-   lsr ; shift right once to get R into the carry
-   lsr ; shift right second time to get U into the carry
-   bcs going_up_logic ; checks if U is 1 (meaning going up) jumps to going_up_logic, otherwise goes down and jmp to end
-      inc player_y ; so player goes down
+skip_acceleration:
+
+   lda player_movement ; loads player_movement to check if we are going down or up
+   lsr ; twice to get N int o carry 
+   lsr ; ^
+   bcc :+ ; branches if its not negative aka going up (N = 0)
       
+      ; GOING DOWN
+
+      lda player_y_decimal ; loads player_y_decimal into A
+      clc ; clears carry for addition
+      adc player_velocity_decimal ; adds the velocity decimal to the players decimal
+      sta player_y_decimal ; stores the updated player decimal
+
+      lda player_y ; loads player_y into A
+      adc player_velocity ; adds the player veocity to the players y keeping in mind the carry of decimal overflow (down down)
+      sta player_y ; actually storing the updated player_y
+
+      lda player_movement ; loads player_movement into A
+      ora #%00000001 ; sets the R bit on 1 bc we are moving relative to the screen
+      sta player_movement ; stores the updated player_movement
+
       lda player_y ; load player_y into A
       cmp #240 ; compare player_y to 240
-      bmi end ; if player_y is less than 240, branch to end
-         jsr end_game ; if player_y is more than 240, call end_game
+      bmi skip_velocity ; if player_y is less than 240, branch to end
+         jsr end_game ; if player_y is more than 240, call end_game, meaing you died
 
-      ; jmp end ; jumps to end
+      jmp skip_velocity ; skips to the end of velocity
 
-going_up_logic:
-   inc player_jump_timer ; increases the jump timer
-   lda player_jump_timer ; loads it in A
-   cmp #JUMP_TIME ; checks if the player_timer has reached the end
-   bne :+ ; branch to the next : if not yet does, otherwise resets the whole timer and makes the player go down
-      lda #0 ; sets A to 0
-      sta player_jump_timer ; resets the timer to 0
-      lda player_movement ; loads player_movement into A
-      and #%11111101 ; sets U to 0 so it goes down
-      sta player_movement ; stores updated player_movement back
-      lda player_movement ; loads player_movement into A
-      ora #%00000001 ; sets R to 1 for movement to be relative to the screen
-      sta player_movement ; stores updated player_movement back
-      jmp end ; skip rest of logic
+: ; here if going up
+   lda player_y ; load player y into A
+   cmp #START_SCROLL_ON_Y ; compares it to the start scrolling value
+   bmi :+ ; branches if not moving relative to screen anymore
+
+      ; GOING UP RELATIVE
+
+      lda player_y_decimal ; load players decimal into A
+      sec ; sec carry for substraction
+      sbc player_velocity_decimal ; substract the velocity decimal
+      sta player_y_decimal ; stores the updated player decimal
+
+      lda player_y ; loads the players y pos
+      sbc player_velocity ; substracts the velocity from the player to go UP
+      sta player_y ; stores the updated y pos
+
+      lda player_movement ; loads player_movement into A 
+      ora #%00000001 ; sets R to 1 bc we are going up relative
+      sta player_movement ; stores the updated player_movement
+
+      jmp skip_velocity ; skips to the end of velocity
+
+: ; here if not moving relative aka the screen is scrolling
+
+      ; GOING UP WITH SCROLLING
+
+      lda player_y_decimal ; load players decimal into A
+      sec ; sec carry for substraction
+      sbc player_velocity_decimal ; substract the velocity decimal
+      sta player_y_decimal ; stores the updated player decimal
+
+      lda scroll_y ; loads scroll_y
+      sbc player_velocity ; substracts the velocity from the scroll, meaning going up
+      
+      bcs :+ ; branches if carry is still set meaning a underflow didn't happen
+         ; scroll_y goes under 0 so need to reset to 239 instead of of 255
+         
+         sec ; set carry for sbc
+         sbc #16 ; substracts 16 to get to 239, this keeps in mind if the value was 254, the new value willa also be 238
+         tax ; stores the updated scroll_y into X for safe keeping, we need A for other stuff rq
+         lda player_movement ; loads player_movement into A
+         ora #%00001000 ; turn A bit on, telling the function scroll_behaviour in vblank to switch from what nametable thescroll_y is added from
+         sta player_movement ; stores updated player_movement
+         lda #1 ; load 1 into A
+		   sta enemies_did_nametable_change ;this is needed because i need to also subtract some movement from them enemies
+         txa ; retrieves the scroll_y from X back into A
+:
+      ldx scroll_y ; loads old scroll_y into X for later compare 
+
+      sta scroll_y ; stores the updated scroll_y
+
+      cpx scroll_y ; compares the old scroll_y with the new one to see if we scrolled one up
+      beq :+ ; branches if we did not scroll up
+         jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
+         jsr add_score ; calls function to add the score according to the scroll_y increasing
 :
 
-   lda player_movement
-   lsr ; get R into the carry by shifting right
-   bcs move_relative_to_screen ; branch to move relative to screen aka if R is 1
-      jsr add_score ; increase score if dragging the screen (R = 0)
-      jmp end
+      lda player_movement ; loads player_movement into A
+      and #%11111110 ; sets R to 0 bc we are NOT moving relative to the screen
+      sta player_movement ; stores the updated player_movement
 
-move_relative_to_screen: ; redundent label but clearer
-   dec player_y ; moves the player up
+      jmp skip_velocity ; skips to the end of velocity
 
-   lda player_y ; loads player_y into A
-   cmp #START_SCROLL_ON_Y ; checks if it has passed the strart_scrolling value
-   bmi toggle_relative ; jumps to toggle_relative if it has passed
-      jmp end ; jumps to end if not
+skip_velocity: 
 
-toggle_relative: ; also a redundent label but a bit clearer
-   lda player_movement ; loads player_movement into  to toggle R
-   and #%11111110 ; setting R to 0 aka start moving screen instead of player
-   sta player_movement ; stores the updated player_movement
-
-end:
    rts
 
 .endproc
@@ -133,6 +217,7 @@ end:
 
       move_player_left:
       dec player_x ; decreases the x position if pressed
+      dec player_x ; decreases the x position if pressed
       lda player_movement ; load player_movement into A
       ora #%00000100 ; set L to 1 (player is moving left)
       sta player_movement ; store new player_movement
@@ -153,6 +238,7 @@ check_right_movement:
          jsr horizontal_flip_4_sprite ;Flip sprite
 
       move_player_right:
+      inc player_x ; increases the x position if pressed
       inc player_x ; increases the x position if pressed
       lda player_movement ; load player_movement into A
       and #%11111011 ; set L to 0 (player is moving right)
@@ -212,13 +298,28 @@ end:
 .endproc
 
 .proc update_player_jump
+
+   lda player_movement
+   lsr
+   lsr
+   bcc end
+
    jsr get_player_collision ; call this function to store if there is collision in the carry
    bcc end ; if carry is not set, there was no collision, so skip jumping
-jump:
-   lda player_movement ; loads player_movement into A
-   ora #%00000010 ; set U to 1 so the player goes up, meaning player jumps
-   sta player_movement ; stores updates player_movement back
+      jsr player_jump
+
 end:
+   rts
+.endproc
+.proc player_jump
+   lda #2
+	sta player_velocity
+   lda #128
+   sta player_velocity_decimal
+   lda player_movement
+   and #%11111101
+   sta player_movement
+
    rts
 .endproc
 
@@ -267,7 +368,7 @@ end:
 
    jsr get_player_nametable_y ; call this function to get the player's nametable
    lda temp_zp_byte2 ; load the nametable y from temp_zp_byte2
-   cmp #0 ; compare nametable y to 0
+   ;cmp #0 ; compare nametable y to 0 ; this is a wasted instruction
    bne :+ ; if nametable y is not 0, branch to next : to load from 2nd nametable
       ; otherwise nametable y is 0, so load from 1st nametable
       lda platform_array_nametable_1, X ; load the platform of index stored in X from nametable 1
@@ -281,6 +382,14 @@ end:
    lda temp_zp_byte0 ; load platform stored in temp_zp_byte0
    asl ; get A into the carry
    bcc no_collision ; if carry is clear (A is 0), the platform is not active, so branch to no collision
+
+   ;; new code for transparent and cloud platforms
+   asl ; get first T into the carry (ATTXXXXX)
+   bcc no_collision ; if carry is clear (T is 0), the platform is not collideable, so branch to no collision
+   ;following in case not transparent platform
+   and #%10000000 ; get only the second T in A
+   pha ; push second T to stack, will need it later
+   ;; end new code for transparent and cloud platforms
 
    lda temp_zp_byte0 ; load platform stored in temp_zp_byte0
    and #%00011111 ; get the platform's tile x
@@ -301,6 +410,7 @@ end:
       sbc temp_zp_byte0 ; subtract platform x stored in temp_zp_byte0 to get absolute x difference
       cmp #PLATFORM_WIDTH ; compare to platform width when the platform is to the left
       bmi collision ; branch to collision if x difference is less than the platform's width
+      pla ; get rid of stack entry keeping track of type platform
       jmp no_collision ; otherwise jump to no collision
    :
       ; platform is right to the player
@@ -309,15 +419,23 @@ end:
       sbc player_x ; subtract player_x to get absolute x difference
       cmp #PLAYER_WIDTH ; compare to player width when the platform is to the right
       bmi collision ; branch to collision if x difference is less than the player's width
+      pla ; get rid of stack entry keeping track of type platform
       jmp no_collision ; otherwise jump to no collision
 
 collision:
    sec ; set carry (carry = 1 means there is collision)
-   jmp end ; jump to end
+   pla ; get Type collideable platform back
+   beq :+
+      ;; in case platform is of type cloud (T2 == 1)
+      ; KEEP IN MIND: has arguments X = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
+      jsr collide_with_cloud_platform
+   :
+   ;jmp end ; jump to end
+   rts ; rts will save an instruction instead of jumping to end
 no_collision:
    clc ; clear carry (carry = 0 means there is no collision)
 
-end:
+;end:
    rts
 .endproc
 

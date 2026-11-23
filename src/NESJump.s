@@ -81,12 +81,16 @@ last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains play
 ; player position
 player_x: .res 1
 player_y: .res 1
+player_y_decimal: .res 1 ; part after the comma, used for velocity
+player_velocity: .res 1 ; players vertical, this is an unsigned int
+player_velocity_decimal: .res 1 ; player velocity decimal, (after the comma)
 
 ;; player movement info byte
-; S----LUR (all the "-" bits can be used for anything else)
+; S---ALNR (all the "-" bits can be used for anything else)
 ; R - 1 if player moves relative to the screen, 0 if player drags the screen
-; U - 1 if relative movement is up
+; N - 1 if the velocity of the player is negative
 ; L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
+; A - 1 is switch added nametable (switches from what nametable the scroll is being added)
 ; S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
 player_movement: .res 1 ; use this variable to change player's movement behaviour
 player_jump_timer: .res 1 ; timer to track how long does the player move along the screen
@@ -103,16 +107,13 @@ score_copy: .res 2 ; copy of the score for calculations
 score_mod10: .res 1 ; used to store the remainder when dividing by 10
 
 
-is_at_start_screen: .res 1 ;This boolean decides whether to use the start screen or gameplay scene
-needs_to_draw_start_screen: .res 1 ;This boolean gets activated when calling activate_start_screen to set the start screen.
-
-game_info: .res 1 ; -------P:
+game_info: .res 1 ; SsEe--PB:
+;;                  	B - is pause button pressed
 ;;                  	P - is game paused
-
-;; end screen info byte
-end_screen_info: .res 1 ; ------DA:
-;;                        	A - is active (is end screen visible)
-;;                        	D - is end screen needed to be drawn
+;;                  	e - is end screen needed to be drawn
+;;                  	E - is end screen active
+;;                  	s - is start screen needed to be drawn
+;;                  	S - is start screen active
 
 
 ;;; refreshing platforms at runtime:
@@ -179,6 +180,7 @@ irq:
 .include "General/C_End_Screen.s"
 .include "General/C_Enemy.s"
 .include "General/C_Pause.s"
+.include "Mainloop/C_Refresh_Row.s"
 
 ;*****************************************************************
 ; SETUP
@@ -269,7 +271,6 @@ wait_vblank2:
 .proc main
 .include "Start/C_Start.s"
 .include "Mainloop/C_Mainloop.s"
-.include "Mainloop/C_Refresh_Row.s"
 .endproc
 
 ;*****************************************************************

@@ -5,9 +5,12 @@
 .proc activate_start_screen
 ;Functions is called when dying or at the start to set the start screen
 
-lda #1 ;puts true into A
-sta is_at_start_screen ;Tells the game we are at the start screen
-sta needs_to_draw_start_screen ;Tells the game we need to draw the start screen
+; lda #1 ;puts true into A
+; sta is_at_start_screen ;Tells the game we are at the start screen
+; sta needs_to_draw_start_screen ;Tells the game we need to draw the start screen
+    lda game_info ; load game_info into A
+    ora #%11000000 ; set S and s to 1
+    sta game_info ; store changes into game_info
 
 ;Tells the game to redraw everything
 lda #2
@@ -56,8 +59,12 @@ jsr start_screen_draw_name
 jsr start_screen_draw_press_a
 
 ;Tells the game that we have drawn the screen, so it doesnt happen again
-lda #0
-sta needs_to_draw_start_screen
+
+   lda game_info ; load game_info into A
+   and #%10111111 ; set s to 0
+   sta game_info ; store changes into game_info
+; lda #0
+; sta needs_to_draw_start_screen
 
 rts
 .endproc
@@ -102,35 +109,28 @@ rts
 .proc start_screen_set_palettes
 ;Sets the start screen palettes
 ;IMPORTANT TO THIS CODE IS THAT WHEN YOU WRITE TO PPU_DATA IT AUTO INCREMENTS ITS ADRESS SO PERFECT FOR HERE!!!!
-;;ldx #0 ; will decide on what nt to use
+ldx #0 ; will decide on what nt to use
 
-;;nt_loop:
+nt_loop:
 lda PPU_STATUS ;Resets the write toggle
-;;cpx #0
-;;beq :+
-    ;;lda #NAMETABLE_2_ATRIBUTE_hb
-    ;;jmp :++
-;;:
+cpx #0
+beq :+
+    lda #NAMETABLE_2_ATRIBUTE_hb
+    jmp :++
+:
     lda #NAMETABLE_1_ATRIBUTE_hb ;Puts the hb of the first attribute table in ppu adress
-;;:
+:
 sta PPU_ADDRESS
-;;cpx #0
-;;beq :+
-    ;;lda #NAMETABLE_2_ATRIBUTE_lb
-    ;;jmp :++
-;;:
+cpx #0
+beq :+
+    lda #NAMETABLE_2_ATRIBUTE_lb
+    jmp :++
+:
     lda #NAMETABLE_1_ATRIBUTE_lb ;Puts the hb of the first attribute table in ppu adress
-;;:
+:
 sta PPU_ADDRESS
 
-;Put in a the palette which we will use to draw the background, 2 bits per tile-> 2x2
-;;cpx #0
-;;beq :+
-    ;;lda #BASIC_PALETTE_YELLOW ; 2 bits per tile-> 2x2
-    ;;jmp :++
-;;:
-    lda #BASIC_PALETTE_WHITE ; 2 bits per tile-> 2x2
-;;:
+lda #BASIC_PALETTE_WHITE ; 2 bits per tile-> 2x2
 
 ldy #0 ;set 0 for the loop
 
@@ -140,9 +140,9 @@ loop:
     cpy #ATRIBUTE_TABLE_AMOUNT ;checks if it went over all palettes
     bne loop ;If idx is the same as the table amount stop.
 
-;;inx
-;;cpx #2
-;;bne nt_loop
+inx
+cpx #2
+bne nt_loop
 
 rts
 .endproc
