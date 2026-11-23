@@ -3,6 +3,7 @@
 ;*****************************************************************
 
 .proc start_gameplay_loop
+	jsr play_music
 	;Function is called when starting the gameplay loop
 
    lda #%00000001 ; S, s, E, e and P are 0, and B is 1

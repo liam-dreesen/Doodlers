@@ -26,6 +26,7 @@
 
 
 .proc play_pulse1_sound
+    ; rts
     ldy #0 ; byte index
     @loop:
         lda (sound_address), y
@@ -59,6 +60,7 @@
     rts
 .endproc
 .proc play_noise_sound
+    rts
     ldy #0 ; byte index
     @loop:
         lda (sound_address), y
@@ -70,7 +72,48 @@
     rts
 .endproc
 
+;; FAMISTUDIO SETTINGS
+FAMISTUDIO_CFG_EXTERNAL       = 1
+; FAMISTUDIO_CFG_DPCM_SUPPORT   = 1
+; FAMISTUDIO_CFG_SFX_SUPPORT    = 1
+; FAMISTUDIO_CFG_SFX_STREAMS    = 2
+; FAMISTUDIO_CFG_EQUALIZER      = 1
+; FAMISTUDIO_EXP_VRC6             = 1
+FAMISTUDIO_USE_RELEASE_NOTES    = 1
+FAMISTUDIO_USE_VOLUME_TRACK     = 1
+FAMISTUDIO_USE_VOLUME_SLIDES    = 1
+FAMISTUDIO_USE_PITCH_TRACK      = 1
+FAMISTUDIO_USE_SLIDE_NOTES      = 1
+FAMISTUDIO_USE_VIBRATO          = 1
+FAMISTUDIO_USE_ARPEGGIO         = 1
+FAMISTUDIO_USE_DUTYCYCLE_EFFECT = 1
+FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1
+; FAMISTUDIO_USE_DELTA_COUNTER  = 1
+; FAMISTUDIO_DPCM_OFF           = $e000
+.define FAMISTUDIO_CA65_ZP_SEGMENT   ZEROPAGE
+.define FAMISTUDIO_CA65_RAM_SEGMENT  BSS
+.define FAMISTUDIO_CA65_CODE_SEGMENT CODE
+.include "General/Music/famistudio_ca65.s"
+.include "General/Music/music.s"
+.proc play_music
+    ; reset APU_STATUS
+    lda #%00000000
+    sta APU_STATUS
 
+    ; load music data address into X and Y
+    ldx #<music_data_untitled
+    ldy #>music_data_untitled
+
+    ; init famistudio
+    lda #1
+    jsr famistudio_init
+
+    ; play the music
+    lda #0
+    jsr famistudio_music_play
+
+    rts
+.endproc
 
 ;; HOW TO CREATE SOUND BYTES!!!
 ; Each sound type consists of 4 bytes! So create sound info like this:
