@@ -361,7 +361,7 @@ play_jump_sound:
       cmp #240 ; compare player world y to 240
       bmi :+ ; if player world y is less than 240 branch to next :
          ; otherwise player world y is more than 240
-         clc ; clear carry
+         sec ; set carry for subtraction
          sbc #240 ; subtract 240
          sta temp_zp_byte0 ; store player world y position into temp_zp_byte0
          

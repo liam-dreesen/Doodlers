@@ -21,7 +21,8 @@
     sta game_info ; store changes into game_info
 
     lda refresh_platform_param
-    and #%01111111
+    and #%00111111
+    sta refresh_platform_param
 
     ;Tells the game to redraw everything
     lda #2
