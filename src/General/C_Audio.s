@@ -1,4 +1,4 @@
-;; -- Manual audio --
+;; ## Manual audio ##
 .proc init_apu
     ldy #$13
 @loop:
@@ -72,12 +72,12 @@
 
 
 
-;; -- Audio using Famistudio Sound Engine --
-;; - FAMISTUDIO SETTINGS -
+;; ## Audio using Famistudio Sound Engine ##
+;; -- FAMISTUDIO SETTINGS --
 FAMISTUDIO_CFG_EXTERNAL       = 1
 ; FAMISTUDIO_CFG_DPCM_SUPPORT   = 1
 FAMISTUDIO_CFG_SFX_SUPPORT    = 1
-; FAMISTUDIO_CFG_SFX_STREAMS    = 2
+FAMISTUDIO_CFG_SFX_STREAMS    = 4
 ; FAMISTUDIO_CFG_EQUALIZER      = 1
 ; FAMISTUDIO_EXP_VRC6             = 1
 FAMISTUDIO_USE_RELEASE_NOTES    = 1
@@ -98,24 +98,35 @@ FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1
 .include "General/Music/famistudio_ca65.s" ; famistudio sound engine
 .include "General/Music/music.s" ; music data
 .include "General/Music/sfx.s" ; sfx data
-;; HOT TO USE!
-; 1. Load sfx index into A
-; 2. Load channel using FAMISTUDIO_SFX_CH0, FAMISTUDIO_SFX_CH1, etc. into X
-; 3. Call play_sfx
-.proc play_sfx
-    txa
-    pha ; push channel onto stack
-    pha ; push sfx index onto stack
+
+;; -- SETTINGS --
+CHANNEL_PULSE1   = FAMISTUDIO_SFX_CH0
+CHANNEL_PULSE2   = FAMISTUDIO_SFX_CH1
+CHANNEL_TRIANGLE = FAMISTUDIO_SFX_CH2
+CHANNEL_NOISE    = FAMISTUDIO_SFX_CH3
+;; -- SOUNDS INDECIES --
+; To know which sound has which index, look in General/Music/sfx.s
+PLAYER_JUMP_SOUND_INDEX = 0
+PLAYER_DEATH_SOUND_INDEX = 1
+
+.proc init_sfx
     ldx #<sounds ; load lb of sounds into X
     ldy #>sounds ; load hb of sounds into Y
     jsr famistudio_sfx_init ; init sounds using famistudio sound endgine
-
-    pla ; pull sfx index from stack into A
-    pla
-    tax ; pull channel from the stack into X
+.endproc
+;; HOT TO USE!
+; 1. Load sfx index into A
+; 2. Load channel using CHANNEL_... (CHANNEL_PULSE1, etc.) into X
+; 3. Call play_sfx
+; Example:
+;     lda #PLAYER_JUMP_SOUND_INDEX
+;     ldx #CHANNEL_PULSE1
+;     jsr play_sfx
+.proc play_sfx ; redirect function to famistudio_sfx_play
     jsr famistudio_sfx_play ; play sound of the given index
     rts
 .endproc
+
 .proc play_music
     ; reset APU_STATUS
     lda #%00000000

@@ -322,13 +322,8 @@ end:
 	sta player_movement
 
 play_jump_sound:
-	; lda #<player_jump_sound
-	; sta sound_address
-	; lda #>player_jump_sound
-	; sta sound_address + 1
-	; jsr play_pulse1_sound
-   lda #0
-   ldx #FAMISTUDIO_SFX_CH0
+   lda #PLAYER_JUMP_SOUND_INDEX
+   ldx #CHANNEL_PULSE1
    jsr play_sfx
 
 	rts

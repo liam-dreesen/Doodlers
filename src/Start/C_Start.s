@@ -10,6 +10,7 @@
 	jsr initialize_enemy_sprites
 	
 	jsr init_apu
+	jsr init_sfx
 
 	lda #2
 	sta nmi_ready; -> put ppu rendering off for the heavy nametable update in the beginning of the game
