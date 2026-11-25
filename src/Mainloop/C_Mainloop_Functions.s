@@ -50,6 +50,25 @@
 	sta score
 	sta score + 1
 
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+   jsr activate_next_moving_platform
+
 	rts
 .endproc
 
