@@ -61,7 +61,7 @@ temp_zp_byte2: .res 1
 
 return_address: .res 2
 
-platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which nametable we will draw to
+platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specify which nametable we will draw to
 platform_chosen_nametable_ppu_adress_hb: .res 1
 is_nametable_2_used: .res 1 ;For drawing
 
@@ -181,6 +181,7 @@ irq:
 .include "General/C_Score.s"
 .include "General/C_End_Screen.s"
 .include "General/C_Enemy.s"
+.include "General/C_MovingPlatform.s"
 .include "General/C_Pause.s"
 .include "Mainloop/C_Refresh_Row.s"
 .include "General/C_Audio.s"
