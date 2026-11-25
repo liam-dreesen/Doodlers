@@ -12,6 +12,8 @@
     ora #%11000000 ; set S and s to 1
     sta game_info ; store changes into game_info
 
+    jsr famistudio_music_stop
+
 ;Tells the game to redraw everything
 lda #2
 sta nmi_ready
