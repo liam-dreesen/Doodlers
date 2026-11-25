@@ -54,7 +54,7 @@ update_code:
 
 continue_update_player:
 
-	jsr update_player
+	jsr update_players
 	jsr enemy_update
 
 endLoop:

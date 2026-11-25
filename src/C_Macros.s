@@ -111,7 +111,7 @@ TILE_NUMBERS_START = 'Z' + 6
 SPRITES_NUMBERS_START = $20 ; numbers tile indecies start
 SCORE_X = 11 ; score left x position
 SCORE_Y = 10 ; score top y position
-SCORE_OAM_ADDRESS = $10 ; score first sprite oam address
+SCORE_OAM_ADDRESS = $3b ; score first sprite oam address
 SCORE_PALETTE = 1 ; palette used for the score
 SCORE_DIGITS_COUNT = 5 ; how much digits does the score have
 

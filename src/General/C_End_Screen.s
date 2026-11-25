@@ -13,10 +13,10 @@
 
     ;put player on top of the screen
     lda #0
-    sta player_y
+    sta players_y
 
-    lda #5
-    sta player_velocity
+    lda #4
+    sta players_velocity
 
     lda game_info ; load game_info into A
     ora #%00110000 ; set E and e to 1
@@ -41,7 +41,7 @@
     bcc end
 
 update:
-    lda input_buffer ; load the input into A
+    lda input_buffers ; load the input into A
     and #PAD_START ; apply PAD_A as a mask
     cmp #PAD_START ; compare it to PAD_A
     bne :+ ; if it's not equal, A wasn't pressed
@@ -53,18 +53,18 @@ update:
         jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
     :
 
-    lda player_y ; load player_y into A
+    lda players_y ; load player_y into A
     cmp #240 ; compare top 240 (y value to hide the sprite)
     beq :++ ; if it equals to 240, skip this part
         ; otherwise player falls down
-        lda player_y ; load player_y into A
+        lda players_y ; load player_y into A
         clc ; clear carry
-        adc player_velocity ; add the player velocity
+        adc players_velocity ; add the player velocity
         bcc :+ ; if player_y has overflown, put it to hiding value of 240
             lda #240 ; load 240 into A
             ; sta player_y ; store it into player_y
         :
-        sta player_y  ; store changes into player_y
+        sta players_y  ; store changes into player_y
 
         jsr update_player_sprite ; update the player sprite
     :

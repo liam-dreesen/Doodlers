@@ -293,17 +293,27 @@ go_over_buffer:
     lda scroll_y ; loads the scroll_y into the y position of ppu_scroll
     sta PPU_SCROLL ; actually loads the scroll_y
 
-    lda player_movement ; loads player_movement into A 
+    lda players_movement ; loads player_movement into A 
     and #%00001000 ; to check if the A bit is on or off
+    cmp #%00001000
     beq :+ ; branches of A is off, meaning no nametable scroll_y adding switch needs to happen
+        lda players_movement + 1 ; loads player_movement into A 
+        and #%00001000 ; to check if the A bit is on or off
+        cmp #%00001000
+        bne :++
+    :
         lda ppu_control_copy ; loads the copy of ppu_control into A
         eor #%00000010 ; switched which nametable is currently being added from
 	    sta PPU_CONTROL ; stores the new result into ppu_control
 	    sta ppu_control_copy ; stores a copy of ppu_control
 
-        lda player_movement ; loads player_movement into A
+        lda players_movement ; loads player_movement into A
         and #%11110111 ; sets the A bit to be 0 again bc the nametable adding got switched
-        sta player_movement ; stores updated player_movement
+        sta players_movement ; stores updated player_movement
+
+        lda players_movement + 1 ; loads player_movement into A
+        and #%11110111 ; sets the A bit to be 0 again bc the nametable adding got switched
+        sta players_movement + 1 ; stores updated player_movement
 :
     
 continue: ; continue label

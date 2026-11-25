@@ -55,6 +55,8 @@ oam: .res 256	; sprite OAM data
 
 nmi_ready: .res 1 ;NMI
 
+available_oam: .res 1 ; the next available sprite (oam) spot starting at 0 to be self increased when adding a sprite
+
 temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
@@ -78,12 +80,13 @@ platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
 
-; player position
-player_x: .res 1
-player_y: .res 1
-player_y_decimal: .res 1 ; part after the comma, used for velocity
-player_velocity: .res 1 ; players vertical, this is an unsigned int
-player_velocity_decimal: .res 1 ; player velocity decimal, (after the comma)
+; player position, first byte always player1 second player2
+current_player_logic: .res 1 ; either 0 or 1 depending on which player the logic is for (usually tranfer this value to X to do , X)
+players_x: .res 2
+players_y: .res 2
+players_y_decimal: .res 2 ; part after the comma, used for velocity
+players_velocity: .res 2 ; players vertical, this is an unsigned int
+players_velocity_decimal: .res 2 ; player velocity decimal, (after the comma)
 
 ;; player movement info byte
 ; S---ALNR (all the "-" bits can be used for anything else)
@@ -92,11 +95,10 @@ player_velocity_decimal: .res 1 ; player velocity decimal, (after the comma)
 ; L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
 ; A - 1 is switch added nametable (switches from what nametable the scroll is being added)
 ; S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
-player_movement: .res 1 ; use this variable to change player's movement behaviour
-player_jump_timer: .res 1 ; timer to track how long does the player move along the screen
+players_movement: .res 2 ; use this variable to change player's movement behaviour
 
 ; input
-input_buffer: .res 1 ; the input values from the controller
+input_buffers: .res 2 ; the input values from the controllers, first byte player 1 second player 2
 
 
 ; FOR DEBUGGING
@@ -105,7 +107,6 @@ counter: .res 1 ; put any number to be displayed on the counter in hex
 score: .res 2
 score_copy: .res 2 ; copy of the score for calculations
 score_mod10: .res 1 ; used to store the remainder when dividing by 10
-
 
 game_info: .res 1 ; SsEe--PB:
 ;;                  	B - is pause button pressed

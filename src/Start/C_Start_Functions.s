@@ -270,75 +270,92 @@ iterate_platforms_loop:
    rts
 .endproc
 
-.proc load_player_sprite
+.proc load_players_sprite
    ;; constants
    PLAYER_PALETTE = $00
-
-   clc ; clear carry to not mess up calculations
-
-   ; top left of the player's sprite
+   
+   ldx #0
+   ldy #(0 * 4) ; start of first sprite
+loop:
+; top left of the player's sprite
    ; set sprite Y
- 	lda player_y
-   adc #0
- 	sta oam + (0 * 4) + 0
-   ; set sprite X
- 	lda player_x
-   adc #0
- 	sta oam + (0 * 4) + 3
+ 	lda #255
+ 	sta oam, y
+   iny
    ; set sprite tile
  	lda #0
- 	sta oam + (0 * 4) + 1
+ 	sta oam, y
+   iny
    ; set sprite palette
  	lda #PLAYER_PALETTE
- 	sta oam + (0 * 4) + 2
-
-   ; top right of the player's sprite
-   ; set sprite Y
- 	lda player_y
-   adc #0
- 	sta oam + (1 * 4) + 0
+ 	sta oam, y
+   iny
    ; set sprite X
- 	lda player_x
-   adc #8
- 	sta oam + (1 * 4) + 3
+ 	lda #0
+ 	sta oam, y
+   iny
+
+; top right of the player's sprite 
+   ; set sprite Y
+ 	lda #255
+ 	sta oam, y
+   iny
    ; set sprite tile
  	lda #1
- 	sta oam + (1 * 4) + 1
-    ; set sprite palette
+ 	sta oam, y
+   iny
+   ; set sprite palette
  	lda #PLAYER_PALETTE
- 	sta oam + (1 * 4) + 2
-
-   ; bottom left of the player's sprite
-   ; set sprite Y
-   lda player_y
-   adc #8
-   sta oam + (2 * 4) + 0
+ 	sta oam, y
+   iny
    ; set sprite X
-   lda player_x
+ 	lda players_x, X
    adc #0
-   sta oam + (2 * 4) + 3
-   ; set sprite tile
-   lda #2
-   sta oam + (2 * 4) + 1
-   ; set sprite palette
-   lda #PLAYER_PALETTE
-   sta oam + (2 * 4) + 2
+ 	sta oam, y
+   iny
 
-   ; bottom right of the player's sprite
+; bottom left of the player's sprite
    ; set sprite Y
-   lda player_y
-   adc #8
-   sta oam + (3 * 4) + 0
-   ; set sprite X
-   lda player_x
-   adc #8
-   sta oam + (3 * 4) + 3
+ 	lda #255
+ 	sta oam, y
+   iny
    ; set sprite tile
-   lda #3
-   sta oam + (3 * 4) + 1
+ 	lda #2
+ 	sta oam, y
+   iny
    ; set sprite palette
-   lda #PLAYER_PALETTE
-   sta oam + (3 * 4) + 2
+ 	lda #PLAYER_PALETTE
+ 	sta oam, y
+   iny
+   ; set sprite X
+ 	lda players_x, X
+   adc #0
+ 	sta oam, y
+   iny
+
+; bottom right of the player's sprite
+   ; set sprite Y
+ 	lda #255
+ 	sta oam, y
+   iny
+   ; set sprite tile
+ 	lda #3
+ 	sta oam, y
+   iny
+   ; set sprite palette
+ 	lda #PLAYER_PALETTE
+ 	sta oam, y
+   iny
+   ; set sprite X
+ 	lda players_x, X
+   adc #0
+ 	sta oam, y
+   iny
+
+   inx
+   cpx #2
+   bne loop
 
    rts
+
 .endproc
