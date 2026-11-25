@@ -38,11 +38,6 @@ OAM_ACCESS_X_POS = 3
 ;;      LENGTH_MOVING_PLATFORM
 ;;;;;; End Summary
 .proc initialize_moving_platforms
-    lda #>oam ; loading high byte of oam -> given it is 256 bytes big the high byte won't ever change, so we can keep it as is
-    sta enemies_initialize_oam_adress + 1 ; storing this in the hight byte of the temporary address used for initializing in oam; + 1-> for indexing later with y (because oam is 16 bit address (temp_zp1 will act as an offset -> so $02 + $__ (give oam starts at $0200)))
-    lda #<oam ; loading the low byte of oam, should be $00
-    sta enemies_initialize_oam_adress
-
     ; we will use y to offset to the current oam address
     ldy #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + OAM_ACCESS_SPRITE) ; * 4 because each 8x8 pixel sprite takes up 4 bytes in the oam in working ram
     ldx #0 ; will keep track of the amount of complete moving platforms in the oam
@@ -55,10 +50,10 @@ OAM_ACCESS_X_POS = 3
         put_chr_tile_in_oam:
             ;; putting in chr tile and palette
             lda temp_zp_byte0 ; getting sprite chr index we need
-            sta (enemies_initialize_oam_adress), Y ; the -1 will cause it to 
+            sta oam, Y ; the -1 will cause it to 
             iny ; y will now point to the palette of the sprite in oam
             lda #PALETTE_MOVING_PLATFORM
-            sta (enemies_initialize_oam_adress), Y
+            sta oam, Y
 
             ;; increasing y for iterating
             iny ; increasing y by 3, because the next sprite data in oam starts there
@@ -83,7 +78,6 @@ OAM_ACCESS_X_POS = 3
 ;;      None
 ;;;; Modifies:
 ;;      temp_zp_byte0, 1, 2
-;;      enemies_initialize_oam_address
 ;;      A, X, Y
 ;;;;Returns:
 ;;      temp_zp_byte2 -> 1 -> platform activated; 0 -> no platform was activated (this could happen if all moving platforms are already active)
@@ -98,13 +92,6 @@ OAM_ACCESS_X_POS = 3
     ;; Setting up the return value already
     lda #1 ;; already setting it to succesfully activated platform, in case we can't find one then this will be updated to 0
     sta temp_zp_byte2
-    ;;
-
-    ;; Setting up the temp zp oam address we base further calculations on
-    lda #>oam
-    sta enemies_initialize_oam_adress + 1
-    lda #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + OAM_ACCESS_Y_POS)
-    sta enemies_initialize_oam_adress
     ;;
 
     ;; Getting a random x-value for the first sprite of the moving platform, so that the platform is completely on screen
@@ -125,10 +112,10 @@ OAM_ACCESS_X_POS = 3
     ;; Means -> loop over all the oam (starting from enemies_initialize_oam_address (which points to the first moving platform in oam))
     ;;          check wether the platform's y-pos is off screen -> yes? found ; -> no? check the next
     ;;          if looped over all platforms and none is available, just return
-    ldy #0 ; for looping the oam
+    ldy #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + OAM_ACCESS_Y_POS) ; for looping the oam ; y starts at the first sprite index of the first moving platforms
     ldx #0 ; for looping over every sprite of one moving platform (in case available platform found)
     loop_check_availability:
-        lda (enemies_initialize_oam_adress), y ; get the y-pos of current platform
+        lda oam, y ; get the y-pos of current platform
         cmp #240 ;; at 240 the platform is off screen in y-pos
         bcs available_platform_found ; from the point that a platform's y is underneath the screen it is available
         tya ; given y is used for indexing, we will need to make it point to the next platform's first tile in oam (not the next sprite of the same platform!) to check again
@@ -142,7 +129,8 @@ OAM_ACCESS_X_POS = 3
             rts
         :
         tay ; y now points to the next platform's first tile in oam or points just outside of it in case the platform we just went over was the last platform
-        cpy #((AMOUNT_MOVING_PLATFORMS * LENGTH_MOVING_PLATFORM) * 4) ; Here we check if y still points to a platform or if we already went over all platforms and is pointing to the next part of the oam
+        ;; the second term in the sum underneath is just the offset Y got at the start
+        cpy #(((AMOUNT_MOVING_PLATFORMS * LENGTH_MOVING_PLATFORM) * 4) + (START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + OAM_ACCESS_Y_POS)) ; Here we check if y still points to a platform or if we already went over all platforms and is pointing to the next part of the oam
         bcc loop_check_availability ; in case y is smaller then the max sprite data in oam then continue checking
         lda #0
         sta temp_zp_byte2 ; setting return value to no platform was activated
@@ -154,7 +142,7 @@ OAM_ACCESS_X_POS = 3
     ;; so this is a loop that happens 3 (= LENGTH_MOVING_PLATFORM) times
     available_platform_found:
         lda #0 ; storing the y-pos
-        sta (enemies_initialize_oam_adress), y ; setting the y-pos of #0 to the current sprite of the current platform (pointed to by Y)
+        sta oam, y ; setting the y-pos of #0 to the current sprite of the current platform (pointed to by Y)
         iny ; incrementing y 3 times to point to the x-pos of the current sprite
         iny
         iny
@@ -174,7 +162,7 @@ OAM_ACCESS_X_POS = 3
         
         ;; We now have the correct x-pos for the sprite loaded into A, so now put it in the correct place in the oam
         got_correct_x_offset_for_tile:
-        sta (enemies_initialize_oam_adress), y ; storing correct x-pos
+        sta oam, y ; storing correct x-pos
         ldx temp_zp_byte1 ; get current sprite index into X again (should already be the correct index, but keeping this line to be double sure (because branch above that compares x to temp_zp1 is set to be bigger or equal to))
         inx
         iny ; make y now point to the next sprites y-pos
