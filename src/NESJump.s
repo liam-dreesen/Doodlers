@@ -146,6 +146,10 @@ enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
 enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
 ;END ENEMIES
 
+;;; moving platforms: 1 byte
+lowest_y_pos_moving_platforms: .res 1 ; byte that keeps track of the newest moving platforms y pos (if any), need this to avoid going over every platform in oam every frame (memory tradeoff is worth it)
+;;; end moving platforms
+
 ; APU
 sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite

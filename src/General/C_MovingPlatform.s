@@ -14,6 +14,9 @@ OAM_ACCESS_Y_POS = 0
 OAM_ACCESS_SPRITE = 1
 OAM_ACCESS_PALETTE = 2
 OAM_ACCESS_X_POS = 3
+
+MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS = 16 ; (in pixels) ; min distance is exclusive (so as soon as the distance reaches MIN_DISTANCE_BETWEEN... + 1 a moving platform can be added)
+MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB = 1 ; high byte of min score for moving platform to appear
 ;;;;
 
 ;;;;;; Summary:
@@ -21,7 +24,7 @@ OAM_ACCESS_X_POS = 3
 ;; Changing the sprite and palette of the oam starting from START_SPRITE_INDEX_MOVING_PLATFORM_OAM in the oam
 ;; This will set up AMOUNT_MOVING_PLATFORMS amount of moving platforms in oam to be used in game
 ;; Keeping their position off screen
-;;;; Params:
+;;;; Param:
 ;;      None
 ;;;; Modifies:
 ;;      oam
@@ -142,6 +145,7 @@ OAM_ACCESS_X_POS = 3
     ;; so this is a loop that happens 3 (= LENGTH_MOVING_PLATFORM) times
     available_platform_found:
         lda #0 ; storing the y-pos
+        sta lowest_y_pos_moving_platforms ; already store it in this zp byte (needed for checking if distance between moving platforms is high enough to spawn another one)
         sta oam, y ; setting the y-pos of #0 to the current sprite of the current platform (pointed to by Y)
         iny ; incrementing y 3 times to point to the x-pos of the current sprite
         iny
@@ -168,5 +172,130 @@ OAM_ACCESS_X_POS = 3
         iny ; make y now point to the next sprites y-pos
         cpx #LENGTH_MOVING_PLATFORM ; if we covered the last sprite of the current moving platform, then we are done with activating the platform
         bcc available_platform_found ; if not at last tile(8x8 sprite) of current moving platform -> setup the next 8x8 tile of the moving platform
+    rts
+.endproc
+
+;;;;;; Summary:
+;; Function that will preform checks to see wether we should add a new moving platform
+;; The checks are the following: 1. random (decided by macro WEIGHT_MOVING_PLATFORM (see C_Macros.s))
+;;                               2. distance between moving platforms (decided by macro MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS (see C_Macros.s))
+;;                               3. min hb value of the score required for moving platforms to spawn (decided by macro MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB (see C_Macros.s))
+;; If not returned after any of those checks (return in case one check is invalid) -> then add a new random platform (of course if one in the oam is available) by "calling activate_next_moving_platform"
+;;;; Param:
+;;      None
+;;;; Modifies (this function alone):
+;;      A
+;;;; Modifies (with all called functions):
+;;      temp_zp_byte0, 1, 2
+;;      A, X, Y
+;;;; Returns:
+;;      Nothing
+;;;; Called functions within:
+;;      create_random_number
+;;      activate_next_moving_platform
+;;;; Needs:
+;;      lowest_y_pos_moving_platforms (at startup set to MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS (see C_StartFunctions.s -> intialize_specific_RAM_start_values))
+;;      score
+;;      MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS
+;;      MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB
+;;
+;;      Called functions needs:
+;;          TILE_HEIGHT
+;;          AMOUNT_MOVING_PLATFORMS
+;;          LENGTH_MOVING_PLATFORM
+;;          START_SPRITE_INDEX_MOVING_PLATFORM_OAM
+;;          OAM_ACCESS_Y_POS
+;;;; EXTRA:
+;;      Needs to be called each frame only once
+;;;;;; End Summary
+.proc randomly_add_moving_platform
+    jsr create_random_number
+    lda random_number_hb ; choosing the high byte, cuz we can
+    sec ; set carry before subtraction
+    sbc #WEIGHT_MOVING_PLATFORM ; applying weight here (if overflowed to negative -> random allows adding moving platform)
+    bcc :+
+        ; in case random says no moving platform -> return
+        rts
+    :
+    ; in case random allows for moving platform to be added, we go on
+
+    ;; We still need to check the minimum distance between platforms and the minimum score for spawning platforms
+    lda lowest_y_pos_moving_platforms
+    sec ; set carry before subtraction
+    sbc #MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS ; min distance is exclusive
+    bcs :+ ; overflow to negative means the distance between is not yet big enough -> return
+        ; in case the distance between last moving platform and current possibly added moving platform is lower then MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS
+        rts
+    :
+
+    lda score + 1 ; get the high byte of the current score
+    sec ; set carry before subtraction
+    sbc #(MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB + 1) ; +1 here because we want the moving platform to appear when score hb reaches the macros value (subtracting zero with zero doesn't set the carry)
+    bcs :+ ; overflow to negative means the current hb of the score is smaller then the hb of the score that is minimally needed for adding a moving platform
+        ; in case score is no big enough
+        rts
+    :
+    ; we are now able to add a moving platform after going through these checks
+    ;;
+    jsr activate_next_moving_platform
+    rts
+.endproc
+
+;;;;;; Summary:
+;; Function that will visually scroll down every moving platform with the nametable
+;; And update the lowest_y_pos_moving_platforms, for the min distance between moving platforms checking
+;;;; Param:
+;;      temp_zp_byte1: distance scrolled since last frame
+;;;; Modifies (this function alone):
+;;      A, X
+;;;; Returns:
+;;      Nothing
+;;;; Called functions within:
+;;      None
+;;;; Needs:
+;;      param (see above)
+;;      lowest_y_pos_moving_platforms (at startup set to MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS (see C_StartFunctions.s -> intialize_specific_RAM_start_values))
+;;      MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS
+;;      START_SPRITE_INDEX_MOVING_PLATFORM_OAM
+;;      AMOUNT_MOVING_PLATFORMS
+;;      LENGTH_MOVING_PLATFORM
+;;;; EXTRA:
+;;      Needs to be called when nametable scroll decrements (by player is visually jumping higher then it did before)
+;;;;;; End Summary
+.proc scroll_moving_platforms
+    ;;; function is called when score is decremented, meaning all moving platforms should move down by one pixel (if not already at y-pos ff)
+    ;; decrementing the lowest_y_pos_moving_platforms
+    lda lowest_y_pos_moving_platforms ; updating this zp byte (for the checks when adding new moving platform)
+    sec ; set carry before subtraction
+    sbc temp_zp_byte1 ; parameter -> distance scrolled since last frame
+    bcs :+
+        ; in case the dec made it overflow and lowest_y_pos_moving_platforms equal to #0 -> set it too the highest value in which the distance is big enough for a new platform to be added (= MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
+        lda #(MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
+    :
+    sta lowest_y_pos_moving_platforms
+    ;;
+
+    ;; scrolling through all the platforms of the oam their y pos and decrementing it in case not already == $ff (going through oam instead of keeping copy has been a choice to reduce zp/bss memory usage with minimal extra cycles used)
+    ldx #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4) ; x will be the iterator here (starting where the first moving platform starts in oam) ; *4 because each entry in oam is 4 bytes long
+    go_over_moving_platform_y_pos_oam:
+        lda oam, X ; getting the current sprite of a platform y-pos in A
+        cmp #$FF ; seeing if y-pos is already equal to unactive platform (#$ff) -> in that case just skip that platform
+        beq :++ ; if already all the way down, just skip this platform and move on to the next
+            lda oam, X ; get last y-pos
+            clc ; clear carry before addition
+            adc temp_zp_byte1 ; adding the distance scrolled since last frame
+            bcc :+
+                ; in case overflowing from $ff to $00 -> we will need to set the y-pos to $ff
+                lda #$FF
+            :
+            sta oam, X ; setting the correct y value into the oam position of that sprite
+        :
+
+        inx ; 4 times incrementing x because the next moving platforms y-pos is 4 bytes further
+        inx ; yes doing inx 4 times is the shortest way of adding 4 to X
+        inx
+        inx
+        cpx #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + LENGTH_MOVING_PLATFORM * AMOUNT_MOVING_PLATFORMS * 4) ; the * 4 because each of those moving platforms is 4 bytes long
+        bcc go_over_moving_platform_y_pos_oam ; in case X is not yet at the last sprite of the last platform, then keep on looping
     rts
 .endproc

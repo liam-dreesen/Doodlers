@@ -51,6 +51,7 @@ update_code:
 	jsr store_previous_scroll ;Needs to be at top
 	jsr start_start_screen_player_input ;This goes to start screem if B is pressed
 	jsr spawn_enemy
+	jsr randomly_add_moving_platform
 
 continue_update_player:
 
