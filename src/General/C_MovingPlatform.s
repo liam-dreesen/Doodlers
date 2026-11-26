@@ -245,7 +245,7 @@ MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB = 1 ; high byte of min score for moving pla
 ;; Function that will visually scroll down every moving platform with the nametable
 ;; And update the lowest_y_pos_moving_platforms, for the min distance between moving platforms checking
 ;;;; Param:
-;;      temp_zp_byte1: distance scrolled since last frame
+;;      temp_zp_byte2: distance scrolled since last frame
 ;;;; Modifies (this function alone):
 ;;      A, X
 ;;;; Returns:
@@ -263,13 +263,13 @@ MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB = 1 ; high byte of min score for moving pla
 ;;      Needs to be called when nametable scroll decrements (by player is visually jumping higher then it did before)
 ;;;;;; End Summary
 .proc scroll_moving_platforms
-    ;;; function is called when score is decremented, meaning all moving platforms should move down by one pixel (if not already at y-pos ff)
+    ;;; function is called when scroll is decremented, meaning all moving platforms should move up by one pixel (if not already at y-pos ff)
     ;; decrementing the lowest_y_pos_moving_platforms
     lda lowest_y_pos_moving_platforms ; updating this zp byte (for the checks when adding new moving platform)
-    sec ; set carry before subtraction
-    sbc temp_zp_byte1 ; parameter -> distance scrolled since last frame
-    bcs :+
-        ; in case the dec made it overflow and lowest_y_pos_moving_platforms equal to #0 -> set it too the highest value in which the distance is big enough for a new platform to be added (= MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
+    clc ; clear carry before addition
+    adc temp_zp_byte2 ; parameter -> distance scrolled since last frame
+    bcc :+
+        ; in case the adc made it overflow and lowest_y_pos_moving_platforms from $ff -> $00 -> set it too the highest value in which the distance is big enough for a new platform to be added (= MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
         lda #(MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
     :
     sta lowest_y_pos_moving_platforms
@@ -281,9 +281,9 @@ MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB = 1 ; high byte of min score for moving pla
         lda oam, X ; getting the current sprite of a platform y-pos in A
         cmp #$FF ; seeing if y-pos is already equal to unactive platform (#$ff) -> in that case just skip that platform
         beq :++ ; if already all the way down, just skip this platform and move on to the next
-            lda oam, X ; get last y-pos
+            ; already have last y-pos in A
             clc ; clear carry before addition
-            adc temp_zp_byte1 ; adding the distance scrolled since last frame
+            adc temp_zp_byte2 ; adding the distance scrolled since last frame
             bcc :+
                 ; in case overflowing from $ff to $00 -> we will need to set the y-pos to $ff
                 lda #$FF
