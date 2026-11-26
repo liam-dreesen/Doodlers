@@ -50,25 +50,6 @@
 	sta score
 	sta score + 1
 
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-   jsr activate_next_moving_platform
-
 	rts
 .endproc
 
@@ -229,7 +210,7 @@ skip_acceleration:
 
          ;; function calls that need to happen when scrolling occured:
          jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-         ;jsr scroll_moving_platforms ; scroll all platforms down by a pixel ; USES PARAM temp_zp_byte1 ; DO NOT REMOVE THE CODE ABOVE THAT SETS THIS PARAMETER
+         jsr scroll_moving_platforms ; scroll all platforms down by a pixel ; USES PARAM temp_zp_byte1 ; DO NOT REMOVE THE CODE ABOVE THAT SETS THIS PARAMETER
          jsr add_score ; calls function to add the score according to the scroll_y increasing
          ;; end function calls when scrolled
 :
