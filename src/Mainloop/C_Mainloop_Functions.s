@@ -197,7 +197,7 @@ skip_acceleration:
 
          ;; setting the distance scrolled since last frame into the parameter to be passed: temp_zp_byte1
          ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
-         tax ; setting last scroll value to A 
+         txa ; setting last scroll value to A 
          sec ; setting carry before subtraction
          sbc scroll_y ; getting distance between: old - current
          bcs :+ ; if not going from 0 -> 255 (so no negative overflow)
