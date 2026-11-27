@@ -183,7 +183,7 @@ skip_acceleration:
       sta scroll_y ; stores the updated scroll_y
 
       cpx scroll_y ; compares the old scroll_y with the new one to see if we scrolled one up
-      beq :+ ; branches if we did not scroll up
+      beq end_handle_scrolled_up ; branches if we did not scroll up
          ;; check that scroll_y is a legal value
          lda scroll_y
          sec
@@ -216,7 +216,7 @@ skip_acceleration:
          pla param_to_pass ; restore previous parameter
          jsr add_score ; calls function to add the score according to the scroll_y increasing
          ;; end function calls when scrolled
-:
+end_handle_scrolled_up:
 
       lda player_movement ; loads player_movement into A
       and #%11111110 ; sets R to 0 bc we are NOT moving relative to the screen
