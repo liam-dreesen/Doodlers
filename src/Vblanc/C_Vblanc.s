@@ -103,7 +103,7 @@ continue_ppu:
 		ora #%10000000
 		sta PPU_CONTROL
 		sta ppu_control_copy
-		jmp ppu_update_end
+		;jmp ppu_update_end
 
 
 cont_render:

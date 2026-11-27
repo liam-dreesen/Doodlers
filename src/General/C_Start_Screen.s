@@ -144,7 +144,7 @@ loop:
     lda input_buffers ;Loads the input
     and #PAD_B  ;Makes it so only the B button remains
     cmp #PAD_B  ;Checks whether the B button is pressed
-    bne end ;If the button was not pressed dont do thins
+    bne end ;If the button was not pressed dont do this
     	jsr activate_start_screen ;If button was pressed, go to gameplay loop
 
 end:
