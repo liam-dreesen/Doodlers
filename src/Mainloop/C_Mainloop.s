@@ -23,8 +23,7 @@ mainloop:
 	; beq :+
 	bcc :+
 		;START SCREEN CODE HERE
-		jsr update_random_seed_start_screen ;Updates the random seed based on the frames
-		jsr start_gameplay_loop_player_input ;This goes to gameplay loop if A is pressed
+		jsr update_start_screen
 		jmp endLoop
 	:
     

@@ -51,7 +51,7 @@ oam: .res 256	; sprite OAM data
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
 ;;; !!!!!!!!!!!
-;;; currently used up: [99 bytes (out of 255)]
+;;; currently used up: [172 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -99,7 +99,7 @@ players_movement: .res 2 ; use this variable to change player's movement behavio
 
 ; input
 input_buffers: .res 2 ; the input values from the controllers, first byte player 1 second player 2
-
+old_input_buffers: .res 2 ; the old player input from previous frame
 
 ; FOR DEBUGGING
 counter: .res 1 ; put any number to be displayed on the counter in hex
@@ -116,10 +116,22 @@ game_info: .res 1 ; SsEe--PB:
 ;;                  	s - is start screen needed to be drawn
 ;;                  	S - is start screen active
 
+select_info: .res 1 ; ----SXXX
+;						X - position of which button we are on: first, second, third option/position
+;						X - "  "
+;						X - "  "
+;						S - switch to new position ( turns then all into a | and then the correct one into a > )(gets turned off again afterwards)
+;						/ - 
+;						/ - 
+;						/ - 
+;						/ - 
+
+selection_buttons_positions: .res 16 ; first stored the HB then LB
+selection_buttons_amount: .res 1 ; amount if buttons active in scene
 
 ;;; refreshing platforms at runtime:
 last_y_scroll_value_on_refresh: .res 1 ; keeps previous frames y scroll value, the difference between the last and current y value gets checked if new platform row refresh needed
-refresh_platform_param: .res 1 ; -BNIIIII :
+refresh_platform_param: .res 1 ; -BNIIIII : 
 ;;                                  B: is refreshing needed: (!= 0 ? yes : no)
 ;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
 ;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
@@ -296,6 +308,13 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
 ; start_screen_text:
+
+start_screen_butons_row_1: .byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "
+start_screen_butons_row_2: .byte $81, $40, $40, 'S', 'O', 'L', 'O', $40, $40, $73 ; "|  SOLO  |"
+start_screen_butons_row_3: .byte $74, $80, $80, $80, $80, $80, $80, $80, $80, $75 ; "'========'"
+start_screen_butons_row_4: .byte $72, $40, 'B', 'A', 'T', 'T', 'L', 'E', $40, $73 ; "| BATTLE |"
+start_screen_butons_row_5: .byte $74, $71, $71, $71, $71, $71, $71, $71, $71, $75 ; "'--------'"
+
 press_start_text:
 .byte "PRESS  START"
 game_over_text:

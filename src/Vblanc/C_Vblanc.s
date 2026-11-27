@@ -52,26 +52,46 @@ continue_ppu:
 		lda game_info ; load game_info into A
 		asl ; shift left to get S into the carry
 		; beq :+
-		bcc :+
+		bcc gameplay_loop
 			;START SCREEN 
 			;Based on whether the start screen is already drawn or not. 
 			lda game_info ; load game_info into A
 			asl ; shift left to get S into the carry
 			asl ; shift left to get s into the carry
 			; beq :++
-			bcc :++
+			bcc :+
 				jsr setup_palette
 				jsr draw_start_screen
-				jmp :++
 
-		: ;GANEPLAY LOOP, put code here
+				lda #0
+				sta select_info
+				lda #2
+				sta selection_buttons_amount
+				lda #START_SCREEN_BUTTONS_POS_ROW_2_HB
+				sta selection_buttons_positions
+				lda #START_SCREEN_BUTTONS_POS_ROW_2_LB
+				sta selection_buttons_positions + 1
+				lda #START_SCREEN_BUTTONS_POS_ROW_4_HB
+				sta selection_buttons_positions + 2
+				lda #START_SCREEN_BUTTONS_POS_ROW_4_LB
+				sta selection_buttons_positions + 3
+			:
+			lda select_info ; load select_info into A
+			and #%00001000 ; get the S bit meaning Switch happened
+			cmp #%00001000
+			bne :+ ; branch if not the case
+				jsr reload_selection ; reload function
+			:
+			jmp enable ; skips gameplay loop
+
+	gameplay_loop: ;GAMEPLAY LOOP, put code here
 		
 		lda #0 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
 		jsr draw_platform_nametables
 		lda #1 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
 		jsr draw_platform_nametables
 	
-		: ;Enable everything again
+	enable: ;Enable everything again
 		ldx #0 ;Tells the vblanc, to tell we do not currently need to update the graphics
 		stx nmi_ready
 

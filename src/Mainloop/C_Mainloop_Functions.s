@@ -74,7 +74,7 @@ loop:
 
    inc current_player_logic
    ldx current_player_logic
-   cpx #2
+   cpx #1
    bne loop
       ldx #0
       stx current_player_logic
@@ -196,13 +196,13 @@ skip_acceleration:
          
          sec ; set carry for sbc
          sbc #16 ; substracts 16 to get to 239, this keeps in mind if the value was 254, the new value willa also be 238
-         tax ; stores the updated scroll_y into X for safe keeping, we need A for other stuff rq
+         pha ; stores the updated scroll_y in stack for safe keeping, we need A for other stuff
          lda players_movement, Y ; loads player_movement into A
          ora #%00001000 ; turn A bit on, telling the function scroll_behaviour in vblank to switch from what nametable the scroll_y is added from
          sta players_movement, Y ; stores updated player_movement
          lda #1 ; load 1 into A
 		   sta enemies_did_nametable_change ;this is needed because i need to also subtract some movement from them enemies
-         txa ; retrieves the scroll_y from X back into A
+         pla ; retrieves the scroll_y from stack back into A
 :
       ldx scroll_y ; loads old scroll_y into X for later compare 
 
