@@ -59,6 +59,8 @@ temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
 
+param_to_pass: .res 1 ; to pass a parameter of choice ; pls before calling function push what was previously here to stack and after function call pull back from stack
+
 return_address: .res 2
 
 platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specify which nametable we will draw to
@@ -148,6 +150,7 @@ enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
 
 ;;; moving platforms: 1 byte
 lowest_y_pos_moving_platforms: .res 1 ; byte that keeps track of the newest moving platforms y pos (if any), need this to avoid going over every platform in oam every frame (memory tradeoff is worth it)
+debug_prev_y_scroll: .res 1 ; this has to go if you see this
 ;;; end moving platforms
 
 ; APU

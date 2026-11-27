@@ -292,6 +292,7 @@ go_over_buffer:
     sta PPU_SCROLL ; actually loads in A which is 0
     lda scroll_y ; loads the scroll_y into the y position of ppu_scroll
     sta PPU_SCROLL ; actually loads the scroll_y
+    sta debug_prev_y_scroll
 
     lda player_movement ; loads player_movement into A 
     and #%00001000 ; to check if the A bit is on or off

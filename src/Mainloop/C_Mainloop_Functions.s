@@ -195,8 +195,10 @@ skip_acceleration:
          :
          ;; end check
 
-         ;; setting the distance scrolled since last frame into the parameter to be passed: temp_zp_byte2
+         ;; setting the distance scrolled since last frame into the parameter to be passed: param_to_pass
          ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
+         lda param_to_pass ; loading previous param and pushing to stack to not lose it
+         pha
          txa ; setting last scroll value to A 
          sec ; setting carry before subtraction
          sbc scroll_y ; getting distance between: old - current
@@ -205,12 +207,13 @@ skip_acceleration:
             clc ; clear carry before addition
             adc #240 ; now we have correct distance between ; yes 240 and not 239
          :
-         sta temp_zp_byte2 ; storing as parameter for functions underneath
+         sta param_to_pass ; storing as parameter for functions underneath
          ;; end setup param temp_zp_byte_1
 
          ;; function calls that need to happen when scrolling occured:
          jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-         jsr scroll_moving_platforms ; scroll all platforms down by a pixel ; USES PARAM temp_zp_byte2 ; DO NOT REMOVE THE CODE ABOVE THAT SETS THIS PARAMETER
+         jsr scroll_moving_platforms ; scroll all platforms down by a pixel ; USES PARAM param_to_pass ; DO NOT REMOVE THE CODE ABOVE THAT SETS THIS PARAMETER
+         pla param_to_pass ; restore previous parameter
          jsr add_score ; calls function to add the score according to the scroll_y increasing
          ;; end function calls when scrolled
 :
