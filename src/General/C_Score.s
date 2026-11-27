@@ -70,11 +70,11 @@ end:
 	rts
 .endproc
 
-
+; gets the value from temp_zp_byte2, there is the difference in scroll_y stored
 .proc add_score
    lda score
    clc
-   adc #1
+   adc temp_zp_byte2
    sta score
    lda score + 1
    adc #0

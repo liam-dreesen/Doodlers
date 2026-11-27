@@ -334,7 +334,7 @@ ldy enemies_did_nametable_change ;Checks if a new nametable gets chosen
 cpy #1 ;Check if it changed so == 1
 bne continue ;If it didnt continue
     sec
-    sbc #15 ;If it did change, subtract 15. Why 15? My guess is that when the nametable changes the differences
+    sbc #16 ;If it did change, subtract 16. Why 16? My guess is that when the nametable changes the differences
             ;between current scroll and previous scroll will be 240, 0. So 240 gets added so the doodler will teleport a bit downwards
             ;This solves it.
 

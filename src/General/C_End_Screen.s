@@ -26,6 +26,21 @@
     and #%00111111
     sta refresh_platform_param
 
+    ; resets the select_info to 00000000 aka position 0 and no change made
+    lda #0
+	sta select_info
+	lda #2
+    ; info needed for the selection of the buttons
+	sta selection_buttons_amount
+	lda #END_SCREEN_BUTTONS_POS_ROW_2_HB
+	sta selection_buttons_positions
+	lda #END_SCREEN_BUTTONS_POS_ROW_2_LB
+	sta selection_buttons_positions + 1
+	lda #END_SCREEN_BUTTONS_POS_ROW_4_HB
+	sta selection_buttons_positions + 2
+	lda #END_SCREEN_BUTTONS_POS_ROW_4_LB
+	sta selection_buttons_positions + 3
+
     ;Tells the game to redraw everything
     lda #2
     sta nmi_ready
@@ -41,17 +56,18 @@
     bcc end
 
 update:
-    lda input_buffers ; load the input into A
-    and #PAD_START ; apply PAD_A as a mask
-    cmp #PAD_START ; compare it to PAD_A
-    bne :+ ; if it's not equal, A wasn't pressed
-        ; else A is pressed
-        lda game_info ; load game_info into A
-        and #%11001111 ; set E and e to 0
-        sta game_info ; store changes into game_info
-
-        jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
-    :
+;    lda input_buffers ; load the input into A
+;    and #PAD_START ; apply PAD_A as a mask
+;    cmp #PAD_START ; compare it to PAD_A
+;    bne :+ ; if it's not equal, A wasn't pressed
+;        ; else A is pressed
+;        lda game_info ; load game_info into A
+;        and #%11001111 ; set E and e to 0
+;        sta game_info ; store changes into game_info
+;
+;        jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
+;    :
+    jsr end_screen_input
 
     lda players_y ; load player_y into A
     cmp #240 ; compare top 240 (y value to hide the sprite)
@@ -73,6 +89,72 @@ end:
     rts
 .endproc
 
+;; all input of the end screen
+.proc end_screen_input
+
+    ldx selection_buttons_amount ; index of last button aka amount of buttons minus 1
+    dex
+    stx temp_zp_byte0 ; stores it in temp to compare with X
+
+    lda select_info ; loads the select info
+    and #%00000111 ; and it to only get the current selected button on screen
+; PAD DOWN
+    lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
+    eor #$FF ; xor every bit to inverse for logic
+    and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
+    and #PAD_DOWN  ;Makes it so only the correct button remains
+    cmp #PAD_DOWN  ;Checks whether the correct button is pressed
+    bne :+ ; skips over this to next button
+        ;jsr start_gameplay_loop
+        lda select_info ; loads the select info
+        and #%00000111 ; and it to only get the current selected button on screen
+        cmp temp_zp_byte0 ; compares it to the last button index
+        beq :+ ; branches if already on last button
+            inc select_info ; increase what button we are on
+            lda select_info ; switches the S bit on meaning switched slection
+            ora #%00001000  ; "  "
+            sta select_info ; "  "
+            lda #2        ; tells nmi it needs to redraw sum
+	        sta nmi_ready ; "  "
+: ; PAD UP
+    lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
+    eor #$FF ; xor every bit to inverse for logic
+    and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
+    and #PAD_UP  ;Makes it so only the correct button remains
+    cmp #PAD_UP  ;Checks whether the correct button is pressed
+    bne :+ ; skips over this to next button
+        ;jsr start_gameplay_loop
+        lda select_info ; loads the select info
+        and #%00000111 ; and it to only get the current selected button on screen
+        cmp #0 ; compares it to the first button index
+        beq :+ ; branches if already on first button
+            dec select_info ; decrease what button we are on
+            lda select_info ; switches the S bit on meaning switched slection
+            ora #%00001000  ; "  "
+            sta select_info ; "  "
+            lda #2        ; tells nmi it needs to redraw sum
+	        sta nmi_ready ; "  "
+: ; PAD START 
+    lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
+    eor #$FF ; xor every bit to inverse for logic
+    and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
+    and #PAD_START  ;Makes it so only the correct button remains
+    cmp #PAD_START  ;Checks whether the correct button is pressed
+    bne :+++ ; skips over this to next button
+        lda select_info ; loads the select info
+        and #%00000111 ; and it to only get the current selected button on screen
+        cmp #0 ; check if you are on button 1 or 2
+        bne :+ ; branches if on button 2
+            jsr start_gameplay_loop
+            jmp :++
+        :
+            jsr activate_start_screen
+        :
+:
+    
+    rts
+
+.endproc
 
 .proc draw_end_screen
     jsr end_screen_set_OAM
@@ -186,7 +268,7 @@ end:
     GAME_OVER_TEXT_POSITION_LB = $EB
     SCORE_TEXT_POSITION_HB = $21
     SCORE_TEXT_POSITION_LB = $47
-    RESTART_TEXT_POSITION_HB = $22
+    RESTART_TEXT_POSITION_HB = $21
     RESTART_TEXT_POSITION_LB = $2A
 
     ; draw "game over!" text
@@ -222,21 +304,97 @@ end:
     pha
     jsr draw_tile_text
 
-    ; draw "press A to restart text"
-    lda #$FF
-    pha
-    ldx #PRESS_START_TEXT_LENGTH
+    ; draws the selection menu
+
+    ; ROW 1
+    lda #$FF ; load $FF (terminating character) into A
+    pha ; push it onto the stack
+
+    ldx #END_SCREEN_BUTTONS_ROW_1_LENGTH ; load the length of the stack into X
     :
-        dex
-        lda press_start_text, x
-        pha
-        cpx #0
-        bne :-
-    lda #RESTART_TEXT_POSITION_LB
-    pha
-    lda #RESTART_TEXT_POSITION_HB
-    pha
-    jsr draw_tile_text
+        dex ; decrement X
+        lda end_screen_butons_row_1, x ; get the character with index X
+        pha ; push it onto the stack
+        cpx #0 ; compare X with 0
+        bne :- ; if X != 0, repeat the loop
+
+    lda #END_SCREEN_BUTTONS_POS_ROW_1_LB ; load the high byte of the text position
+    pha ; push it onto the stack
+    lda #END_SCREEN_BUTTONS_POS_ROW_1_HB ; load the low byte of the text position
+    pha ; push it onto the stack
+    jsr draw_tile_text ; call draw_tile_text
+
+    ; ROW 2
+    lda #$FF ; load $FF (terminating character) into A
+    pha ; push it onto the stack
+
+    ldx #END_SCREEN_BUTTONS_ROW_2_LENGTH ; load the length of the stack into X
+    :
+        dex ; decrement X
+        lda end_screen_butons_row_2, x ; get the character with index X
+        pha ; push it onto the stack
+        cpx #0 ; compare X with 0
+        bne :- ; if X != 0, repeat the loop
+
+    lda #END_SCREEN_BUTTONS_POS_ROW_2_LB ; load the high byte of the text position
+    pha ; push it onto the stack
+    lda #END_SCREEN_BUTTONS_POS_ROW_2_HB ; load the low byte of the text position
+    pha ; push it onto the stack
+    jsr draw_tile_text ; call draw_tile_text
+
+    ; ROW 3
+    lda #$FF ; load $FF (terminating character) into A
+    pha ; push it onto the stack
+
+    ldx #END_SCREEN_BUTTONS_ROW_3_LENGTH ; load the length of the stack into X
+    :
+        dex ; decrement X
+        lda end_screen_butons_row_3, x ; get the character with index X
+        pha ; push it onto the stack
+        cpx #0 ; compare X with 0
+        bne :- ; if X != 0, repeat the loop
+
+    lda #END_SCREEN_BUTTONS_POS_ROW_3_LB ; load the high byte of the text position
+    pha ; push it onto the stack
+    lda #END_SCREEN_BUTTONS_POS_ROW_3_HB ; load the low byte of the text position
+    pha ; push it onto the stack
+    jsr draw_tile_text ; call draw_tile_text
+
+    ; ROW 4
+    lda #$FF ; load $FF (terminating character) into A
+    pha ; push it onto the stack
+
+    ldx #END_SCREEN_BUTTONS_ROW_4_LENGTH ; load the length of the stack into X
+    :
+        dex ; decrement X
+        lda end_screen_butons_row_4, x ; get the character with index X
+        pha ; push it onto the stack
+        cpx #0 ; compare X with 0
+        bne :- ; if X != 0, repeat the loop
+
+    lda #END_SCREEN_BUTTONS_POS_ROW_4_LB ; load the high byte of the text position
+    pha ; push it onto the stack
+    lda #END_SCREEN_BUTTONS_POS_ROW_4_HB ; load the low byte of the text position
+    pha ; push it onto the stack
+    jsr draw_tile_text ; call draw_tile_text
+
+    ; ROW 5
+    lda #$FF ; load $FF (terminating character) into A
+    pha ; push it onto the stack
+
+    ldx #END_SCREEN_BUTTONS_ROW_5_LENGTH ; load the length of the stack into X
+    :
+        dex ; decrement X
+        lda end_screen_butons_row_5, x ; get the character with index X
+        pha ; push it onto the stack
+        cpx #0 ; compare X with 0
+        bne :- ; if X != 0, repeat the loop
+
+    lda #END_SCREEN_BUTTONS_POS_ROW_5_LB ; load the high byte of the text position
+    pha ; push it onto the stack
+    lda #END_SCREEN_BUTTONS_POS_ROW_5_HB ; load the low byte of the text position
+    pha ; push it onto the stack
+    jsr draw_tile_text ; call draw_tile_text
 
     rts
 .endproc

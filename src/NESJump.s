@@ -108,9 +108,10 @@ score: .res 2
 score_copy: .res 2 ; copy of the score for calculations
 score_mod10: .res 1 ; used to store the remainder when dividing by 10
 
-game_info: .res 1 ; SsEe--PB:
+game_info: .res 1 ; SsEe-TPB:
 ;;                  	B - is pause button pressed
 ;;                  	P - is game paused
+;;						T - two player mode active
 ;;                  	e - is end screen needed to be drawn
 ;;                  	E - is end screen active
 ;;                  	s - is start screen needed to be drawn
@@ -310,10 +311,16 @@ default_palette:
 ; start_screen_text:
 
 start_screen_butons_row_1: .byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "
-start_screen_butons_row_2: .byte $81, $40, $40, 'S', 'O', 'L', 'O', $40, $40, $73 ; "|  SOLO  |"
+start_screen_butons_row_2: .byte $81, $40, $40, 'S', 'O', 'L', 'O', $40, $40, $73 ; ">  SOLO  |"
 start_screen_butons_row_3: .byte $74, $80, $80, $80, $80, $80, $80, $80, $80, $75 ; "'========'"
 start_screen_butons_row_4: .byte $72, $40, 'B', 'A', 'T', 'T', 'L', 'E', $40, $73 ; "| BATTLE |"
 start_screen_butons_row_5: .byte $74, $71, $71, $71, $71, $71, $71, $71, $71, $75 ; "'--------'"
+
+end_screen_butons_row_1: .byte      $70, $70, $70, $70, $70, $70, $70, $70 		; " ________ "
+end_screen_butons_row_2: .byte $81, $40, 'R', 'E', 'P', 'L', 'A', 'Y', $40, $73 ; "> REPLAY |"
+end_screen_butons_row_3: .byte $74, $80, $80, $80, $80, $80, $80, $80, $80, $75 ; "'========'"
+end_screen_butons_row_4: .byte $72, $40, $40, 'H', 'O', 'M', 'E', $40, $40, $73 ; "|  HOME  |"
+end_screen_butons_row_5: .byte $74, $71, $71, $71, $71, $71, $71, $71, $71, $75 ; "'--------'"
 
 press_start_text:
 .byte "PRESS  START"

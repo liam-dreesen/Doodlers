@@ -5,8 +5,9 @@
 .proc start_gameplay_loop
 	jsr play_music
 	;Function is called when starting the gameplay loop
-
-   lda #%00000001 ; S, s, E, e and P are 0, and B is 1
+   lda game_info
+   and #%00001100
+   ora #%00000001 ; S, s, E, e and P are 0, and B is 1
 	sta game_info ; store changes into game_info
 
 	;Tells the game to draw all the platforms
@@ -29,7 +30,7 @@
 	; set player's start position
 	lda #80
 	sta players_x
-   lda #(255 - 16 - 80)
+   lda #(255 - 16 - 80) ; its 80 from the right side (with the width of the player in mind(16))
    sta players_x + 1
 	lda #200 ; DON'T PUT TO 0 TO AVOID PHYSICS GLITCHES!
 	sta players_y
@@ -52,7 +53,7 @@
 	sta players_movement + 1
 
 	; reset score
-	lda #0
+   lda #0
 	sta score
 	sta score + 1
 
@@ -61,8 +62,8 @@
 
 .proc update_players
 
-   ldx #0
-   stx current_player_logic
+   ldx #0 ; current player logic
+   stx current_player_logic ; "  "
 loop:
    jsr update_player_jump ; call function for player jumping
 
@@ -72,12 +73,17 @@ loop:
    ; update the player sprite after all calculations are done
    jsr update_player_sprite
 
-   inc current_player_logic
-   ldx current_player_logic
-   cpx #1
-   bne loop
-      ldx #0
-      stx current_player_logic
+   lda game_info ; loads game_info
+   and #%00000100 ; masks the T bit (two player)
+   cmp #%00000100
+   bne :+; branches if equal to 0 meaning its single player
+      inc current_player_logic ; increases the current player logic
+      ldx current_player_logic ; stores it again
+      cpx #2 ; compares it to the amount of players there are (1 if single player, 2 if duo player)
+      bne loop ; loops back if there is still a player to be loaded
+         ldx #0                   ; resets the current player logic back to 0
+         stx current_player_logic ; "  "
+:
 
    rts ; returns
 
@@ -131,9 +137,9 @@ loop:
 skip_acceleration:
 
    lda players_movement, Y ; loads player_movement to check if we are going down or up
-   lsr ; twice to get N int o carry 
-   lsr ; ^
-   bcc :+ ; branches if its not negative aka going up (N = 0)
+   lsr ; twice to get N into carry 
+   lsr ; "  "
+   bcc :++ ; branches if its not negative aka going up (N = 0)
       
       ; GOING DOWN
 
@@ -152,9 +158,9 @@ skip_acceleration:
 
       lda players_y, Y ; load player_y into A
       cmp #240 ; compare player_y to 240
-      bmi skip_velocity ; if player_y is less than 240, branch to end
+      bmi :+ ; if player_y is less than 240, branch to end
          jsr end_game ; if player_y is more than 240, call end_game, meaing you died
-
+   : ; no game ending
       jmp skip_velocity ; skips to the end of velocity
 
 : ; here if going up
@@ -191,7 +197,7 @@ skip_acceleration:
       lda scroll_y ; loads scroll_y
       sbc players_velocity, Y ; substracts the velocity from the scroll, meaning going up
       
-      bcs :+ ; branches if carry is still set meaning a underflow didn't happen
+      bcs :+++ ; branches if carry is still set meaning an underflow didn't happen
          ; scroll_y goes under 0 so need to reset to 239 instead of of 255
          
          sec ; set carry for sbc
@@ -200,6 +206,27 @@ skip_acceleration:
          lda players_movement, Y ; loads player_movement into A
          ora #%00001000 ; turn A bit on, telling the function scroll_behaviour in vblank to switch from what nametable the scroll_y is added from
          sta players_movement, Y ; stores updated player_movement
+
+         lda game_info ; loads game_info
+         and #%00000100 ; masks the T bit (two player)
+         cmp #%00000100
+         bne :++; branches if equal to 0 meaning its single player
+            lda current_player_logic ; gets the current player
+            cmp #1 ; checks if its player 2 (index 1)
+            beq :+ ; branches if so
+               lda players_y + 1 ; loads in player 2 y position to push them down by the scroll amount
+               sec ; set carry for substraction
+               sbc #16 ; substacts 16 for correction nametable switching
+               sta players_y + 1 ; stores updated player 2 y
+               jmp :++
+            : ; player 2 logic
+               lda players_y ; loads in player 1 y position to push them down by the scroll amount
+               sec ; set carry for substraction
+               sbc #16 ; substacts 16 for correction nametable switching
+               sta players_y ; stores updated player 1 y
+
+      : ; here to skip to end of scroll difference stuff
+
          lda #1 ; load 1 into A
 		   sta enemies_did_nametable_change ;this is needed because i need to also subtract some movement from them enemies
          pla ; retrieves the scroll_y from stack back into A
@@ -209,10 +236,33 @@ skip_acceleration:
       sta scroll_y ; stores the updated scroll_y
 
       cpx scroll_y ; compares the old scroll_y with the new one to see if we scrolled one up
-      beq :+ ; branches if we did not scroll up
-         jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
+      beq :+++ ; branches if we did not scroll up
+         txa ; transfers X to A (the old scroll_y)
+         sec ; set carry for substraction
+         sbc scroll_y ; substracts the new scroll_y from it so you have the difference
+         sta temp_zp_byte2 ; stores it in temp_zp_byte2 to use
+
+         lda game_info ; loads game_info
+         and #%00000100 ; masks the T bit (two player)
+         cmp #%00000100
+         bne :++; branches if equal to 0 meaning its single player
+            lda current_player_logic ; gets the current player
+            cmp #1 ; checks if its player 2 (index 1)
+            beq :+ ; branches if so
+               lda players_y + 1 ; loads in player 2 y position to push them down by the scroll amount
+               clc ; clear carry for addition
+               adc temp_zp_byte2 ; adds the scroll_y difference
+               sta players_y + 1 ; stores updated player 2 y
+               jmp :++
+            : ; player 2 logic
+               lda players_y ; loads in player 1 y position to push them down by the scroll amount
+               clc ; clear carry for addition
+               adc temp_zp_byte2 ; adds the scroll_y difference
+               sta players_y ; stores updated player 1 y
+      : ; here to skip to end of scroll difference stuff
          jsr add_score ; calls function to add the score according to the scroll_y increasing
-:
+         jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
+: ; here to skip the scroll difference stuff
 
       lda players_movement, Y ; loads player_movement into A
       and #%11111110 ; sets R to 0 bc we are NOT moving relative to the screen
@@ -237,8 +287,8 @@ skip_velocity:
       and #%00000100 ;Check if the player was already going left
       cmp #%00000100
       beq move_player_left ;If it was already going left, dont change the flip
-         cpx #0
-         bne :+
+         cpx #0 ; check wether it flip first or second player
+         bne :+ ; "  "
          lda #<(oam + (0 * 4) + 0) ;Load the low byte of the first sprite of the character
          sta oam_sprites_horizontal_flip_adress ;Store
          lda #>(oam + (0 * 4) + 0) ;Load the low byte of the first sprite of the character

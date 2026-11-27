@@ -12,6 +12,20 @@
     ora #%11000000 ; set S and s to 1
     sta game_info ; store changes into game_info
 
+    ; info needed for the selection of the buttons
+    lda #0
+	sta select_info
+	lda #2
+	sta selection_buttons_amount
+	lda #START_SCREEN_BUTTONS_POS_ROW_2_HB
+	sta selection_buttons_positions
+	lda #START_SCREEN_BUTTONS_POS_ROW_2_LB
+	sta selection_buttons_positions + 1
+	lda #START_SCREEN_BUTTONS_POS_ROW_4_HB
+	sta selection_buttons_positions + 2
+	lda #START_SCREEN_BUTTONS_POS_ROW_4_LB
+	sta selection_buttons_positions + 3
+
     ;Tells the game to redraw everything
     lda #2
     sta nmi_ready
@@ -23,14 +37,14 @@
 .proc update_start_screen
     
     jsr update_random_seed_start_screen ;Updates the random seed based on the frames
-	jsr start_screen_input ;This goes to gameplay loop if A is pressed
+	jsr start_screen_input ; all the input handling for the start screen
 
     rts
 
 .endproc
 
+;; all input of the start screen
 .proc start_screen_input
-    ;Based on player input go to the gameplay loop
 
     ldx selection_buttons_amount ; index of last button aka amount of buttons minus 1
     dex
@@ -38,7 +52,7 @@
 
     lda select_info ; loads the select info
     and #%00000111 ; and it to only get the current selected button on screen
-
+; PAD DOWN
     lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
     eor #$FF ; xor every bit to inverse for logic
     and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
@@ -51,12 +65,12 @@
         cmp temp_zp_byte0 ; compares it to the last button index
         beq :+ ; branches if already on last button
             inc select_info ; increase what button we are on
-            lda select_info
-            ora #%00001000
-            sta select_info
-            lda #2
-	        sta nmi_ready
-:
+            lda select_info ; switches the S bit on meaning switched slection
+            ora #%00001000  ; "  "
+            sta select_info ; "  "
+            lda #2        ; tells nmi it needs to redraw sum
+	        sta nmi_ready ; "  "
+: ; PAD UP
     lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
     eor #$FF ; xor every bit to inverse for logic
     and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
@@ -69,33 +83,48 @@
         cmp #0 ; compares it to the first button index
         beq :+ ; branches if already on first button
             dec select_info ; decrease what button we are on
-            lda select_info
-            ora #%00001000
-            sta select_info
-            lda #2
-	        sta nmi_ready
-:
+            lda select_info ; switches the S bit on meaning switched slection
+            ora #%00001000  ; "  "
+            sta select_info ; "  "
+            lda #2        ; tells nmi it needs to redraw sum
+	        sta nmi_ready ; "  "
+: ; PAD START 
     lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
     eor #$FF ; xor every bit to inverse for logic
     and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
     and #PAD_START  ;Makes it so only the correct button remains
     cmp #PAD_START  ;Checks whether the correct button is pressed
-    bne :+ ; skips over this to next button
+    bne :+++ ; skips over this to next button
+        lda select_info ; loads the select info
+        and #%00000111 ; and it to only get the current selected button on screen
+        cmp #0 ; check if you are on single player
+        bne :+ ; branches if not
+            lda game_info ; loads game info
+            and #%11111011 ; sets T bit (two player bit) to 0
+            sta game_info ; stores updated info
+            jmp :++
+        :
+            lda game_info ; loads game info
+            ora #%00000100 ; sets T bit (two player bit) to 1
+            sta game_info ; stores updated info
+        :
         jsr start_gameplay_loop
 :
-    	
-
-end:
     
     rts
-    jsr start_gameplay_loop ;If button was pressed, go to gameplay loop
 
 .endproc
 
-.proc reload_selection ; dont forget to put the amount of buttons in temp_zp_byte1
+; this function resets all the position in the array selection_buttons_positions and then puts an arrow by the selected on from select_info
+; To make selection system you basically need to, at the start of the selection screen, say were the start of all selection options are,
+; and how many buttons there are in the scene.
+; This function will use all that to reload the selection and show the correct selected.
+; you have to call this function urself in Vblank if you made a selection change
+; use the bit in select_info in your mainloop functions and then in Vblank check for that bit, dont forget to turn it back off aswell
+.proc reload_selection
 
-    asl selection_buttons_amount
-    ldx #0
+    asl selection_buttons_amount ; does x2 bc each have a high and low byte meaning twice at many bytes then buttons
+    ldx #0 ; loads 0 in X as start
 
 loop:
     
@@ -144,7 +173,7 @@ loop:
     lda input_buffers ;Loads the input
     and #PAD_B  ;Makes it so only the B button remains
     cmp #PAD_B  ;Checks whether the B button is pressed
-    bne end ;If the button was not pressed dont do thins
+    bne end ;If the button was not pressed dont do this
     	jsr activate_start_screen ;If button was pressed, go to gameplay loop
 
 end:
@@ -204,9 +233,9 @@ end:
 loop:
     sta oam, x ;The first byte of a sprite is always Y, pu that to #$FF
     inx ;Increment 4 times to get the next Y
-    inx
-    inx
-    inx
+    inx ; "  "
+    inx ; "  "
+    inx ; "  "
     cpx #0 ;If its back to 0, it means we looped over them alls
     beq end 
         jmp loop ;Continue loop
