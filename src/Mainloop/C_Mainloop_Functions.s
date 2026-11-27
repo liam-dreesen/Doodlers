@@ -213,7 +213,9 @@ skip_acceleration:
          ;; function calls that need to happen when scrolling occured:
          jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
          jsr scroll_moving_platforms ; scroll all platforms down by a pixel ; USES PARAM param_to_pass ; DO NOT REMOVE THE CODE ABOVE THAT SETS THIS PARAMETER
-         pla param_to_pass ; restore previous parameter
+         pla ; restore previous parameter
+         sta param_to_pass
+         jsr randomly_add_moving_platform ; for checking if we can add a new random platform
          jsr add_score ; calls function to add the score according to the scroll_y increasing
          ;; end function calls when scrolled
 end_handle_scrolled_up:

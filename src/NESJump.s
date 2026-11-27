@@ -150,7 +150,6 @@ enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
 
 ;;; moving platforms: 1 byte
 lowest_y_pos_moving_platforms: .res 1 ; byte that keeps track of the newest moving platforms y pos (if any), need this to avoid going over every platform in oam every frame (memory tradeoff is worth it)
-debug_prev_y_scroll: .res 1 ; this has to go if you see this
 ;;; end moving platforms
 
 ; APU

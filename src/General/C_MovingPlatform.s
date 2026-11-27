@@ -15,7 +15,7 @@ OAM_ACCESS_SPRITE = 1
 OAM_ACCESS_PALETTE = 2
 OAM_ACCESS_X_POS = 3
 
-MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS = 16 ; (in pixels) ; min distance is exclusive (so as soon as the distance reaches MIN_DISTANCE_BETWEEN... + 1 a moving platform can be added)
+MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS = 32 ; (in pixels) ; min distance is exclusive (so as soon as the distance reaches MIN_DISTANCE_BETWEEN... + 1 a moving platform can be added)
 MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB = 1 ; high byte of min score for moving platform to appear
 ;;;;
 
