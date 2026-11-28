@@ -167,6 +167,7 @@ sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
 
 died_player: .res 1; If 0, player 1 died, if 1 then player 2 died
+enemy_jitter_frame_count: .res 1; holds wether the enemy jitters this frame or not.
 
 ;*****************************************************************
 ; RAM

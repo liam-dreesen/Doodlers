@@ -266,13 +266,29 @@ rts
 
 .proc enemy_update
 ;Goes over all the update functions, the name speaks for itself
-
+jsr update_jitter
 jsr enemys_move
 jsr enemys_collision_character
 
 rts
 .endproc
 
+.proc update_jitter
+;Updates a counter so enemies dont jitter every frame
+
+lda enemy_jitter_frame_count ;Load the frame counter
+cmp #JITTER_FRAME_COUNT ;Compare if we are at the correct frame
+beq reset ;If we are at the count, reset
+    inc enemy_jitter_frame_count ;Else increment
+    jmp end ;End
+
+reset:
+lda #0 ;Load 0 in the counter
+sta enemy_jitter_frame_count ;Store it
+
+end:
+rts
+.endproc
 
 .proc enemys_move
 ;Moves the enemy's Y position based on the scroll previous and current position
@@ -338,6 +354,32 @@ bne continue ;If it didnt continue
 continue:
 sta enemies_y_pos,x ;store the y pos
 
+jitter:
+lda enemy_jitter_frame_count ;Load the jitter counter
+cmp #JITTER_FRAME_COUNT ;Check whether we have reached the count
+bne check_out_of_screen ;If we have not, do not update the jitter
+
+lda enemies_y_pos,x ;load the current y pos for enemy
+cmp #0 ;Check whether we are at the top
+beq add_down_velocity ;If so add an down offset so we do not go out of screen
+    jsr create_random_number ;If not, get a random
+    lda random_number_lb ;Load the low byte
+    and #%00000001 ;Check whether it is one
+    cmp #%00000001 
+    beq add_down_velocity ;If not 1, add a down offset
+        lda enemies_y_pos,x ;Load the y pos
+        sec ;Set carry
+        sbc #1 ;Subtract 1
+        sta enemies_y_pos,x ;Store the new pos
+        jmp check_out_of_screen ;Go to out of screen
+    
+add_down_velocity:
+lda enemies_y_pos,x ;Load the y pos
+clc ;Clear the carry
+adc #1 ;Add 1
+sta enemies_y_pos,x ;Store it back at the enemies pos
+
+check_out_of_screen:
 cmp #239 ;Check whether you are out of the screen
 bcc end ;If not, do nothing
     lda enemies_in_scene ;Else load the enabled enemies
