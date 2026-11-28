@@ -148,8 +148,10 @@ enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
 enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
 ;END ENEMIES
 
-;;; moving platforms: 1 byte
+;;; moving platforms: 3 byte
 lowest_y_pos_moving_platforms: .res 1 ; byte that keeps track of the newest moving platforms y pos (if any), need this to avoid going over every platform in oam every frame (memory tradeoff is worth it)
+moving_platforms_x_move_direction: .res 2 ; 2 bytes of which each bit keeps track of a platforms X move direction: 1 means right, 0 means left
+										  ; in total 15 platforms supported -> this is a limitation on the amount of moving platforms in a single screen
 ;;; end moving platforms
 
 ; APU
@@ -310,3 +312,16 @@ your_score_text:
 .byte "YOUR SCORE", COLUMN_ADDRESS, "  "
 ; press_a_to_restart_text:
 ; .byte "PRESS START TO RESTART"
+
+;;; Reason: To avoid extra long code for checking a bit at a position held by register Y
+;;; Useage: lda bitmask, Y
+;;;			and what_ever_you_want_the_bit_out_of_at_pos_y
+bitmask:
+.byte %00000001
+.byte %00000010
+.byte %00000100
+.byte %00001000
+.byte %00010000
+.byte %00100000
+.byte %01000000
+.byte %10000000

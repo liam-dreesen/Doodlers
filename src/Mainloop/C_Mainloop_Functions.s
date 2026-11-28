@@ -14,9 +14,10 @@
 	sta nmi_ready
 
 	;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
-   jsr intialize_specific_RAM_start_values
 	jsr intialize_random_number
+   jsr intialize_specific_RAM_start_values
 	jsr reset_enemies
+   jsr randomize_moving_platforms_x_direction
 
 	ldy #0 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
 	jsr randomize_platform_arrays
