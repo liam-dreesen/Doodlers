@@ -467,9 +467,9 @@ play_jump_sound:
    PLAYER_WIDTH = 12 ; player width in pixels (not 16, because player sprite's body is only 12 pixels, other 4 are for the mouth)
    PLATFORM_WIDTH = 24 ; platform width in pixels (3 tiles, so 8 * 3 = 24)
 
-   lda players_movement ; load player_movement into A
+   lda players_movement, y ; load player_movement into A
    and #%01111111 ; reset S to 0
-   sta players_movement ; store changed player_movement
+   sta players_movement, y ; store changed player_movement
 
    clc ; clear carry
    lda players_y, Y ; load player_y into A
@@ -597,6 +597,8 @@ no_collision:
 
 ; Stores y of the nametable that the player is on into temp_zp_byte2
 .proc get_player_nametable_y
+
+   ldy current_player_logic
 
    lda players_movement, Y ; load player_movement into A
    asl ; arithmetic bit shift left to get S into the carry
