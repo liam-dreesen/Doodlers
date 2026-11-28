@@ -1,6 +1,11 @@
 .proc update_score
 	lda #0
 	sta temp_zp_byte0
+
+	lda score ;Load the score
+	sta score_digits_base_10 ;Store it to get digits of base 10
+	lda score + 1 ;Load the score
+	sta score_digits_base_10 + 1 ;Store it to get digits of base 10
 	jsr get_score_digits
 
 
@@ -99,9 +104,9 @@ end:
 	lda #0 ; load 0 into A
 	sta temp_zp_byte1 ; store 0 to temps_zp_byte1, which is used as the digit index
 
-	lda score      ; load low byte of score into A
+	lda score_digits_base_10      ; load low byte of score into A
 	sta score_copy ; store it into low byte of score_copy
-	lda score + 1      ; load high byte of score into A
+	lda score_digits_base_10 + 1      ; load high byte of score into A
 	sta score_copy + 1 ; store it into high byte of score_copy
 
 divide_by_ten:

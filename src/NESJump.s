@@ -5,14 +5,15 @@
 .segment "HEADER"
 INES_MAPPER = 0 ; 0 = NROM
 INES_MIRROR = 0 ; 0 = horizontal mirroring, 1 = vertical mirroring
-INES_SRAM   = 0 ; 1 = battery backed SRAM at $6000-7FFF
+INES_SRAM   = 1 ; 1 = battery backed SRAM at $6000-7FFF
 
 .byte 'N', 'E', 'S', $1A ; ID 
 .byte $02 ; 16k PRG bank count
 .byte $01 ; 8k CHR bank count
 .byte INES_MIRROR | (INES_SRAM << 1) | ((INES_MAPPER & $f) << 4)
 .byte (INES_MAPPER & %11110000)
-.byte $0, $0, $0, $0, $0, $0, $0, $0 ; padding
+.byte $01 ; 8 KB SRAM
+.byte $0, $0, $0, $0, $0, $0, $0 ; padding
 
 ;*****************************************************************
 ; VECTORS
@@ -105,6 +106,7 @@ old_input_buffers: .res 2 ; the old player input from previous frame
 counter: .res 1 ; put any number to be displayed on the counter in hex
 
 score: .res 2
+score_digits_base_10: .res 2;Used to get the digits of score or highscore in base 10
 score_copy: .res 2 ; copy of the score for calculations
 score_mod10: .res 1 ; used to store the remainder when dividing by 10
 
@@ -174,6 +176,14 @@ died_player: .res 1; If 0, player 1 died, if 1 then player 2 died
 palette: .res 32 ;Current palette
 
 ;*****************************************************************
+; SRAM
+;*****************************************************************
+
+.segment "SAVE"
+init_text: .res 4 ;Used to initialize the sram, to check whther it is the first start up or nor.
+highscore: .res 2 ;Holds the highscore
+
+;*****************************************************************
 ; Interrupt
 ;*****************************************************************
 
@@ -197,6 +207,7 @@ irq:
 .include "General/C_Score.s"
 .include "General/C_End_Screen.s"
 .include "General/C_Enemy.s"
+.include "General/C_Highscore.s"
 .include "General/C_Pause.s"
 .include "Mainloop/C_Refresh_Row.s"
 .include "General/C_Audio.s"
@@ -249,6 +260,8 @@ clear_ram:
 
 	;THIS IS ADDED SO WE START WITH THE START SCREEN
 	jsr activate_start_screen
+	;THIS IS ADDED TO INITIALIZE THE SRAM
+	jsr initialize_sram
 
 	;HIDE all sprites offscreen at Y = 255
 	lda #255
@@ -336,5 +349,7 @@ player_1_won_text:
 player_2_won_text:
 .byte "PLAYER ", $62, " WON", COLUMN_ADDRESS
 
+highscore_text:
+.byte "HIGHSCORE", COLUMN_ADDRESS, "    "
 ; press_a_to_restart_text:
 ; .byte "PRESS START TO RESTART"

@@ -41,6 +41,7 @@
 	lda #END_SCREEN_BUTTONS_POS_ROW_4_LB
 	sta selection_buttons_positions + 3
 
+    jsr save_highscore
     ;Tells the game to redraw everything
     lda #2
     sta nmi_ready
@@ -310,7 +311,13 @@ end:
     ; draw "your score: xxxxx" text
     lda #TILE_NUMBERS_START
     sta temp_zp_byte0
-    jsr get_score_digits
+
+    lda score ;Load the score
+	sta score_digits_base_10 ;Store it to get digits of base 10
+	lda score + 1 ;Load the score
+	sta score_digits_base_10 + 1 ;Store it to get digits of base 10
+	jsr get_score_digits
+    
     ldx #13
     :
         dex
@@ -494,11 +501,6 @@ end:
 	lda return_address
 	pha
     rts
-.endproc
-
-.proc draw_highscore
-
-rts
 .endproc
 
 .proc draw_which_player_won_text
