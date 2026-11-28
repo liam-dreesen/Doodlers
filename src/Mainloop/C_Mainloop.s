@@ -13,7 +13,6 @@ mainloop:
  	bne mainloop
 
 	jsr famistudio_update
-
     jsr input_buffer_setup ; calls the function that gets the controller input
 
     ;Code here

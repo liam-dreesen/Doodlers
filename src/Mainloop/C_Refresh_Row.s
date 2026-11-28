@@ -31,6 +31,12 @@
 
     ;; ppu control bit 6 has current nametable viewport is on (bits: [0-7])
 
+    ;This is needed for 2 player mode, otherwise problems!!!
+    lda game_info ; load game_info into A
+    and #%00100000 ;Check whether the game has ended
+    cmp #%00100000 
+    beq end ;If game is ended do not reload the rows
+
     ;; check that scroll_y is a legal value
     lda scroll_y
     sec
@@ -126,6 +132,7 @@ scroll_y_division_loop:
 
     jsr buffer_nametable_row ; put new row into a buffer to then get transferred to ppu vram at vblanc
 
+end:
     rts
 .endproc
 

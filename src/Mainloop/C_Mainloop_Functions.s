@@ -161,6 +161,8 @@ skip_acceleration:
       bmi :+ ; if player_y is less than 240, branch to end
          sty died_player
          jsr end_game ; if player_y is more than 240, call end_game, meaing you died
+         jmp skip_velocity
+
    : ; no game ending
       jmp skip_velocity ; skips to the end of velocity
 
@@ -272,7 +274,6 @@ skip_acceleration:
       jmp skip_velocity ; skips to the end of velocity
 
 skip_velocity: 
-
    rts
 
 .endproc
