@@ -304,7 +304,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 
 ;;;;;; Summary:
 ;; Function that randomizes the direction in which a moving platform moves upon activation
-;; This direction information is held by: randomize_moving_platforms_x_direction (2 bytes long, supporting 16 moving platforms total)
+;; This direction information is held by: moving_platforms_x_move_direction (2 bytes long, supporting 16 moving platforms total)
 ;; setting a bit to 1 -> platform at that index moves to the right
 ;; setting a bit to 0 -> platform at that index moves to the left
 ;; Needs to be called at start of game play loop
@@ -313,7 +313,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;;;; Returns:
 ;;      Nothing
 ;;;; Modifies:
-;;      randomize_moving_platforms_x_direction (2 bytes long)
+;;      moving_platforms_x_move_direction (2 bytes long)
 ;;      A
 ;;;; Needs:
 ;;      Nothing
@@ -322,10 +322,10 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;;;;;; End Summary
 .proc randomize_moving_platforms_x_direction
     ; not calling create_random_number, because the random number has just been intialized (and it also doesn't really matter that it overlaps with another function that uses random)
-    lda random_byte_lb
-    sta randomize_moving_platforms_x_direction
+    lda random_number_lb
+    sta moving_platforms_x_move_direction
     lda random_number_hb
-    sta randomize_moving_platforms_x_direction + 1
+    sta moving_platforms_x_move_direction + 1
     rts
 .endproc
 
@@ -339,15 +339,19 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;;      Nothing
 ;;;; Modifies:
 ;;      temp_zp_byte1 (keeps track of what sprite of the moving platform we are modifying)
-;;      randomize_moving_platforms_x_direction (2 bytes long)
+;;      temp_zp_byte0 (called function)
+;;      moving_platforms_x_move_direction (2 bytes long)
 ;;      A, X, Y
 ;;;; Called functions modifies:
 ;;      temp_zp_byte0 (by: offset_moving_platform_by_speed)
 ;;;; Needs:
-;;      randomize_moving_platforms_x_direction (2 bytes long)
+;;      moving_platforms_x_move_direction (2 bytes long)
 ;;      bitmask
+;;      START_SPRITE_INDEX_MOVING_PLATFORM_OAM
 ;;      LINEAR_X_SPEED_MOVING_PLATFORM
 ;;      LENGTH_MOVING_PLATFORM
+;;      ;; Called funtions needs ;;:
+;;              nothing more
 ;;;; Functions called:
 ;;      get_moving_platform_x_direction
 ;;      set_moving_platform_x_direction
@@ -355,11 +359,21 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;;;;;; end Summary:
 .proc update_x_pos_moving_platforms
     ;; scrolling through all the platforms of the oam their x-pos, then adding or subtracting speed to it
-    ldx #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4) + OAM_ACCESS_X_POS ; x will be the iterator here (starting where the first moving platform starts in oam) ; *4 because each entry in oam is 4 bytes long
-    ldy #0 ; y is keeping track of which platform we need the direction inside randomize_moving_platforms_x_direction off
+    ldx #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4) ; x will be the iterator here (starting where the first moving platform starts in oam) ; *4 because each entry in oam is 4 bytes long
+    ; x currently points to y-pos
+    ldy #0 ; y is keeping track of which platform we need the direction inside moving_platforms_x_move_direction off
     lda #0
     sta temp_zp_byte1 ; temp_zp_byte1 keeps track of which sprite off the moving platform we are moving (0, LENGTH_MOVING_PLATFORM-1)
     go_over_moving_platform_x_pos_oam:
+        ;; First check if platform is even active y-pos != #$FF
+        ;; in case it is not active -> no need to update X-pos
+        lda oam, x
+        inx
+        inx
+        inx ; X now points to X-pos of current sprite of the current moving platform
+        cmp #240 ; seeing if y-pos >= 240 (bottom of screen)
+        bcs continue_loop ; in case it is bigger or equal to 240 -> then we can skip this sprite
+        ;;
 
         ;; option 1: going to the right
             ; add speed to x-pos
@@ -380,7 +394,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
         ;; option 1: going to the right
         lda oam, X ; getting the current sprite of a platform x-pos in A
         clc ; clearing carry before addition
-        adc LINEAR_X_SPEED_MOVING_PLATFORM ; moving platform to the right with speed
+        adc #LINEAR_X_SPEED_MOVING_PLATFORM ; moving platform to the right with speed
         bcs overflow_happened ; if overflow to #$00 occured (carry gets set)
             ; in case no overflow to #$00 occured
             sta oam, x
@@ -390,7 +404,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
         left_direction_moving_platform:
         lda oam, X ; getting the current sprite of a platform x-pos in A
         sec ; setting carry before subtraction
-        sbc LINEAR_X_SPEED_MOVING_PLATFORM ; moving platform to the left with speed
+        sbc #LINEAR_X_SPEED_MOVING_PLATFORM ; moving platform to the left with speed
         bcc overflow_happened ; if overflow to #$FF occured (carry gets cleared)
             ; in case no overflow to #$FF occured
             sta oam, x
@@ -421,11 +435,8 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
             lda #0
             sta temp_zp_byte1 ; set to first sprite of (next) moving platform
         :
-        inx ; 4 times incrementing x because the next moving platforms y-pos is 4 bytes further
-        inx ; yes doing inx 4 times is the shortest way of adding 4 to X
-        inx
-        inx
-        cpx #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + LENGTH_MOVING_PLATFORM * AMOUNT_MOVING_PLATFORMS * 4 + OAM_ACCESS_X_POS) ; the * 4 because each of those moving platforms is 4 bytes long
+        inx ; incrementing x to point to next sprites y-pos
+        cpx #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + LENGTH_MOVING_PLATFORM * AMOUNT_MOVING_PLATFORMS * 4) ; the * 4 because each of those moving platforms is 4 bytes long
         bcc go_over_moving_platform_x_pos_oam ; in case X is not yet at the last sprite of the last platform, then keep on looping
     rts
 .endproc
@@ -440,22 +451,22 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;;;; Modifies:
 ;;      A
 ;;;; Needs:
-;;      randomize_moving_platforms_x_direction
+;;      moving_platforms_x_move_direction
 ;;      bitmask
 ;;;; Functions called:
 ;;      None
 ;;;;;; End Summary
 .proc get_moving_platform_x_direction
-    cpy #8 ; -> if Y >= 8 then we need to check the second byte of randomize_moving_platforms_x_direction (we need to check because 16 moving platforms are allowed max)
-    bcc :+ ; in case carry clear (Y < 8) -> check first byte of randomize_moving_platforms_x_direction
-        ; in case Y >= 8 -> checking second byte of randomize_moving_platforms_x_direction
+    cpy #8 ; -> if Y >= 8 then we need to check the second byte of moving_platforms_x_move_direction (we need to check because 16 moving platforms are allowed max)
+    bcc :+ ; in case carry clear (Y < 8) -> check first byte of moving_platforms_x_move_direction
+        ; in case Y >= 8 -> checking second byte of moving_platforms_x_move_direction
         lda bitmask - 7, Y ; turning Y (between 0 and 7) into a position for a byte (e.g.: 00100000 for Y = 5 (sixth position)) (-7 because Y has a 7 offset for the bitmask)
-        and randomize_moving_platforms_x_direction + 1 ; +1 because again Y is bigger then 7
+        and moving_platforms_x_move_direction + 1 ; +1 because again Y is bigger then 7
         rts
     :
         ; in case Y < 8
         lda bitmask, Y ; turning Y (between 0 and 7) into a position for a byte (e.g.: 00100000 for Y = 5 (sixth position))
-        and randomize_moving_platforms_x_direction ; getting the current moving platforms direction (1=right, 0=left)
+        and moving_platforms_x_move_direction ; getting the current moving platforms direction (1=right, 0=left)
         rts
 .endproc
 
@@ -469,30 +480,30 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;;;; Modifies:
 ;;      A
 ;;; Needs:
-;;      randomize_moving_platforms_x_direction
+;;      moving_platforms_x_move_direction
 ;;      bitmask
 ;;;; Functions called:
 ;;      None
 ;;;;;; End Summary
 .proc reverse_moving_platform_x_direction
-    cpy #8 ; -> if Y >= 8 then we need to check the second byte of randomize_moving_platforms_x_direction (we need to check because 16 moving platforms are allowed max)
-    bcc :+ ; in case carry clear (Y < 8) -> check first byte of randomize_moving_platforms_x_direction
-        ; in case Y >= 8 -> checking second byte of randomize_moving_platforms_x_direction
+    cpy #8 ; -> if Y >= 8 then we need to check the second byte of moving_platforms_x_move_direction (we need to check because 16 moving platforms are allowed max)
+    bcc :+ ; in case carry clear (Y < 8) -> check first byte of moving_platforms_x_move_direction
+        ; in case Y >= 8 -> checking second byte of moving_platforms_x_move_direction
         lda bitmask - 7, Y ; turning Y (between 0 and 7) into a position for a byte (e.g.: 00100000 for Y = 5 (sixth position)) (-7 because Y has a 7 offset for the bitmask)
-        eor randomize_moving_platforms_x_direction + 1 ; +1 because again Y is bigger then 7 ; eor with a bitmap will bit flip
-        sta randomize_moving_platforms_x_direction + 1
+        eor moving_platforms_x_move_direction + 1 ; +1 because again Y is bigger then 7 ; eor with a bitmap will bit flip
+        sta moving_platforms_x_move_direction + 1
         rts
     :
         ; in case Y < 8
         lda bitmask, Y ; turning Y (between 0 and 7) into a position for a byte (e.g.: 00100000 for Y = 5 (sixth position))
-        eor randomize_moving_platforms_x_direction ; getting the current moving platforms direction (1=right, 0=left) ; eor with a bitmap will bit flip
-        sta randomize_moving_platforms_x_direction
+        eor moving_platforms_x_move_direction ; getting the current moving platforms direction (1=right, 0=left) ; eor with a bitmap will bit flip
+        sta moving_platforms_x_move_direction
         rts
 .endproc
 
 ;;;;;; Summary:
 ;; Used by update_x_pos_moving_platforms
-;; Function to offset an entire platform (indexed by reg Y (param)) with LINEAR_X_SPEED_MOVING_PLATFORM in its direction held by: randomize_moving_platforms_x_direction (2 bytes)
+;; Function to offset an entire platform (indexed by reg Y (param)) with LINEAR_X_SPEED_MOVING_PLATFORM in its direction held by: moving_platforms_x_move_direction (2 bytes)
 ;;;; Params:
 ;;      reg Y: platform index (0-15)
 ;;      reg X: pointing to oam x-pos data of the sprite that caused the overflow (going right -> last sprite, going left -> first sprite)
@@ -503,9 +514,10 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;;      A
 ;;      X (in case of going left (see return)) (stays unmodified in case of going right)
 ;;;; Needs:
-;;      randomize_moving_platforms_x_direction
+;;      moving_platforms_x_move_direction
 ;;      bitmask
 ;;      LINEAR_X_SPEED_MOVING_PLATFORM
+;;      LENGTH_MOVING_PLATFORM
 ;;;; Functions called:
 ;;      get_moving_platform_x_direction
 ;;;;;; End Summary
@@ -525,18 +537,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
             ; in case direction == right
             lda oam, X ; load the current X-pos of the sprite
             clc ; clear carry before addition
-            adc LINEAR_X_SPEED_MOVING_PLATFORM ; adding speed to it
-            sta oam, X ; storing it to x-pos of current sprite
-            ;; decrementing X because the last sprite of the moving platforms causes the overflow (so iterating backwards)
-            dex ; decrementing X 4 times to point to the previous sprite of the moving platform
-            dex
-            dex
-            dex
-            jmp after_offsetting_x_pos ; go to iterating over loop
-        direction_left:
-            lda oam, X ; load the current X-pos of the sprite
-            sec ; set carry before subtraction
-            sbc LINEAR_X_SPEED_MOVING_PLATFORM ; subtracting speed off it
+            adc #LINEAR_X_SPEED_MOVING_PLATFORM ; adding speed to it
             sta oam, X ; storing it to x-pos of current sprite
             ;; incrementing X because the first sprite of the moving platform causes the overflow (so iterating forwards)
             pla ; pulling previous X reg off stack (pointing to x-pos of sprite when entered in loop)
@@ -548,6 +549,17 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
             inx
             inx
             inx
+            jmp after_offsetting_x_pos ; go to iterating over loop
+        direction_left:
+            lda oam, X ; load the current X-pos of the sprite
+            sec ; set carry before subtraction
+            sbc #LINEAR_X_SPEED_MOVING_PLATFORM ; subtracting speed off it
+            sta oam, X ; storing it to x-pos of current sprite
+            ;; decrementing X because the last sprite of the moving platforms causes the overflow (so iterating backwards)
+            dex ; decrementing X 4 times to point to the previous sprite of the moving platform
+            dex
+            dex
+            dex
 
         after_offsetting_x_pos:
         ;; We will go over the loop as many times as in LENGHT_MVING_PLATFORM so we cover all the sprites of the moving platform
