@@ -57,6 +57,7 @@ jsr start_screen_set_scroll
 jsr start_screen_set_OAM
 jsr start_screen_draw_name
 jsr start_screen_draw_press_a
+jsr draw_highscore
 
 ;Tells the game that we have drawn the screen, so it doesnt happen again
 

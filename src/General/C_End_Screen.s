@@ -15,6 +15,7 @@
     lda refresh_platform_param
     and #%01111111
 
+    jsr save_highscore
     ;Tells the game to redraw everything
     lda #2
     sta nmi_ready
@@ -197,7 +198,13 @@ end:
     ; draw "your score: xxxxx" text
     lda #TILE_NUMBERS_START
     sta temp_zp_byte0
-    jsr get_score_digits
+
+    lda score ;Load the score
+	sta score_digits_base_10 ;Store it to get digits of base 10
+	lda score + 1 ;Load the score
+	sta score_digits_base_10 + 1 ;Store it to get digits of base 10
+	jsr get_score_digits
+    
     ldx #13
     :
         dex
@@ -226,6 +233,8 @@ end:
     lda #RESTART_TEXT_POSITION_HB
     pha
     jsr draw_tile_text
+
+    jsr draw_highscore;Draw highscore
 
     rts
 .endproc

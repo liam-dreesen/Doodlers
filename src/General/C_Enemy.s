@@ -1,9 +1,6 @@
 ;*****************************************************************
 ; Functions
 ;*****************************************************************
-.segment "CODE"
-;TEMPORARY SO I CAN SEE ALL CONSTANTS
-
 .proc initialize_enemy_sprites
 ;Sets the tile and pallete data for all the enemy sprites
 
