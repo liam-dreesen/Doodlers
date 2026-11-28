@@ -395,9 +395,12 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
         lda oam, X ; getting the current sprite of a platform x-pos in A
         clc ; clearing carry before addition
         adc #LINEAR_X_SPEED_MOVING_PLATFORM ; moving platform to the right with speed
+        php ; before branch check we store it so the offset works
+        sta oam, X ; storing it so the offset of platforms work
+        plp
         bcs overflow_happened ; if overflow to #$00 occured (carry gets set)
             ; in case no overflow to #$00 occured
-            sta oam, x
+            ;sta oam, x
             jmp continue_loop
 
         ;; option 2: going to the left
@@ -423,13 +426,15 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
             ; now that the direction is updated and the platform is in it's correct place again -> continue with loop
             ;; note that offset_moving_platform_by_speed will make reg X point to the oam x-pos data of the last sprite of the current moving platform
             ;; this is to not loop over the same sprites that have just been offset again
+            lda #(LENGTH_MOVING_PLATFORM - 1)
+            sta temp_zp_byte1 ; tell it we handled the last sprite of the current moving platform and are ready to move to the next moving platform
 
 
         continue_loop:
         inc temp_zp_byte1 ; say we are now modifying the next sprite of the current moving platform
         lda temp_zp_byte1
         cmp #LENGTH_MOVING_PLATFORM
-        bne :+
+        bcc :+ ; just continue if smaller then amount sprites in moving platform (carry clear in that case)
             ; in case we just went over the last sprite
             iny ; set to move to next platform (needed for finding its moving direction and correctly offsetting a platform in case of bouncing to wall)
             lda #0
