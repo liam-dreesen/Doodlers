@@ -86,6 +86,7 @@ continue_ppu:
 
 	gameplay_loop: ;GAMEPLAY LOOP, put code here
 		
+		jsr clear_background	
 		lda #0 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
 		jsr draw_platform_nametables
 		lda #1 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)

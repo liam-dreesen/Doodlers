@@ -26,7 +26,7 @@
 	ldy #1 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
 	jsr randomize_platform_arrays
 
-	;; player setup
+	;; player setup for both players.
 	; set player's start position
 	lda #80
 	sta players_x

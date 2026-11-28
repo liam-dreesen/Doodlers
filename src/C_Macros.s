@@ -147,7 +147,6 @@ EXCLAMATION_MARK_ADDRESS = $5B
 COLUMN_ADDRESS = $5C
 TILE_NUMBERS_START = $60
 
-
 ; SCORE
 SPRITES_NUMBERS_START = $20 ; numbers tile indecies start
 SCORE_X = 11 ; score left x position

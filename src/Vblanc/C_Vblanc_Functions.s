@@ -320,3 +320,34 @@ continue: ; continue label
     rts ; return back to the o
 
 .endproc
+
+.proc clear_background
+;Clear the background to the base value, so we dont have clutter when starting the gameplay loop.
+
+ldx #0 ;Load our loop idx 0
+
+lda PPU_STATUS ;Load the status flag
+lda #>PPU_NAMETABLE_ONE_START ;Get the high byte of where to draw
+sta PPU_ADDRESS ;Store
+lda #<PPU_NAMETABLE_ONE_START ;Get the low byte of where to draw
+sta PPU_ADDRESS ;Store
+
+lda #START_SCREEN_TILE ;Load which tile we want to write to.
+
+loop_x:
+ldy #0 ;Load into y 0, which is our Y loop
+cpx #32 ;Check if we went over all the rows
+beq end ;If so end
+    inx ;Else increment x
+    jmp loop_y ;Do the y loop
+
+loop_y:
+sta PPU_DATA ;Store our tile data in the correct position, auto increments!
+cpy #29 ;Check if we did it 30 times
+beq loop_x ;If so do back the X loop
+    iny ;If not increment y
+    jmp loop_y ;Continue the loop
+
+end:
+rts
+.endproc

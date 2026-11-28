@@ -625,35 +625,65 @@ bottom_right_offset: ;LOOK AT top_left_offset
     ;End adding the offset.
 
 check_collision:
+txa ;Transfer my x loop idx to A
+pha ;Push
+tya ;Transfer my y loop idx to A
+pha ;Push
+
+ldx #0 ;Load a new x idx
+ldy #0 ;Keeps track of the first sprite of the players, offset
+jmp player_loop ;Do the playere loop where we check for collisions for the current character.
+
+next_player_loop:
+inx ;Increment which player we loop
+cpx #2 ;Check if we went over all the players
+beq continue
+    tya ;Transfer the sprite offset to A
+    clc ;Clear carry
+    adc #16 ;Add 16 to get the 2nd player first sprite
+    tay ;Transfer a to y
+    jmp player_loop ;Continue the player loop
+
+player_loop:
     ;Checks whether the point is in the bounds of the player
     ;Ill explain in c++ terms to make it easier.
-    lda oam + (0 * 4) + 0 ;Load the top position of the 16x16 player sprite
+    lda oam + (0 * 4) + 0, y ;Load the top position of the 16x16 player sprite
     cmp enemies_temp_1 ;compare it to the y position of the enemy sprite
-    bcs continue ;if(enemy_Y_pos > character_top){ continue check; } else{ go_to_next_loop(); }
-        lda oam + (0 * 4) + 3 ;Load the left position of the 16x16 player sprite
+    bcs next_player_loop ;if(enemy_Y_pos > character_top){ continue check; } else{ go_to_next_loop(); }
+        lda oam + (0 * 4) + 3, y ;Load the left position of the 16x16 player sprite
         cmp enemies_temp_2 ;compare it to the x position of the enemy sprite
-        bcs continue ; if(enemy_x_pos > character_left){ continue check; } else{ go_to_next_loop(); }
-            lda oam + (3 * 4) + 0 ;Load the bottom position of the 16x16 player sprite
+        bcs next_player_loop ; if(enemy_x_pos > character_left){ continue check; } else{ go_to_next_loop(); }
+            lda oam + (3 * 4) + 0, y ;Load the bottom position of the 16x16 player sprite
             clc ;clear carry
             adc #8 ;Add 8 because we got the topleft point of the bottomright sprite
             cmp enemies_temp_1 ;compare it to the y position of the enemy sprite
-            bcc continue ;if(enemy_y_pos < character_bottom){ continue check; } else{ go_to_next_loop(); }
-                lda oam + (3 * 4) + 3 ;Load the right position of the 16x16 player sprite
+            bcc next_player_loop ;if(enemy_y_pos < character_bottom){ continue check; } else{ go_to_next_loop(); }
+                lda oam + (3 * 4) + 3, y ;Load the right position of the 16x16 player sprite
                 clc ;Clear carry
                 adc #8  ;Add 8 because we got the topleft point of the bottomright sprite
                 cmp enemies_temp_2 ;compare it to the x position of the enemy sprite
-                bcc continue ;if(enemy_x_pos < character_right){ continue check; } else{ go_to_next_loop(); }
-                    lda players_y
+                bcc next_player_loop ;if(enemy_x_pos < character_right){ continue check; } else{ go_to_next_loop(); }
+                    lda players_y, x
                     clc ;clear carry
                     adc #8 ;Add 8 because we got the topleft point of the bottomright sprite
                     cmp enemies_temp_1 
                     bcc :+
-                        ;;jsr end_game ;If it reaches this, it means a corner point of an enemy is in the player, so end
-                        jmp end
+                        jsr end_game ;If it reaches this, it means a corner point of an enemy is in the player, so end
+
+                        pla ;Pull A, so no garbage on the stack when ending this method
+                        pla ;Pull A
+                        jmp end 
                     :
-                        jsr player_jump
+                        stx current_player_logic ;Store which player we are going over
+                        jsr player_jump ;Let the player jump
+                        jmp next_player_loop ;Continue to next player
 
 continue:
+    pla ;Pop back from the stack
+    tay ;Transfer this to Y which is a loop idx
+    pla ;Pop back from the stack
+    tax ;Transfer this to X which is a loop idx
+
     iny ;increment our sprite index
 
     lda enemies_initialize_oam_adress ;Load the current sprite lb address
