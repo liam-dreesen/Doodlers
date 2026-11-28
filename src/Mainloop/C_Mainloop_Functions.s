@@ -159,6 +159,7 @@ skip_acceleration:
       lda players_y, Y ; load player_y into A
       cmp #240 ; compare player_y to 240
       bmi :+ ; if player_y is less than 240, branch to end
+         sty died_player
          jsr end_game ; if player_y is more than 240, call end_game, meaing you died
    : ; no game ending
       jmp skip_velocity ; skips to the end of velocity

@@ -668,6 +668,7 @@ player_loop:
                     adc #8 ;Add 8 because we got the topleft point of the bottomright sprite
                     cmp enemies_temp_1 
                     bcc :+
+                        sty died_player
                         jsr end_game ;If it reaches this, it means a corner point of an enemy is in the player, so end
 
                         pla ;Pull A, so no garbage on the stack when ending this method

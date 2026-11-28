@@ -69,20 +69,24 @@ update:
 ;    :
     jsr end_screen_input
 
-    lda players_y ; load player_y into A
-    cmp #240 ; compare top 240 (y value to hide the sprite)
-    beq :++ ; if it equals to 240, skip this part
-        ; otherwise player falls down
+    lda game_info ;Load the game info
+    and #%00000100 ;Check whether 2 player is on or off
+    cmp #%00000100
+    beq end ;If it is on, do not update the player 1 velocity
         lda players_y ; load player_y into A
-        clc ; clear carry
-        adc players_velocity ; add the player velocity
-        bcc :+ ; if player_y has overflown, put it to hiding value of 240
-            lda #240 ; load 240 into A
-            ; sta player_y ; store it into player_y
-        :
-        sta players_y  ; store changes into player_y
+        cmp #240 ; compare top 240 (y value to hide the sprite)
+        beq :++ ; if it equals to 240, skip this part
+            ; otherwise player falls down
+            lda players_y ; load player_y into A
+            clc ; clear carry
+            adc players_velocity ; add the player velocity
+            bcc :+ ; if player_y has overflown, put it to hiding value of 240
+                lda #240 ; load 240 into A
+                ; sta player_y ; store it into player_y
+            :
+            sta players_y  ; store changes into player_y
 
-        jsr update_player_sprite ; update the player sprite
+            jsr update_player_sprite ; update the player sprite
     :
 
 end:
@@ -162,6 +166,22 @@ end:
     jsr end_screen_set_background
     jsr end_screen_draw_text
 
+    lda game_info ;Load the game info
+    and #%00000100 ;Check whether 2 player is on or off
+    cmp #%00000100
+    beq draw_2_player_end_screen ;If on, draw stuff only for 2 player game mode.
+        jmp draw_1_player_end_screen ;If on, draw stuff only for 1 player game mode.
+
+draw_1_player_end_screen:
+    jsr draw_highscore
+    jmp end
+
+draw_2_player_end_screen:
+    jsr draw_which_player_won_text
+    jsr draw_which_player_won_sprite
+    jmp end
+
+end:
     ; store that the end screen has been drawn
     lda game_info ; load game_info into A
     and #%11101111 ; set e to 0
@@ -474,4 +494,84 @@ end:
 	lda return_address
 	pha
     rts
+.endproc
+
+.proc draw_highscore
+
+rts
+.endproc
+
+.proc draw_which_player_won_text
+;Draw the PLAYER 1 WON! player text
+
+;Load and push terminator
+lda #$FF ;Load terminator
+pha ;Push
+
+ldx #PLAYER_WON_TEXT_LENGTH ;Load text length
+
+loop:
+    dex ;Decrement x
+    lda died_player ;Load into a chich player died
+    cmp #0 ;If 0, that means player 1 died so player 2 won
+    beq player_2_won ;If player 1 died go to player 2
+        lda player_1_won_text, x ;Load player 1 text
+        jmp continue_loop ;Continue loop
+
+player_2_won:
+    lda player_2_won_text, x ;Load player 2 text
+    jmp continue_loop ;Continue loop
+    
+continue_loop:
+    pha ;Push A
+    cpx #0 ;Check if we went over all the letters
+    bne loop ;If not, continue loop
+        lda #PLAYER_WON_TEXT_LB ;If we did, push the lb position on stack
+        pha
+        lda #PLAYER_WON_TEXT_HB ;push the hb position on stack
+        pha
+        jsr draw_tile_text ;Draw text
+
+rts
+.endproc
+
+.proc draw_which_player_won_sprite
+;Draw the player who won next to the text
+
+lda #0 ;Load into A 0
+
+ldx died_player ;Load into x which player died
+cpx #0 ;Check whether it is 0
+bne draw ;Is it 0, no offset needs to be given
+    lda #16 ;Add an offset for which sprites we need to acces
+    jmp draw ;Draw
+
+draw:
+tay ;Transfer the sprite offset to y
+
+;Explain once, the same for all of them just a different sprite of the character.
+lda #(PLAYER_WON_SPRITE_Y + 0) ;Load the topleft y sprite position in the screen
+sta oam + (0 * 4) + 0, y ;Store it in the sprites y
+lda #(PLAYER_WON_SPRITE_X + 0) ;Load the topleft x sprite position in the screen
+sta oam + (0 * 4) + 3, y ;Store it in the sprites x
+
+;Here an offset is added to the x, because its 2x2
+lda #(PLAYER_WON_SPRITE_Y + 0)
+sta oam + (1 * 4) + 0, y
+lda #(PLAYER_WON_SPRITE_X + 8)
+sta oam + (1 * 4) + 3, y
+
+;Here an offset is added to the y, because its 2x2
+lda #(PLAYER_WON_SPRITE_Y + 8)
+sta oam + (2 * 4) + 0, y
+lda #(PLAYER_WON_SPRITE_X + 0)
+sta oam + (2 * 4) + 3, y
+
+;Here an offset is added to the x and y, because its 2x2
+lda #(PLAYER_WON_SPRITE_Y + 8)
+sta oam + (3 * 4) + 0, y
+lda #(PLAYER_WON_SPRITE_X + 8)
+sta oam + (3 * 4) + 3, y
+
+rts
 .endproc

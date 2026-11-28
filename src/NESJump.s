@@ -164,6 +164,8 @@ enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
 sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
 
+died_player: .res 1; If 0, player 1 died, if 1 then player 2 died
+
 ;*****************************************************************
 ; RAM
 ;*****************************************************************
@@ -328,5 +330,11 @@ game_over_text:
 .byte "GAME OVER", EXCLAMATION_MARK_ADDRESS
 your_score_text:
 .byte "YOUR SCORE", COLUMN_ADDRESS, "  "
+
+player_1_won_text:
+.byte "PLAYER ", $61, " WON", COLUMN_ADDRESS
+player_2_won_text:
+.byte "PLAYER ", $62, " WON", COLUMN_ADDRESS
+
 ; press_a_to_restart_text:
 ; .byte "PRESS START TO RESTART"
