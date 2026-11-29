@@ -12,6 +12,8 @@
 		ora #%00000001 ; set B to 1
 		sta game_info ; load changes into game_info
 
+		lda game_info ; load game_info into A
+		lsr
 		lsr ; shift right to get P into carry
 		bcc :+ ; if carry is set (P = 1), jump to next :
 			; P is 1, so the game is paused
