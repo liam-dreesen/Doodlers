@@ -5,9 +5,6 @@
 .segment "CODE"
 .proc start
 
-	lda #0
-	sta available_oam
-
 	jsr intialize_specific_RAM_start_values ; setting up specific ram addresses with their needed start values
  	jsr put_palette_in_bss
 	jsr initialize_enemy_sprites

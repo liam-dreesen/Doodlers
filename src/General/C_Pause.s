@@ -1,5 +1,5 @@
 .proc pause_player_input
-    lda input_buffers ; load the input into A
+    lda input_buffer ; load the input into A
     and #PAD_START ; apply PAD_START as a mask
     cmp #PAD_START ; compare it to PAD_START
     bne notPressed ; if it's not equal, Start wasn't pressed
@@ -44,13 +44,13 @@ end:
 
    	; set sprite Y
  	; lda #PAUSE_SPRITE_Y
-	lda players_y
+	lda player_y
 	clc
 	sbc #8
  	sta oam + 0, X
     ; set sprite X
  	; lda #PAUSE_SPRITE_X
-	lda players_x
+	lda player_x
 	clc
 	adc #2
 	sta oam + 3, X

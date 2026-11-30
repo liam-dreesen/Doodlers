@@ -270,98 +270,75 @@ iterate_platforms_loop:
    rts
 .endproc
 
-.proc load_players_sprite
+.proc load_player_sprite
    ;; constants
-   PLAYER_1_PALETTE = $00
-   PLAYER_2_PALETTE = $01
+   PLAYER_PALETTE = $00
 
-   lda #PLAYER_1_PALETTE ; load player 1 palette in temp_zp_byte0 to load each sprite with
-   sta temp_zp_byte0     ; "  "
-   
-   ldx #0 ; player counter
-   ldy #(0 * 4) ; start of first sprite
-loop:
-; top left of the player's sprite
+   clc ; clear carry to not mess up calculations
+
+   ; top left of the player's sprite
    ; set sprite Y
- 	lda #255
- 	sta oam, y
-   iny
+ 	lda player_y
+   adc #0
+ 	sta oam + (0 * 4) + 0
+   ; set sprite X
+ 	lda player_x
+   adc #0
+ 	sta oam + (0 * 4) + 3
    ; set sprite tile
  	lda #0
- 	sta oam, y
-   iny
+ 	sta oam + (0 * 4) + 1
    ; set sprite palette
- 	lda temp_zp_byte0
- 	sta oam, y
-   iny
-   ; set sprite X
- 	lda #0
- 	sta oam, y
-   iny
+ 	lda #PLAYER_PALETTE
+ 	sta oam + (0 * 4) + 2
 
-; top right of the player's sprite 
+   ; top right of the player's sprite
    ; set sprite Y
- 	lda #255
- 	sta oam, y
-   iny
+ 	lda player_y
+   adc #0
+ 	sta oam + (1 * 4) + 0
+   ; set sprite X
+ 	lda player_x
+   adc #8
+ 	sta oam + (1 * 4) + 3
    ; set sprite tile
  	lda #1
- 	sta oam, y
-   iny
-   ; set sprite palette
- 	lda temp_zp_byte0
- 	sta oam, y
-   iny
-   ; set sprite X
- 	lda players_x, X
-   adc #0
- 	sta oam, y
-   iny
+ 	sta oam + (1 * 4) + 1
+    ; set sprite palette
+ 	lda #PLAYER_PALETTE
+ 	sta oam + (1 * 4) + 2
 
-; bottom left of the player's sprite
+   ; bottom left of the player's sprite
    ; set sprite Y
- 	lda #255
- 	sta oam, y
-   iny
-   ; set sprite tile
- 	lda #2
- 	sta oam, y
-   iny
-   ; set sprite palette
- 	lda temp_zp_byte0
- 	sta oam, y
-   iny
+   lda player_y
+   adc #8
+   sta oam + (2 * 4) + 0
    ; set sprite X
- 	lda players_x, X
+   lda player_x
    adc #0
- 	sta oam, y
-   iny
+   sta oam + (2 * 4) + 3
+   ; set sprite tile
+   lda #2
+   sta oam + (2 * 4) + 1
+   ; set sprite palette
+   lda #PLAYER_PALETTE
+   sta oam + (2 * 4) + 2
 
-; bottom right of the player's sprite
+   ; bottom right of the player's sprite
    ; set sprite Y
- 	lda #255
- 	sta oam, y
-   iny
-   ; set sprite tile
- 	lda #3
- 	sta oam, y
-   iny
-   ; set sprite palette
- 	lda temp_zp_byte0
- 	sta oam, y
-   iny
+   lda player_y
+   adc #8
+   sta oam + (3 * 4) + 0
    ; set sprite X
- 	lda players_x, X
-   adc #0
- 	sta oam, y
-   iny
-
-   lda #PLAYER_2_PALETTE ; loads player 2 pallette in temp_zp_byte0
-   sta temp_zp_byte0     ; "  "
-   inx ; inceases X to have player 2 logic/loaded
-   cpx #2 ; compares if player 2 was loaded
-   bne loop ; branches back to loop if not the case
+   lda player_x
+   adc #8
+   sta oam + (3 * 4) + 3
+   ; set sprite tile
+   lda #3
+   sta oam + (3 * 4) + 1
+   ; set sprite palette
+   lda #PLAYER_PALETTE
+   sta oam + (3 * 4) + 2
 
    rts
-
 .endproc

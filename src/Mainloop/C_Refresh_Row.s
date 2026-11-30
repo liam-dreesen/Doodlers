@@ -31,21 +31,7 @@
 
     ;; ppu control bit 6 has current nametable viewport is on (bits: [0-7])
 
-    ;This is needed for 2 player mode, otherwise problems!!!
-    lda game_info ; load game_info into A
-    and #%00100000 ;Check whether the game has ended
-    cmp #%00100000 
-    beq end ;If game is ended do not reload the rows
-
-    ;; check that scroll_y is a legal value
-    lda scroll_y
-    sec
-    sbc #239
-    bcc :+
-        ; if no overflow 0 -> 255 occurred -> scroll_y > 239
-        rts
-    :
-    ;; end check
+    ;; !!!!! scroll_y needs to be a legal value (0 - 239), previous checks need to happen for this !!!!!
 
     ;; check the difference between scroll
     lda last_y_scroll_value_on_refresh ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
@@ -132,7 +118,6 @@ scroll_y_division_loop:
 
     jsr buffer_nametable_row ; put new row into a buffer to then get transferred to ppu vram at vblanc
 
-end:
     rts
 .endproc
 
