@@ -246,11 +246,13 @@ skip_acceleration:
          sbc scroll_y ; substracts the new scroll_y from it so you have the difference
          bcs :+ ; if not going from 0 -> 255 (so no negative overflow)
             ;; in case of overflow (now negative number), add 240 to it 240 = height in pixels (0-239) ; e.g.: 1-239 + 240 = 2 (correct distance between)
+            pha
             clc ; clear carry before addition
             adc #240 ; now we have correct distance between ; yes 240 and not 239
+            sta do_not_use_parameter_to_pass
+            pla
          :
          sta temp_zp_byte2 ; stores it in temp_zp_byte2 to use
-         pha ; push to stack i need it for scroll moving platforms
 
          lda game_info ; loads game_info
          and #%00000100 ; masks the T bit (two player)
@@ -272,7 +274,7 @@ skip_acceleration:
       : ; here to skip to end of scroll difference stuff
          jsr add_score ; calls function to add the score according to the scroll_y increasing
          jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-         pla ; get distance scrolled back
+         lda do_not_use_parameter_to_pass
          sta temp_zp_byte2
          jsr scroll_moving_platforms
          jsr randomly_add_moving_platform
