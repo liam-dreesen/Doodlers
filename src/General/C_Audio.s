@@ -96,8 +96,8 @@ FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1
 .define FAMISTUDIO_CA65_CODE_SEGMENT CODE
 
 .include "General/Music/famistudio_ca65.s" ; famistudio sound engine
-.include "General/Music/SD_Music.s" ; music data
-.include "General/Music/SD_Sfx.s" ; sfx data
+.include "General/Music/music.s" ; music data
+.include "General/Music/sfx.s" ; sfx data
 
 ;; -- SETTINGS --
 CHANNEL_PULSE1   = FAMISTUDIO_SFX_CH0
