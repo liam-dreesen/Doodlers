@@ -7,20 +7,29 @@
 		lsr ; shift right to get B into carry
 		bcs end ; if B is 1, pause button was already pressed, so end the input
 
-		lsr ; shift right to get P into carry
-		bcs :+ ; if carry is set (P = 1), jump to next :
-			; P is 0, so show the pause sprite
-			jsr draw_pause_sprite
-			jmp :++ ; jump to 2nd next : to skip hiding
-		:
-			; P is 1, so hide the pause sprite
-			jsr hide_pause_sprite
-		:
-
 		lda game_info ; load game_info into A
 		eor #%00000010 ; toggle P
 		ora #%00000001 ; set B to 1
 		sta game_info ; load changes into game_info
+
+		lda game_info ; load game_info into A
+		lsr
+		lsr ; shift right to get P into carry
+		bcc :+ ; if carry is set (P = 1), jump to next :
+			; P is 1, so the game is paused
+			jsr draw_pause_sprite ; draw the pause sprite, beacause the game just paused
+			
+			lda #1 ; load 1 to pause the music
+			jsr famistudio_music_pause ; set the music to pause state stored in A (A = 1, so pause the music)
+
+			jmp :++ ; jump to 2nd next : to skip hiding
+		:
+			; P is 0, so the game is unpaused
+			jsr hide_pause_sprite ; hide the pause sprite, beacause the game just unpaused
+
+			lda #0 ; load 0 to unpause the music
+			jsr famistudio_music_pause ; set the music to pause state stored in A (A = 0, so unpause the music)
+		:
 
 		jmp end ; jump to end
 notPressed:
