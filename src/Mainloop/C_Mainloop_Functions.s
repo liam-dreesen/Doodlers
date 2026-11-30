@@ -433,6 +433,7 @@ end:
 
    jsr get_player_collision ; call this function to store if there is collision in the carry
    bcc end ; if carry is not set, there was no collision, so skip jumping
+      pla
       jsr player_jump
 
 end:
@@ -440,10 +441,16 @@ end:
 .endproc
 
 .proc player_jump
-
+   cmp #PLATFORM_TYPE_TRAMPOLINE
+   bne :+
+      lda #6 ; jump velocity on trampoline
+      jmp :++
+   : 
+	   lda #3 ; jump velocity normal
+   :
+   ; lda #3
    ldx current_player_logic
 
-	lda #3
 	sta players_velocity, X
 	lda #0
 	sta players_velocity_decimal, X
@@ -524,10 +531,16 @@ play_jump_sound:
    bcc no_collision ; if carry is clear (A is 0), the platform is not active, so branch to no collision
 
    ;; new code for transparent and cloud platforms
-   asl ; get first T into the carry (ATTXXXXX)
-   bcc no_collision ; if carry is clear (T is 0), the platform is not collideable, so branch to no collision
+   ; asl ; get first T into the carry (ATTXXXXX)
+   ; bcc no_collision ; if carry is clear (T is 0), the platform is not collideable, so branch to no collision
+   lda temp_zp_byte0
+   and #%01100000 ; get only the second T in A
+   cmp #PLATFORM_TYPE_TRANSPARENT
+   beq no_collision
+
    ;following in case not transparent platform
-   and #%10000000 ; get only the second T in A
+   lda temp_zp_byte0
+   and #%01100000 ; get only the second T in A
    pha ; push second T to stack, will need it later
    ;; end new code for transparent and cloud platforms
 
@@ -563,16 +576,33 @@ play_jump_sound:
       jmp no_collision ; otherwise jump to no collision
 
 collision:
-   sec ; set carry (carry = 1 means there is collision)
    pla ; get Type collideable platform back
-   beq :+
+   sta temp_zp_byte0
+   cmp #PLATFORM_TYPE_CLOUD
+   bne :+
       ;; in case platform is of type cloud (T2 == 1)
       ; KEEP IN MIND: has arguments temp_zp_byte1 = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
       jsr collide_with_cloud_platform
    :
+   
+   pla
+   sta return_address
+   pla
+   sta return_address + 1
+   
+   lda temp_zp_byte0
+   pha
+
+   lda return_address + 1
+   pha
+   lda return_address
+   pha
+
+   sec ; set carry (carry = 1 means there is collision)
    ;jmp end ; jump to end
    rts ; rts will save an instruction instead of jumping to end
 no_collision:
+   ; pha
    clc ; clear carry (carry = 0 means there is no collision)
 
    rts
