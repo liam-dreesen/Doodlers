@@ -293,20 +293,61 @@ go_over_buffer:
     lda scroll_y ; loads the scroll_y into the y position of ppu_scroll
     sta PPU_SCROLL ; actually loads the scroll_y
 
-    lda player_movement ; loads player_movement into A 
+    lda players_movement ; loads player_movement into A 
     and #%00001000 ; to check if the A bit is on or off
+    cmp #%00001000
     beq :+ ; branches of A is off, meaning no nametable scroll_y adding switch needs to happen
+        lda players_movement + 1 ; loads player_movement into A 
+        and #%00001000 ; to check if the A bit is on or off
+        cmp #%00001000
+        bne :++
+    :
         lda ppu_control_copy ; loads the copy of ppu_control into A
         eor #%00000010 ; switched which nametable is currently being added from
 	    sta PPU_CONTROL ; stores the new result into ppu_control
 	    sta ppu_control_copy ; stores a copy of ppu_control
 
-        lda player_movement ; loads player_movement into A
+        lda players_movement ; loads player_movement into A
         and #%11110111 ; sets the A bit to be 0 again bc the nametable adding got switched
-        sta player_movement ; stores updated player_movement
+        sta players_movement ; stores updated player_movement
+
+        lda players_movement + 1 ; loads player_movement into A
+        and #%11110111 ; sets the A bit to be 0 again bc the nametable adding got switched
+        sta players_movement + 1 ; stores updated player_movement
 :
     
 continue: ; continue label
     rts ; return back to the o
 
+.endproc
+
+.proc clear_background
+;Clear the background to the base value, so we dont have clutter when starting the gameplay loop.
+
+ldx #0 ;Load our loop idx 0
+
+lda PPU_STATUS ;Load the status flag
+lda #>PPU_NAMETABLE_ONE_START ;Get the high byte of where to draw
+sta PPU_ADDRESS ;Store
+lda #<PPU_NAMETABLE_ONE_START ;Get the low byte of where to draw
+sta PPU_ADDRESS ;Store
+
+lda #START_SCREEN_TILE ;Load which tile we want to write to.
+
+loop_x:
+ldy #0 ;Load into y 0, which is our Y loop
+cpx #32 ;Check if we went over all the rows
+beq end ;If so end
+    inx ;Else increment x
+    jmp loop_y ;Do the y loop
+
+loop_y:
+sta PPU_DATA ;Store our tile data in the correct position, auto increments!
+cpy #29 ;Check if we did it 30 times
+beq loop_x ;If so do back the X loop
+    iny ;If not increment y
+    jmp loop_y ;Continue the loop
+
+end:
+rts
 .endproc
