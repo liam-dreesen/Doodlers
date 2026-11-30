@@ -31,6 +31,12 @@
 
     ;; ppu control bit 6 has current nametable viewport is on (bits: [0-7])
 
+    ;This is needed for 2 player mode, otherwise problems!!!
+    lda game_info ; load game_info into A
+    and #%00100000 ;Check whether the game has ended
+    cmp #%00100000 
+    beq end ;If game is ended do not reload the rows
+
     ;; check that scroll_y is a legal value
     lda scroll_y
     sec
@@ -46,9 +52,9 @@
     sec ; setting carry before subtraction
     sbc scroll_y ; subtract to see if difference is bigger then tile-height
     bcs :+ ; if not going from 0 -> 255
-        ;; in case of overflow (now negative number), add 239 to it 239 = height in pixels (0-239)
+        ;; in case of overflow (now negative number), add 240 to it 240 = height in pixels (0-239) ; e.g.: 1-239 + 240 = 2 (correct distance between)
         clc ; clear carry before addition
-        adc #239 ; now we have correct distance between
+        adc #240 ; now we have correct distance between ; yes 240 and not 239
 :
     sec ; setting carry before subtraction
     sbc #TILE_HEIGHT ; seeing if we scrolled an entire tile height up
@@ -126,6 +132,7 @@ scroll_y_division_loop:
 
     jsr buffer_nametable_row ; put new row into a buffer to then get transferred to ppu vram at vblanc
 
+end:
     rts
 .endproc
 
