@@ -5,7 +5,7 @@
 ;;;;
 ;;;; TEMP MACROS
 ;;;;
-AMOUNT_MOVING_PLATFORMS = 13 ;; Max (inclusive) limit is 16, look at zp: moving_platforms_x_move_direction (is 2 bytes long, and thus supports 16 platforms)
+AMOUNT_MOVING_PLATFORMS = 11 ;; Max (inclusive) limit is 16, look at zp: moving_platforms_x_move_direction (is 2 bytes long, and thus supports 16 platforms)
 LENGTH_MOVING_PLATFORM = 3 ; length in tiles for one moving platform (will be the amount of sprite one moving platform takes up)
 START_SPRITE_MOVING_PLATFORM_CHR = 48 ; the tile in the chr where the moving platform's data starts
 START_SPRITE_INDEX_MOVING_PLATFORM_OAM = 24 ; reserving sprite index 20 - 22 in oam for the (first?) moving platform
@@ -247,7 +247,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;; Function that will visually scroll down every moving platform with the nametable
 ;; And update the lowest_y_pos_moving_platforms, for the min distance between moving platforms checking
 ;;;; Param:
-;;      param_to_pass: distance scrolled since last frame
+;;      temp_zp_byte2: distance scrolled since last frame
 ;;;; Modifies (this function alone):
 ;;      A, X
 ;;;; Returns:
@@ -269,7 +269,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
     ;; decrementing the lowest_y_pos_moving_platforms
     lda lowest_y_pos_moving_platforms ; updating this zp byte (for the checks when adding new moving platform)
     clc ; clear carry before addition
-    adc param_to_pass ; parameter -> distance scrolled since last frame
+    adc temp_zp_byte2 ; parameter -> distance scrolled since last frame
     bcc :+
         ; in case the adc made it overflow and lowest_y_pos_moving_platforms from $ff -> $00 -> set it too the highest value in which the distance is big enough for a new platform to be added (= MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
         lda #(MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
@@ -285,7 +285,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
         beq :++ ; if already all the way down, just skip this platform and move on to the next
             ; already have last y-pos in A
             clc ; clear carry before addition
-            adc param_to_pass ; adding the distance scrolled since last frame
+            adc temp_zp_byte2 ; adding the distance scrolled since last frame
             bcc :+
                 ; in case overflowing from $ff to $00 -> we will need to set the y-pos to $ff
                 lda #$FF
