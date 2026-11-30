@@ -15,9 +15,10 @@
 	sta nmi_ready
 
 	;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
-   jsr intialize_specific_RAM_start_values
 	jsr intialize_random_number
+   jsr intialize_specific_RAM_start_values
 	jsr reset_enemies
+   jsr randomize_moving_platforms_x_direction
    jsr load_players_sprite
 
 	ldy #0 ; Y argument (0 ? nt1 : nt2) | (nt = nametable)
@@ -239,10 +240,18 @@ skip_acceleration:
       sta scroll_y ; stores the updated scroll_y
 
       cpx scroll_y ; compares the old scroll_y with the new one to see if we scrolled one up
-      beq :+++ ; branches if we did not scroll up
+      beq end_handled_scroll_up ; branches if we did not scroll up
          txa ; transfers X to A (the old scroll_y)
          sec ; set carry for substraction
          sbc scroll_y ; substracts the new scroll_y from it so you have the difference
+         bcs :+ ; if not going from 0 -> 255 (so no negative overflow)
+            ;; in case of overflow (now negative number), add 240 to it 240 = height in pixels (0-239) ; e.g.: 1-239 + 240 = 2 (correct distance between)
+            pha
+            clc ; clear carry before addition
+            adc #240 ; now we have correct distance between ; yes 240 and not 239
+            sta do_not_use_parameter_to_pass
+            pla
+         :
          sta temp_zp_byte2 ; stores it in temp_zp_byte2 to use
 
          lda game_info ; loads game_info
@@ -265,7 +274,11 @@ skip_acceleration:
       : ; here to skip to end of scroll difference stuff
          jsr add_score ; calls function to add the score according to the scroll_y increasing
          jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-: ; here to skip the scroll difference stuff
+         lda do_not_use_parameter_to_pass
+         sta temp_zp_byte2
+         jsr scroll_moving_platforms
+         jsr randomly_add_moving_platform
+end_handled_scroll_up: ; here to skip the scroll difference stuff
 
       lda players_movement, Y ; loads player_movement into A
       and #%11111110 ; sets R to 0 bc we are NOT moving relative to the screen

@@ -3,9 +3,11 @@
 ;*****************************************************************
 
 ;;; Summary:
+;; needs to be called once at reset
 ;; will initialize some RAM with start value
 ;; in current code all zp and BSS RAM start with #00 loaded
-;; modifies: reg A value
+;; modifies: 
+;;    reg A value
 ;;; end:
 
 .proc intialize_specific_RAM_start_values
@@ -13,6 +15,8 @@
    sta last_y_scroll_value_on_refresh
    lda #255
    sta last_y_pos_prev_platform
+   lda #(MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
+   sta lowest_y_pos_moving_platforms
    rts
 .endproc
 

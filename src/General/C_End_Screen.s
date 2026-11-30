@@ -22,7 +22,7 @@
     ora #%00110000 ; set E and e to 1
     sta game_info ; store changes into game_info
 
-    lda refresh_platform_param
+    lda refresh_platform_param ; in case platform row set for refreshing in game loop -> set byte B of -BNXXXXX to not refresh (V-blanc function will ignore refreshing of row)
     and #%00111111
     sta refresh_platform_param
 

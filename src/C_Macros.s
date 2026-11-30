@@ -79,6 +79,10 @@ NAMETABLE_Y_TILES = 30
                                     ; 0 = 0%
                                     ; 255 = 100%
 
+    WEIGHT_MOVING_PLATFORM = 10 ; weight in percentage for a new moving platform to spawn (keep in mind the min distance between moving platforms and the min score needed for spawning moving platforms)
+                                    ; 0 = 0%
+                                    ; 255 = 100%
+
     ;WEIGHT_SPRING_PLATFORM = 20 ; weight in percentage for normal or cloud platform to contain a spring
                                     ; 0 = 0%
                                     ; 255 = 100%
@@ -87,6 +91,23 @@ NAMETABLE_Y_TILES = 30
 
     ; amount of rows above current viewport top to refresh tiles at (in rows, not in pixels), range: [0,32] inclusive
     PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; THIS IS NOT THE MINIMUM DISTANCE BETWEEN TILES FOR REFRESH
+
+    ;;;; MOVING PLATFORMS
+    AMOUNT_MOVING_PLATFORMS = 11 ;; Max (inclusive) limit is 16, look at zp: moving_platforms_x_move_direction (is 2 bytes long, and thus supports 16 platforms)
+    LENGTH_MOVING_PLATFORM = 3 ; length in tiles for one moving platform (will be the amount of sprite one moving platform takes up)
+    START_SPRITE_MOVING_PLATFORM_CHR = 48 ; the tile in the chr where the moving platform's data starts
+    START_SPRITE_INDEX_MOVING_PLATFORM_OAM = 24 ; reserving sprite index 20 - 22 in oam for the (first?) moving platform
+    PALETTE_MOVING_PLATFORM = 1 ; based on sprite palette defined in NESJump.s
+    OAM_ACCESS_Y_POS = 0
+    OAM_ACCESS_SPRITE = 1
+    OAM_ACCESS_PALETTE = 2
+    OAM_ACCESS_X_POS = 3
+
+    MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS = 32 ; (in pixels) ; min distance is exclusive (so as soon as the distance reaches MIN_DISTANCE_BETWEEN... + 1 a moving platform can be added)
+    MIN_SCORE_MOVING_PLATFORMS_APPEAR_HB = 0 ; high byte of min score for moving platform to appear
+
+    LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
+    ;;;;
 ;;;;;;;;;;;;;;;;;;;;;;;
 ;;;; END PLATFORMS ;;;;
 

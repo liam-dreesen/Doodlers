@@ -62,9 +62,11 @@ temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
 
+do_not_use_parameter_to_pass: .res 1
+
 return_address: .res 2
 
-platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specefy which nametable we will draw to
+platform_chosen_nametable_ppu_adress_lb: .res 1 ;Set this to specify which nametable we will draw to
 platform_chosen_nametable_ppu_adress_hb: .res 1
 is_nametable_2_used: .res 1 ;For drawing
 
@@ -163,6 +165,12 @@ enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
 enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
 ;END ENEMIES
 
+;;; moving platforms: 3 byte
+lowest_y_pos_moving_platforms: .res 1 ; byte that keeps track of the newest moving platforms y pos (if any), need this to avoid going over every platform in oam every frame (memory tradeoff is worth it)
+moving_platforms_x_move_direction: .res 2 ; 2 bytes of which each bit keeps track of a platforms X move direction: 1 means right, 0 means left
+										  ; in total 15 platforms supported -> this is a limitation on the amount of moving platforms in a single screen
+;;; end moving platforms
+
 ; APU
 sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
@@ -210,6 +218,7 @@ irq:
 .include "General/C_End_Screen.s"
 .include "General/C_Enemy.s"
 .include "General/C_Highscore.s"
+.include "General/C_MovingPlatform.s"
 .include "General/C_Pause.s"
 .include "Mainloop/C_Refresh_Row.s"
 .include "General/C_Audio.s"
@@ -355,3 +364,16 @@ highscore_text:
 .byte "HIGHSCORE", COLUMN_ADDRESS, "    "
 ; press_a_to_restart_text:
 ; .byte "PRESS START TO RESTART"
+
+;;; Reason: To avoid extra long code for checking a bit at a position held by register Y
+;;; Useage: lda bitmask, Y
+;;;			and what_ever_you_want_the_bit_out_of_at_pos_y
+bitmask:
+.byte %00000001
+.byte %00000010
+.byte %00000100
+.byte %00001000
+.byte %00010000
+.byte %00100000
+.byte %01000000
+.byte %10000000
