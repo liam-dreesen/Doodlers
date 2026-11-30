@@ -12,6 +12,8 @@
     ora #%11000000 ; set S and s to 1
     sta game_info ; store changes into game_info
 
+    jsr famistudio_music_stop
+    
     ; info needed for the selection of the buttons
     lda #0
 	sta select_info
