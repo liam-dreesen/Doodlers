@@ -5,14 +5,15 @@
 .segment "HEADER"
 INES_MAPPER = 0 ; 0 = NROM
 INES_MIRROR = 0 ; 0 = horizontal mirroring, 1 = vertical mirroring
-INES_SRAM   = 0 ; 1 = battery backed SRAM at $6000-7FFF
+INES_SRAM   = 1 ; 1 = battery backed SRAM at $6000-7FFF
 
 .byte 'N', 'E', 'S', $1A ; ID 
 .byte $02 ; 16k PRG bank count
 .byte $01 ; 8k CHR bank count
 .byte INES_MIRROR | (INES_SRAM << 1) | ((INES_MAPPER & $f) << 4)
 .byte (INES_MAPPER & %11110000)
-.byte $0, $0, $0, $0, $0, $0, $0, $0 ; padding
+.byte $01 ; 8 KB SRAM
+.byte $0, $0, $0, $0, $0, $0, $0 ; padding
 
 ;*****************************************************************
 ; VECTORS
@@ -51,15 +52,15 @@ oam: .res 256	; sprite OAM data
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
 ;;; !!!!!!!!!!!
-;;; currently used up: [99 bytes (out of 255)]
+;;; currently used up: [172 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
+
+available_oam: .res 1 ; the next available sprite (oam) spot starting at 0 to be self increased when adding a sprite
 
 temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
-
-param_to_pass: .res 1 ; to pass a parameter of choice ; pls before calling function push what was previously here to stack and after function call pull back from stack
 
 return_address: .res 2
 
@@ -80,12 +81,13 @@ platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
 
-; player position
-player_x: .res 1
-player_y: .res 1
-player_y_decimal: .res 1 ; part after the comma, used for velocity
-player_velocity: .res 1 ; players vertical, this is an unsigned int
-player_velocity_decimal: .res 1 ; player velocity decimal, (after the comma)
+; player position, first byte always player1 second player2
+current_player_logic: .res 1 ; either 0 or 1 depending on which player the logic is for (usually tranfer this value to X to do , X)
+players_x: .res 2
+players_y: .res 2
+players_y_decimal: .res 2 ; part after the comma, used for velocity
+players_velocity: .res 2 ; players vertical, this is an unsigned int
+players_velocity_decimal: .res 2 ; player velocity decimal, (after the comma)
 
 ;; player movement info byte
 ; S---ALNR (all the "-" bits can be used for anything else)
@@ -94,33 +96,45 @@ player_velocity_decimal: .res 1 ; player velocity decimal, (after the comma)
 ; L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
 ; A - 1 is switch added nametable (switches from what nametable the scroll is being added)
 ; S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
-player_movement: .res 1 ; use this variable to change player's movement behaviour
-player_jump_timer: .res 1 ; timer to track how long does the player move along the screen
+players_movement: .res 2 ; use this variable to change player's movement behaviour
 
 ; input
-input_buffer: .res 1 ; the input values from the controller
-
+input_buffers: .res 2 ; the input values from the controllers, first byte player 1 second player 2
+old_input_buffers: .res 2 ; the old player input from previous frame
 
 ; FOR DEBUGGING
 counter: .res 1 ; put any number to be displayed on the counter in hex
 
 score: .res 2
+score_digits_base_10: .res 2;Used to get the digits of score or highscore in base 10
 score_copy: .res 2 ; copy of the score for calculations
 score_mod10: .res 1 ; used to store the remainder when dividing by 10
 
-
-game_info: .res 1 ; SsEe--PB:
+game_info: .res 1 ; SsEe-TPB:
 ;;                  	B - is pause button pressed
 ;;                  	P - is game paused
+;;						T - two player mode active
 ;;                  	e - is end screen needed to be drawn
 ;;                  	E - is end screen active
 ;;                  	s - is start screen needed to be drawn
 ;;                  	S - is start screen active
 
+select_info: .res 1 ; ----SXXX
+;						X - position of which button we are on: first, second, third option/position
+;						X - "  "
+;						X - "  "
+;						S - switch to new position ( turns then all into a | and then the correct one into a > )(gets turned off again afterwards)
+;						/ - 
+;						/ - 
+;						/ - 
+;						/ - 
+
+selection_buttons_positions: .res 16 ; first stored the HB then LB
+selection_buttons_amount: .res 1 ; amount if buttons active in scene
 
 ;;; refreshing platforms at runtime:
 last_y_scroll_value_on_refresh: .res 1 ; keeps previous frames y scroll value, the difference between the last and current y value gets checked if new platform row refresh needed
-refresh_platform_param: .res 1 ; -BNIIIII :
+refresh_platform_param: .res 1 ; -BNIIIII : 
 ;;                                  B: is refreshing needed: (!= 0 ? yes : no)
 ;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
 ;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
@@ -158,12 +172,23 @@ moving_platforms_x_move_direction: .res 2 ; 2 bytes of which each bit keeps trac
 sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
 
+died_player: .res 1; If 0, player 1 died, if 1 then player 2 died
+enemy_jitter_frame_count: .res 1; holds wether the enemy jitters this frame or not.
+
 ;*****************************************************************
 ; RAM
 ;*****************************************************************
 
 .segment "BSS"
 palette: .res 32 ;Current palette
+
+;*****************************************************************
+; SRAM
+;*****************************************************************
+
+.segment "SAVE"
+init_text: .res 4 ;Used to initialize the sram, to check whther it is the first start up or nor.
+highscore: .res 2 ;Holds the highscore
 
 ;*****************************************************************
 ; Interrupt
@@ -189,6 +214,7 @@ irq:
 .include "General/C_Score.s"
 .include "General/C_End_Screen.s"
 .include "General/C_Enemy.s"
+.include "General/C_Highscore.s"
 .include "General/C_MovingPlatform.s"
 .include "General/C_Pause.s"
 .include "Mainloop/C_Refresh_Row.s"
@@ -242,6 +268,8 @@ clear_ram:
 
 	;THIS IS ADDED SO WE START WITH THE START SCREEN
 	jsr activate_start_screen
+	;THIS IS ADDED TO INITIALIZE THE SRAM
+	jsr initialize_sram
 
 	;HIDE all sprites offscreen at Y = 255
 	lda #255
@@ -304,12 +332,33 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
 ; start_screen_text:
+
+start_screen_butons_row_1: .byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "
+start_screen_butons_row_2: .byte $81, $40, $40, 'S', 'O', 'L', 'O', $40, $40, $73 ; ">  SOLO  |"
+start_screen_butons_row_3: .byte $74, $80, $80, $80, $80, $80, $80, $80, $80, $75 ; "'========'"
+start_screen_butons_row_4: .byte $72, $40, 'B', 'A', 'T', 'T', 'L', 'E', $40, $73 ; "| BATTLE |"
+start_screen_butons_row_5: .byte $74, $71, $71, $71, $71, $71, $71, $71, $71, $75 ; "'--------'"
+
+end_screen_butons_row_1: .byte      $70, $70, $70, $70, $70, $70, $70, $70 		; " ________ "
+end_screen_butons_row_2: .byte $81, $40, 'R', 'E', 'P', 'L', 'A', 'Y', $40, $73 ; "> REPLAY |"
+end_screen_butons_row_3: .byte $74, $80, $80, $80, $80, $80, $80, $80, $80, $75 ; "'========'"
+end_screen_butons_row_4: .byte $72, $40, $40, 'H', 'O', 'M', 'E', $40, $40, $73 ; "|  HOME  |"
+end_screen_butons_row_5: .byte $74, $71, $71, $71, $71, $71, $71, $71, $71, $75 ; "'--------'"
+
 press_start_text:
 .byte "PRESS  START"
 game_over_text:
 .byte "GAME OVER", EXCLAMATION_MARK_ADDRESS
 your_score_text:
 .byte "YOUR SCORE", COLUMN_ADDRESS, "  "
+
+player_1_won_text:
+.byte "PLAYER ", $61, " WON", COLUMN_ADDRESS
+player_2_won_text:
+.byte "PLAYER ", $62, " WON", COLUMN_ADDRESS
+
+highscore_text:
+.byte "HIGHSCORE", COLUMN_ADDRESS, "    "
 ; press_a_to_restart_text:
 ; .byte "PRESS START TO RESTART"
 

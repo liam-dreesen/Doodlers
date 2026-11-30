@@ -13,7 +13,6 @@ mainloop:
  	bne mainloop
 
 	jsr famistudio_update
-
     jsr input_buffer_setup ; calls the function that gets the controller input
 
     ;Code here
@@ -23,8 +22,7 @@ mainloop:
 	; beq :+
 	bcc :+
 		;START SCREEN CODE HERE
-		jsr update_random_seed_start_screen ;Updates the random seed based on the frames
-		jsr start_gameplay_loop_player_input ;This goes to gameplay loop if A is pressed
+		jsr update_start_screen
 		jmp endLoop
 	:
     
@@ -55,7 +53,7 @@ update_code:
 
 continue_update_player:
 
-	jsr update_player
+	jsr update_players
 	jsr enemy_update
 
 endLoop:
