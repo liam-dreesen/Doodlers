@@ -150,6 +150,7 @@ enemies_temp_2: .res 1; Used as a temporary byte for calculations
 enemies_initialize_oam_adress: .res 2; This holds the oam adress I will write to for the enemies
 
 enemies_in_scene: .res 1 ;xxxx x321 -> the numbers if 1 means the enemy is active in scene.
+enemies_in_scene_last: .res 1
 must_enemies_reverse_walk: .res 1 ;xxxx x321 -> decides whether to move left to right or right to left
 enemies_old_scroll: .res 1 ;Holds the old scroll data, to move the enemies down
 

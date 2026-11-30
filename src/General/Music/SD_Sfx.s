@@ -8,6 +8,7 @@ sounds:
 @ntsc:
 	.word @sfx_ntsc_jump
 	.word @sfx_ntsc_death
+	.word @sfx_ntsc_enemy
 
 @sfx_ntsc_jump:
 	.byte $81,$6c,$82,$02,$80,$3f,$89,$f0,$01,$81,$58,$01,$81,$44,$01,$81
@@ -15,5 +16,11 @@ sounds:
 	.byte $81,$cc,$01,$81,$b8,$01,$81,$a4,$01,$81,$93,$01,$00
 @sfx_ntsc_death:
 	.byte $8a,$0f,$89,$37,$0f,$8a,$0e,$10,$8a,$0d,$31,$00
+@sfx_ntsc_enemy:
+	.byte $8a,$01,$89,$3f,$01,$8a,$00,$02,$8a,$0f,$01,$8a,$0e,$02,$8a,$0d
+	.byte $01,$8a,$0c,$01,$8a,$0d,$01,$8a,$0e,$02,$8a,$0f,$01,$8a,$00,$02
+	.byte $8a,$01,$03,$8a,$00,$02,$8a,$0f,$01,$8a,$0e,$02,$8a,$0d,$01,$8a
+	.byte $0c,$01,$8a,$0d,$01,$8a,$0e,$02,$8a,$0f,$01,$8a,$00,$02,$8a,$01
+	.byte $01,$00
 
 .export sounds
