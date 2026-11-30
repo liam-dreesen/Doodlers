@@ -43,6 +43,8 @@ update_code:
 	lsr ; shift right to get B into carry
 	lsr ; shift right to get P into carry
 	bcs endLoop ; if P is 0, the game is paused so branch to endLoop
+	
+	jsr handle_enemy_sound
 
 	jsr update_score ; update the score
 	

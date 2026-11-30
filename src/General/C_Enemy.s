@@ -223,6 +223,7 @@ beq set_enemy_active ;If so, set the current bit to 1
 set_enemy_active:
 sta enemies_temp ;We put the byte we will AND with in a temporary
 lda enemies_in_scene ;We load the byte which holds which enemies are active
+sta enemies_in_scene_last
 eor enemies_temp ;We AND it with the shifted but in our temp
 sta enemies_in_scene ;We store it back into the byte
 jsr reset_enemy
@@ -841,3 +842,18 @@ end:
 rts
 .endproc
 
+.proc handle_enemy_sound
+    lda enemies_in_scene_last
+	eor enemies_in_scene
+	beq end
+		ldx #CHANNEL_NOISE
+		lda enemies_in_scene
+		
+		lda #ENEMY_SOUND_INDEX
+		jsr play_sfx
+		
+		lda enemies_in_scene
+		sta enemies_in_scene_last
+end:
+    rts
+.endproc

@@ -108,6 +108,7 @@ CHANNEL_NOISE    = FAMISTUDIO_SFX_CH3
 ; To know which sound has which index, look in General/Music/sfx.s
 PLAYER_JUMP_SOUND_INDEX = 0
 PLAYER_DEATH_SOUND_INDEX = 1
+ENEMY_SOUND_INDEX = 2
 
 .proc init_sfx
     ldx #<sounds ; load lb of sounds into X
