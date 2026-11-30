@@ -255,7 +255,7 @@ LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
 ;;;; Called functions within:
 ;;      None
 ;;;; Needs:
-;;      param (see above)
+;;      temp_zp_byte2
 ;;      lowest_y_pos_moving_platforms (at startup set to MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS (see C_StartFunctions.s -> intialize_specific_RAM_start_values))
 ;;      MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS
 ;;      START_SPRITE_INDEX_MOVING_PLATFORM_OAM
