@@ -93,7 +93,7 @@ NAMETABLE_Y_TILES = 30
     PLATFORM_REFRESH_Y_ROW_OFFSET = 5 ; THIS IS NOT THE MINIMUM DISTANCE BETWEEN TILES FOR REFRESH
 
     ;;;; MOVING PLATFORMS
-    AMOUNT_MOVING_PLATFORMS = 11 ;; Max (inclusive) limit is 16, look at zp: moving_platforms_x_move_direction (is 2 bytes long, and thus supports 16 platforms)
+    AMOUNT_MOVING_PLATFORMS = 4 ;; Max (inclusive) limit is 16, look at zp: moving_platforms_x_move_direction (is 2 bytes long, and thus supports 16 platforms)
     LENGTH_MOVING_PLATFORM = 3 ; length in tiles for one moving platform (will be the amount of sprite one moving platform takes up)
     START_SPRITE_MOVING_PLATFORM_CHR = 48 ; the tile in the chr where the moving platform's data starts
     START_SPRITE_INDEX_MOVING_PLATFORM_OAM = 24 ; reserving sprite index 20 - 22 in oam for the (first?) moving platform

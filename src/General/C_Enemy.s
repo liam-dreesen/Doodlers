@@ -665,9 +665,9 @@ bottom_right_offset: ;LOOK AT top_left_offset
     ;End adding the offset.
 
 check_collision:
-txa ;Transfer my x loop idx to A
-pha ;Push
 tya ;Transfer my y loop idx to A
+pha ;Push
+txa ;Transfer my x loop idx to A
 pha ;Push
 
 ldx #0 ;Load a new x idx
@@ -717,13 +717,25 @@ player_loop:
                     :
                         stx current_player_logic ;Store which player we are going over
                         jsr player_jump ;Let the player jump
+
+                        pla ;Pull the x loop 
+                        tax ;Transfer a to x
+                        dex ;Decrement because count starts at loop idx
+                
+                        lda #240
+                        sta enemies_y_pos, x
+
+                        inx
+                        txa
+                        pha
+
                         jmp next_player_loop ;Continue to next player
 
 continue:
     pla ;Pop back from the stack
-    tay ;Transfer this to Y which is a loop idx
-    pla ;Pop back from the stack
     tax ;Transfer this to X which is a loop idx
+    pla ;Pop back from the stack
+    tay ;Transfer this to Y which is a loop idx
 
     iny ;increment our sprite index
 
