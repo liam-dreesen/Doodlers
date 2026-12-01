@@ -92,11 +92,6 @@ loop:
 
 .proc velocity_handling
 
-   lda player_y ; keeping the current player_y for collision checking
-   sta previous_players_y
-   lda player_y + 1
-   sta previous_players_y + 1
-
    ldy current_player_logic
 
    GRAVITY = 15 ; this is on the decimal so the fastest you can accelatate down is 256 aka 1 pixel a frame
@@ -256,6 +251,9 @@ skip_acceleration:
             adc #240 ; now we have correct distance between ; yes 240 and not 239
             sta do_not_use_parameter_to_pass
             pla
+            jmp :++
+         :
+         sta do_not_use_parameter_to_pass
          :
          sta temp_zp_byte2 ; stores it in temp_zp_byte2 to use
 
@@ -484,7 +482,8 @@ play_jump_sound:
    ldy current_player_logic
 
    ;; constants
-   PLAYER_WIDTH = 12 ; player width in pixels (not 16, because player sprite's body is only 12 pixels, other 4 are for the mouth)
+   ; moved to macros
+   ;PLAYER_WIDTH = 12 ; player width in pixels (not 16, because player sprite's body is only 12 pixels, other 4 are for the mouth)
    PLATFORM_WIDTH = 24 ; platform width in pixels (3 tiles, so 8 * 3 = 24)
 
    lda players_movement, y ; load player_movement into A
@@ -591,7 +590,11 @@ collision:
    ;jmp end ; jump to end
    rts ; rts will save an instruction instead of jumping to end
 no_collision:
-   clc ; clear carry (carry = 0 means there is no collision)
+   ; in case no collision from nametable platforms happened
+   ; check collision with moving platforms
+   jsr collided_with_moving_platform
+   ;clc
+   ; no need to set or clear carry, collided_with_moving_platform already does this
 
    rts
 
