@@ -90,6 +90,7 @@ players_y: .res 2
 players_y_decimal: .res 2 ; part after the comma, used for velocity
 players_velocity: .res 2 ; players vertical, this is an unsigned int
 players_velocity_decimal: .res 2 ; player velocity decimal, (after the comma)
+previous_players_y: .res 2 ; used for accurate collision
 
 ;; player movement info byte
 ; S---ALNR (all the "-" bits can be used for anything else)

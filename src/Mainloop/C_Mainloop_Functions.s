@@ -92,6 +92,11 @@ loop:
 
 .proc velocity_handling
 
+   lda player_y ; keeping the current player_y for collision checking
+   sta previous_players_y
+   lda player_y + 1
+   sta previous_players_y + 1
+
    ldy current_player_logic
 
    GRAVITY = 15 ; this is on the decimal so the fastest you can accelatate down is 256 aka 1 pixel a frame

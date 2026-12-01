@@ -551,11 +551,50 @@
         ;; We will go over the loop as many times as in LENGHT_MVING_PLATFORM so we cover all the sprites of the moving platform
         iny
         cpy #LENGTH_MOVING_PLATFORM
-        bcc moving_platform_sprite_loop ; carry set if X >= length of moving platform
+        bcc moving_platform_sprite_loop ; carry set if Y >= length of moving platform
 
     pla
     tax ; restoring X, needed as index for the oam in update_x_pos_moving_platforms, from stack
     pla
     tay ; retoring Y, current moving platform index
+    rts
+.endproc
+
+;; to be called only when going down
+.proc collided_with_moving_platform
+    ldx #0 ; iterator for player
+    ldy #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4) ; iterator for moving platform
+    player_loop:
+        platforms_loop:
+            stx temp_zp_byte0 ; platform y
+            lda player_y, X
+            cmp temp_zp_byte0
+            bcc end_platforms_loop ; in case player y < platform y
+                ; in case player is below platform (player y >= platform y)
+                lda previous_players_y, X
+                cmp temp_zp_byte0
+                bcs end_platforms_loop ; in case previous player y >= platform y
+                    ; in case player was above platform previous frame (previous player y < platform y)
+                    ; here we have collision if the platform were to be an entire row
+                    ; so we still need to check the x pos of the player to the moving platform
+            
+            end_platforms_loop:
+                tya
+                clc
+                adc #(4 * LENGTH_MOVING_PLATFORM) ; go to next platforms first sprite y pos
+                cpy #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + LENGTH_MOVING_PLATFORM * AMOUNT_MOVING_PLATFORMS * 4 - (LENGTH_MOVING_PLATFORM - 1) * 4) ; compares to the sprite index just after the first sprite of the last moving platform
+                bcc platforms_loop
+
+        end_player_loop:
+            lda game_info
+            and #%00000100 ; get the game mode out of game_info -> A == 0 in single player
+            bne :+
+                ; in case single player
+                rts
+            :
+            inx
+            cpx #2
+            bcc player_loop ; in case X < 2
+
     rts
 .endproc
