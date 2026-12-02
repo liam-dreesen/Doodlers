@@ -551,11 +551,115 @@
         ;; We will go over the loop as many times as in LENGHT_MVING_PLATFORM so we cover all the sprites of the moving platform
         iny
         cpy #LENGTH_MOVING_PLATFORM
-        bcc moving_platform_sprite_loop ; carry set if X >= length of moving platform
+        bcc moving_platform_sprite_loop ; carry set if Y >= length of moving platform
 
     pla
     tax ; restoring X, needed as index for the oam in update_x_pos_moving_platforms, from stack
     pla
     tay ; retoring Y, current moving platform index
+    rts
+.endproc
+
+;;;;;; Summary:
+;; Function to be called within get_player_collision
+;; Will check collision with moving platform
+;;;; Param:
+;;      current_player_logic
+;;;; Returns:
+;;      C -> set if collision ocurred, cleared if no collision ocurred in the frame
+;;;; Modifies:
+;;      temp_zp_byte0
+;;      A, X, Y
+;;;; Called functions:
+;;      None
+;;;; Needs:
+;;      current_player_logic
+;;      START_SPRITE_INDEX_MOVING_PLATFORM_OAM
+;;      PLAYER_HEIGHT
+;;      LENGTH_MOVING_PLATFORM
+;;      TILE_HEIGHT
+;;      PLAYER_WIDTH
+;;      AMOUNT_MOVING_PLATFORMS
+;;;; Extra:
+;;      Only to be called from within get_player_collision
+;;;;;; End Summary
+.proc collided_with_moving_platform
+    ldx current_player_logic ; sets the current player offset for use in players_y and x to do lda players_y, X
+    ldy #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4) ; iterator for moving platform
+    platforms_loop:
+        lda oam, Y
+        cmp #240
+        bcc :+
+            ; in case platform Y is off screen (>= 240)
+            jmp end_platforms_loop
+        :
+        sec 
+        sbc #PLAYER_HEIGHT ; subtracting player height to collide with bottom player, given players_y is the top of the players
+        bcs :+
+            ; carry clear in case of overflow
+            jmp end_platforms_loop
+        :
+        sta temp_zp_byte0 ; platform y
+        lda players_y, X
+        cmp temp_zp_byte0
+        bcc end_platforms_loop
+            ; in case player is below platform (player y >= platform y)
+            sec
+            sbc temp_zp_byte0 ; player y - platform y to get distance between player bottom and platform top
+            cmp #(TILE_HEIGHT + 1)
+            bcs end_platforms_loop ; in case previous distance between > height platform
+                ; in case player was above platform previous frame (previous player y < platform y)
+                ; here we have collision if the platform were to be an entire row
+                ; so we still need to check the x pos of the player to the moving platform
+                iny ; get y to point to left x of platform
+                iny
+                iny
+                lda oam, Y ; get x pos moving platform that is collideable (based on y pos)
+                sta temp_zp_byte0 ; store x pos of moving platform into temp_zp0
+                cmp players_x, X ; compare to player_x
+                bcs :+ ; carry set if player x <= moving platform x
+                    ; case: platform left of player
+                    lda players_x, X ; load player_x into A
+                    sec
+                    sbc temp_zp_byte0 ; subtract platform x stored in temp_zp_byte0
+                    cmp #(LENGTH_MOVING_PLATFORM * TILE_HEIGHT + 1) ; compare to platform width when the platform is to the left (+1 because we need <=)
+                    bcc collision ; branch to collision if x difference is less than the platform's width
+                    jmp no_collision ; otherwise jump to no collision
+                :
+                    ; case: platform right of player
+                    sec
+                    sbc players_x, X ; subtract player_x from platform x
+                    cmp #(PLAYER_WIDTH + 1) ; compare to player width when the platform is to the right
+                    bcs no_collision ; branch to no collision if x difference is greater than the player's width
+                collision:
+                    ; in case of colliding
+                    sec ; set return value to collided
+                    rts
+                no_collision:
+                    dey ; point back to y pos moving platform
+                    dey
+                    dey
+        
+        end_platforms_loop:
+            tya
+            clc
+            adc #(4 * LENGTH_MOVING_PLATFORM) ; go to next platforms first sprite y pos
+            tay
+            cpy #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + LENGTH_MOVING_PLATFORM * AMOUNT_MOVING_PLATFORMS * 4 - (LENGTH_MOVING_PLATFORM - 1) * 4) ; compares to the sprite index just after the first sprite of the last moving platform
+            bcc platforms_loop
+
+        ; end_player_loop:
+        ;     lda game_info
+        ;     and #%00000100 ; get the game mode out of game_info -> A == 0 in single player
+        ;     bne :+
+        ;         ; in case single player
+        ;         clc ; set return value to not collided
+        ;         rts
+        ;     :
+        ;     inx
+        ;     cpx #2
+        ;     bcc player_loop ; in case X < 2
+
+    clc ; set return value to not collided
     rts
 .endproc

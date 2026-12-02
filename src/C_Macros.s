@@ -43,6 +43,9 @@ ATRIBUTE_TABLE_AMOUNT = 64
 NAMETABLE_X_TILES = 32
 NAMETABLE_Y_TILES = 30
 
+PLAYER_HEIGHT = 16
+PLAYER_WIDTH = 12 ; player width in pixels (not 16, because player sprite's body is only 12 pixels, other 4 are for the mouth)
+
 ;;;;;;;;;;;;;;;;;;;
 ;;;; PLATFORMS ;;;;
 ;;;;;;;;;;;;;;;;;;;
@@ -79,7 +82,7 @@ NAMETABLE_Y_TILES = 30
                                     ; 0 = 0%
                                     ; 255 = 100%
 
-    WEIGHT_MOVING_PLATFORM = 10 ; weight in percentage for a new moving platform to spawn (keep in mind the min distance between moving platforms and the min score needed for spawning moving platforms)
+    WEIGHT_MOVING_PLATFORM = 255 ; weight in percentage for a new moving platform to spawn (keep in mind the min distance between moving platforms and the min score needed for spawning moving platforms)
                                     ; 0 = 0%
                                     ; 255 = 100%
 
