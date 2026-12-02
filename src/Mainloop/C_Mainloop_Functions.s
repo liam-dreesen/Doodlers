@@ -609,6 +609,7 @@ no_collision:
 ;; !!! HOW TO USE !!!
 ;; Put the world y position into temp_zp_byte0 before calling this function!!!
 ;; Index of the platform on this world y position will be pushed to stack and can be pulled after this function was called
+;; !!!!!!!! IMPORTANT: THIS FUNCTION IS REUSED FOR PLATFROM REFRESHING, PLS KEEP IN THIS IN MIND IN CASE YOU CHANGE IT !!!!!!!
 .proc get_platform_index_at_y
 
    lda temp_zp_byte0 ; load platform's world y position from temp_zp_byte0
