@@ -11,8 +11,8 @@
 ;;; end:
 
 .proc intialize_specific_RAM_start_values
-   lda #239
-   sta last_y_scroll_value_on_refresh
+   lda #29
+   sta last_y_grid_value_on_refresh
    lda #255
    sta last_y_pos_prev_platform
    lda #(MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
