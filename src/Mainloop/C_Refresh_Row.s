@@ -24,6 +24,7 @@
 ;;    ppu_control_copy: second to last byte: to see which nametable is currently in use
 ;; Needs: 
 ;;      last_y_grid_value_on_refresh
+;;      refresh_platform_param (-BNIIIII)
 ;;      PLATFORM_REFRESH_ROW_Y_OFFSET (!! in rows not in pixels !!)
 ;;      TILE_HEIGHT
 ;;;; end
@@ -31,6 +32,14 @@
 .proc update_new_platform_runtime
 
     ;; ppu control bit 6 has current nametable viewport is on (bits: [0-7])
+
+    ;; check if a row is not already setup for refreshing at vblanc
+    lda refresh_platform_param
+    and #%01000000 ; -BNIIIII (be being flag if refresh is needed)
+    beq :+
+        ; in case B is set -> row already set for refreshing and this function has to wait till next frame
+        rts
+    :
 
     ;; check that scroll_y is a legal value
     lda scroll_y
