@@ -275,12 +275,18 @@ skip_acceleration:
                adc temp_zp_byte2 ; adds the scroll_y difference
                sta players_y ; stores updated player 1 y
       : ; here to skip to end of scroll difference stuff
-         jsr add_score ; calls function to add the score according to the scroll_y increasing
-         jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-         lda do_not_use_parameter_to_pass
-         sta temp_zp_byte2
-         jsr scroll_moving_platforms
-         jsr randomly_add_moving_platform
+
+         ;This is needed for 2 player mode, otherwise problems!!!
+         lda game_info ; load game_info into A
+         and #%00100000 ;Check whether the game has ended
+         cmp #%00100000 
+         beq end_handled_scroll_up ;If game is ended do not reload the rows
+            jsr add_score ; calls function to add the score according to the scroll_y increasing
+            jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
+            lda do_not_use_parameter_to_pass
+            sta temp_zp_byte2
+            jsr scroll_moving_platforms
+            jsr randomly_add_moving_platform
 end_handled_scroll_up: ; here to skip the scroll difference stuff
 
       lda players_movement, Y ; loads player_movement into A
@@ -584,7 +590,7 @@ collision:
    pla ; get Type collideable platform back
    beq :+
       ;; in case platform is of type cloud (T2 == 1)
-      ; KEEP IN MIND: has arguments temp_zp_byte1 = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
+      ; KEEP IN MIND: has arguments X = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
       jsr collide_with_cloud_platform
    :
    ;jmp end ; jump to end
@@ -603,6 +609,7 @@ no_collision:
 ;; !!! HOW TO USE !!!
 ;; Put the world y position into temp_zp_byte0 before calling this function!!!
 ;; Index of the platform on this world y position will be pushed to stack and can be pulled after this function was called
+;; !!!!!!!! IMPORTANT: THIS FUNCTION IS REUSED FOR PLATFROM REFRESHING, PLS KEEP IN THIS IN MIND IN CASE YOU CHANGE IT !!!!!!!
 .proc get_platform_index_at_y
 
    lda temp_zp_byte0 ; load platform's world y position from temp_zp_byte0

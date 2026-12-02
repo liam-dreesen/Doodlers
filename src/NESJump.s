@@ -135,7 +135,7 @@ selection_buttons_positions: .res 16 ; first stored the HB then LB
 selection_buttons_amount: .res 1 ; amount if buttons active in scene
 
 ;;; refreshing platforms at runtime:
-last_y_scroll_value_on_refresh: .res 1 ; keeps previous frames y scroll value, the difference between the last and current y value gets checked if new platform row refresh needed
+last_y_grid_value_on_refresh: .res 1 ; keeps the last y tile index of a refreshed platform row (needed for refreshing platforms at runtime)
 refresh_platform_param: .res 1 ; -BNIIIII : 
 ;;                                  B: is refreshing needed: (!= 0 ? yes : no)
 ;;                                  N: at what nametable: (== 0 ? nt1 : nt2)

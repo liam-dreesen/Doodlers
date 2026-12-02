@@ -647,19 +647,6 @@
             tay
             cpy #(START_SPRITE_INDEX_MOVING_PLATFORM_OAM * 4 + LENGTH_MOVING_PLATFORM * AMOUNT_MOVING_PLATFORMS * 4 - (LENGTH_MOVING_PLATFORM - 1) * 4) ; compares to the sprite index just after the first sprite of the last moving platform
             bcc platforms_loop
-
-        ; end_player_loop:
-        ;     lda game_info
-        ;     and #%00000100 ; get the game mode out of game_info -> A == 0 in single player
-        ;     bne :+
-        ;         ; in case single player
-        ;         clc ; set return value to not collided
-        ;         rts
-        ;     :
-        ;     inx
-        ;     cpx #2
-        ;     bcc player_loop ; in case X < 2
-
     clc ; set return value to not collided
     rts
 .endproc
