@@ -466,18 +466,18 @@ end:
 .endproc
 
 .proc player_jump
-   cmp #PLATFORM_TYPE_TRAMPOLINE
-   bne :+
-      lda #PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX ; load player trampoline jump sound index into A
-      pha ; push into onto the stack
-      lda #6 ; jump velocity on trampoline
-      jmp :++
-   : 
-      lda #PLAYER_JUMP_SOUND_INDEX ; load player jump sound index into A
-      pha ; push into onto the stack
-	   lda #3 ; jump velocity normal
-   :
-   ; lda #3
+   ; cmp #PLATFORM_TYPE_TRAMPOLINE
+   ; bne :+
+   ;    lda #PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX ; load player trampoline jump sound index into A
+   ;    pha ; push into onto the stack
+   ;    lda #6 ; jump velocity on trampoline
+   ;    jmp :++
+   ; : 
+   ;    lda #PLAYER_JUMP_SOUND_INDEX ; load player jump sound index into A
+   ;    pha ; push into onto the stack
+	;    lda #3 ; jump velocity normal
+   ; :
+   lda #3
    ldx current_player_logic
 
 	lda #3
@@ -489,8 +489,8 @@ end:
 	sta players_movement, X
 
 play_jump_sound:
-   ; lda #PLAYER_JUMP_SOUND_INDEX
-   pla ; pull the sound index from the stack into A
+   lda #PLAYER_JUMP_SOUND_INDEX
+   ; pla ; pull the sound index from the stack into A
    ldx #FAMISTUDIO_SFX_CH2 ; load the sound channel
    jsr play_sfx ; play the sound effect
 
