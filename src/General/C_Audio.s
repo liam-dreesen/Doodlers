@@ -100,15 +100,17 @@ FAMISTUDIO_CFG_SMOOTH_VIBRATO = 1
 .include "General/Music/SD_Sfx.s" ; sfx data
 
 ;; -- SETTINGS --
-CHANNEL_PULSE1   = FAMISTUDIO_SFX_CH0
-CHANNEL_PULSE2   = FAMISTUDIO_SFX_CH1
-CHANNEL_TRIANGLE = FAMISTUDIO_SFX_CH2
-CHANNEL_NOISE    = FAMISTUDIO_SFX_CH3
+SOUND_CHANNEL0 = FAMISTUDIO_SFX_CH0
+SOUND_CHANNEL1 = FAMISTUDIO_SFX_CH1
+SOUND_CHANNEL2 = FAMISTUDIO_SFX_CH2
+SOUND_CHANNEL3 = FAMISTUDIO_SFX_CH3
 ;; -- SOUNDS INDECIES --
 ; To know which sound has which index, look in General/Music/sfx.s
 PLAYER_JUMP_SOUND_INDEX = 0
 PLAYER_DEATH_SOUND_INDEX = 1
 ENEMY_SOUND_INDEX = 2
+PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX = 3
+CLOUD_DISAPPEAR_SOUND_INDEX = 4
 
 .proc init_sfx
     ldx #<sounds ; load lb of sounds into X
@@ -117,11 +119,11 @@ ENEMY_SOUND_INDEX = 2
 .endproc
 ;; HOT TO USE!
 ; 1. Load sfx index into A
-; 2. Load channel using CHANNEL_... (CHANNEL_PULSE1, etc.) into X
+; 2. Load channel using SOUND_CHANNEL... (example: SOUND_CHANNEL0, SOUND_CHANNEL3) into X
 ; 3. Call play_sfx
 ; Example:
 ;     lda #PLAYER_JUMP_SOUND_INDEX
-;     ldx #CHANNEL_PULSE1
+;     ldx #SOUND_CHANNEL0
 ;     jsr play_sfx
 .proc play_sfx ; redirect function to famistudio_sfx_play
     jsr famistudio_sfx_play ; play sound of the given index

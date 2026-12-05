@@ -321,5 +321,11 @@ put_tile_in_row_loop:
     adc temp_zp_byte2 ; we now have the correct -BNIIIII in A
     sta refresh_platform_param ; vblanc function will check this as well
     jsr buffer_nametable_row ; setup buffer
+
+play_cloud_sound:
+    lda #CLOUD_DISAPPEAR_SOUND_INDEX
+    ldx #SOUND_CHANNEL1
+    jsr play_sfx
+    
     rts
 .endproc
