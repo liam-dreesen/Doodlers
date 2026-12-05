@@ -8,7 +8,7 @@
     jsr famistudio_music_stop
     
     lda #PLAYER_DEATH_SOUND_INDEX
-    ldx #CHANNEL_NOISE
+    ldx #SOUND_CHANNEL0
     jsr play_sfx
 
     ;put player on top of the screen
