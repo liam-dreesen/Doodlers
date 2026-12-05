@@ -264,6 +264,11 @@ put_tile_in_row_loop:
                 lda #(TILE_INDEX_START_CLOUD_PLATFORM - 1) ; -1 because y goes from 1 to 3
                 jmp put_in_buffer
             :
+            cmp #PLATFORM_TYPE_TRAMPOLINE
+            bne :+
+                lda #(TILE_INDEX_START_TRAMPOLINE_PLATFORM - 1) ; -1 because y goes from 1 to 3
+                jmp put_in_buffer
+            :
             ;;;; DEBUG
             lda #255 ; in case TT didn't match then start index will start with debug symbol tile (index 0)
             ;;;; END DEBUG

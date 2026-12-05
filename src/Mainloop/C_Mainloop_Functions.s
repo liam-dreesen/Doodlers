@@ -239,37 +239,11 @@ skip_acceleration:
       sta scroll_y ; stores the updated scroll_y
 
       cpx scroll_y ; compares the old scroll_y with the new one to see if we scrolled one up
-      beq end_handle_scrolled_up ; branches if we did not scroll up
-         ;; check that scroll_y is a legal value
-         lda scroll_y
-         sec
-         sbc #239
-         bcc :+
-            ; if no overflow 0 -> 255 occurred -> scroll_y > 239
-            brk ; scroll_y cannot be bigger then 239
-            rts
-         :
-         ;; end check
-
-         ;; setting the distance scrolled since last frame into the parameter to be passed: temp_zp_byte2
-         ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
-         txa ; setting last scroll value to A 
-         sec ; setting carry before subtraction
-         sbc scroll_y ; getting distance between: old - current
-         bcs :+ ; if not going from 0 -> 255 (so no negative overflow)
-            ;; in case of overflow (now negative number), add 240 to it 240 = height in pixels (0-239) ; e.g.: 1-239 + 240 = 2 (correct distance between)
-            clc ; clear carry before addition
-            adc #240 ; now we have correct distance between ; yes 240 and not 239
-         :
-         sta temp_zp_byte2 ; storing as parameter for functions underneath
-         ;; end setup param temp_zp_byte_1
-
-         ;; function calls that need to happen when scrolling occured:
-         jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-         ;jsr scroll_moving_platforms ; scroll all platforms down by a pixel ; USES PARAM temp_zp_byte2 ; DO NOT REMOVE THE CODE ABOVE THAT SETS THIS PARAMETER
-         jsr add_score ; calls function to add the score according to the scroll_y increasing
-         ;; end function calls when scrolled
-end_handle_scrolled_up:
+      beq :+++ ; branches if we did not scroll up
+         txa ; transfers X to A (the old scroll_y)
+         sec ; set carry for substraction
+         sbc scroll_y ; substracts the new scroll_y from it so you have the difference
+         sta temp_zp_byte2 ; stores it in temp_zp_byte2 to use
 
          lda game_info ; loads game_info
          and #%00000100 ; masks the T bit (two player)
@@ -459,6 +433,7 @@ end:
 
    jsr get_player_collision ; call this function to store if there is collision in the carry
    bcc end ; if carry is not set, there was no collision, so skip jumping
+      pla
       jsr player_jump
 
 end:
@@ -466,21 +441,20 @@ end:
 .endproc
 
 .proc player_jump
-   ; cmp #PLATFORM_TYPE_TRAMPOLINE
-   ; bne :+
-   ;    lda #PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX ; load player trampoline jump sound index into A
-   ;    pha ; push into onto the stack
-   ;    lda #6 ; jump velocity on trampoline
-   ;    jmp :++
-   ; : 
-   ;    lda #PLAYER_JUMP_SOUND_INDEX ; load player jump sound index into A
-   ;    pha ; push into onto the stack
-	;    lda #3 ; jump velocity normal
-   ; :
-   lda #3
+   cmp #PLATFORM_TYPE_TRAMPOLINE
+   bne :+
+      lda #PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX ; load player trampoline jump sound index into A
+      pha ; push into onto the stack
+      lda #6 ; jump velocity on trampoline
+      jmp :++
+   : 
+      lda #PLAYER_JUMP_SOUND_INDEX ; load player jump sound index into A
+      pha ; push into onto the stack
+	   lda #3 ; jump velocity normal
+   :
+   ; lda #3
    ldx current_player_logic
 
-	lda #3
 	sta players_velocity, X
 	lda #0
 	sta players_velocity_decimal, X
@@ -489,8 +463,8 @@ end:
 	sta players_movement, X
 
 play_jump_sound:
-   lda #PLAYER_JUMP_SOUND_INDEX
-   ; pla ; pull the sound index from the stack into A
+   ; lda #PLAYER_JUMP_SOUND_INDEX
+   pla ; pull the sound index from the stack into A
    ldx #FAMISTUDIO_SFX_CH2 ; load the sound channel
    jsr play_sfx ; play the sound effect
 
@@ -562,10 +536,16 @@ play_jump_sound:
    bcc no_collision ; if carry is clear (A is 0), the platform is not active, so branch to no collision
 
    ;; new code for transparent and cloud platforms
-   asl ; get first T into the carry (ATTXXXXX)
-   bcc no_collision ; if carry is clear (T is 0), the platform is not collideable, so branch to no collision
+   ; asl ; get first T into the carry (ATTXXXXX)
+   ; bcc no_collision ; if carry is clear (T is 0), the platform is not collideable, so branch to no collision
+   lda temp_zp_byte0
+   and #%01100000 ; get only the second T in A
+   cmp #PLATFORM_TYPE_TRANSPARENT
+   beq no_collision
+
    ;following in case not transparent platform
-   and #%10000000 ; get only the second T in A
+   lda temp_zp_byte0
+   and #%01100000 ; get only the second T in A
    pha ; push second T to stack, will need it later
    ;; end new code for transparent and cloud platforms
 
@@ -601,16 +581,33 @@ play_jump_sound:
       jmp no_collision ; otherwise jump to no collision
 
 collision:
-   sec ; set carry (carry = 1 means there is collision)
    pla ; get Type collideable platform back
-   beq :+
+   sta temp_zp_byte0
+   cmp #PLATFORM_TYPE_CLOUD
+   bne :+
       ;; in case platform is of type cloud (T2 == 1)
       ; KEEP IN MIND: has arguments temp_zp_byte1 = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
       jsr collide_with_cloud_platform
    :
+   
+   pla
+   sta return_address
+   pla
+   sta return_address + 1
+   
+   lda temp_zp_byte0
+   pha
+
+   lda return_address + 1
+   pha
+   lda return_address
+   pha
+
+   sec ; set carry (carry = 1 means there is collision)
    ;jmp end ; jump to end
    rts ; rts will save an instruction instead of jumping to end
 no_collision:
+   ; pha
    clc ; clear carry (carry = 0 means there is no collision)
 
    rts

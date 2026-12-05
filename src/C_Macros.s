@@ -53,11 +53,13 @@ NAMETABLE_Y_TILES = 30
     PLATFORM_TYPE_NORMAL = %01000000 ;; TT == 10 -> collideable, normal
     PLATFORM_TYPE_CLOUD = %01100000 ;; TT == 11 -> collideable, cloud
     PLATFORM_TYPE_TRANSPARENT = %00000000 ;; TT == 0_ -> non collideable, transparent
+    PLATFORM_TYPE_TRAMPOLINE = %00100000 ;; TT == 01 -> trampoline, jumps higher
 
     ;; Tile indeces platforms & items
     TILE_INDEX_START_NORMAL_PLATFORM = $01
     TILE_INDEX_START_TRANSPARENT_PLATFORM = $04
     TILE_INDEX_START_CLOUD_PLATFORM = $09
+    TILE_INDEX_START_TRAMPOLINE_PLATFORM = $20
     TILE_INDEX_SPRING_ITEM = $30
     TILE_INDEX_START_MOVING_PLATFORM = $30 ; keep in mind this is in the sprites part of the chr
 
@@ -74,8 +76,11 @@ NAMETABLE_Y_TILES = 30
     WEIGHT_PLATFORM_TRANSPARENT = 70 ; weight in percentage for how many INACTIVE PLATFORMS are drawn as transparent platforms
                                     ; 0 = 0%
                                     ; 255 = 100%
-
+    
     WEIGHT_NORMAL_PLATFORM_TO_CLOUD = 20 ; weight in percentage for normal active platform to be converted into a cloud type platform upon creating in the platform_arrays
+                                    ; 0 = 0%
+                                    ; 255 = 100%
+    WEIGHT_NORMAL_PLATFORM_TO_TRAMPOLINE = 7 ; weight in percentage for normal active platform to be converted into a cloud type platform upon creating in the platform_arrays
                                     ; 0 = 0%
                                     ; 255 = 100%
 
