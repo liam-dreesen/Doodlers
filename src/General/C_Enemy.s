@@ -270,6 +270,7 @@ rts
 jsr update_jitter
 jsr enemys_move
 jsr enemys_collision_character
+jsr update_enemies_particles
 
 rts
 .endproc
@@ -721,7 +722,8 @@ player_loop:
                         pla ;Pull the x loop 
                         tax ;Transfer a to x
                         dex ;Decrement because count starts at loop idx
-                
+                        
+                        jsr spawn_enemies_particles
                         lda #240
                         sta enemies_y_pos, x
 
@@ -868,4 +870,110 @@ rts
 		sta enemies_in_scene_last
 end:
     rts
+.endproc
+
+;TEMP Macros
+PARTICLES_START_TILE = $08
+PARTICLES_AMOUNT_OF_TILES = 4
+PARTICLES_FIRST_SPRITE = 36
+PARTICLES_AMOUNT = 2; 2 * 4, IMPORTANT, so if this is 2, I use 8 sprites
+PARTICLES_AMOUNT_OF_SPITES_PER_GROUP = 4
+
+.proc spawn_enemies_particles
+;Activates the particles, 
+;X holds the current enemy idx, IMPORTANT!!!!!!!
+tya ;Transfer y to a
+pha ;Push a
+
+ldy #0 ;Load loop idx, 0
+lda #%00000001 ;Load the activation mask bit
+sta particles_temp ;Store in this tem, all other enemies temp are not usable.
+
+loop_y:
+cpy #PARTICLES_AMOUNT ;Check if we went over all particle groups
+beq end ;If so end this
+    lda particles_temp ;load the active mask
+    and enemies_particles_active ;And it
+    cmp particles_temp ;Compare it to our mask
+    beq continue_loop ;If its the same, it means its already active so continue the loop
+        lda enemies_particles_active ;Load the current active bits
+        eor particles_temp ;Exor with our bit mask -> toggles the bit, since we know its off -> we activate it
+        sta enemies_particles_active ;Store it back
+
+        ;If not the same, it means its inactive so setup the particles
+        jsr setup_particles_position 
+        jsr setup_particles_tile 
+
+continue_loop:
+iny ;Increment our loop ids
+lda particles_temp ;Get our particles active mask
+asl ;Shift to the left
+sta particles_temp ;Store our particles active masj
+jmp loop_y ;Continue our loop
+
+end:
+pla ;Pull a
+tay ;Transfer a to y
+
+rts
+.endproc
+
+.proc setup_particles_position
+;Setup the start position for the particles
+;X should hold the current enemy
+;Y should hold the current particles group
+
+lda enemies_y_pos, x ;Takes the enemies y pos
+clc ;Clear carry
+adc #8 ;Add 8 to get to the middle of the 2x2
+sta particles_start_pos_y, y ;Store the enemies y pos into the particles
+
+lda enemies_x_pos, x ;Takes the enemies x pos
+clc ;Clear carry
+adc #8 ;Add 8 to get to the middle of the 2x2
+sta particles_start_pos_x, y ;Store the enemies x pos into the particles
+
+lda #0 ;Load 0
+sta particles_y_offset, y ;Store the start offset into the partciles group
+sta particles_x_offset, y ;Store the start offset into the partciles group
+
+rts
+.endproc
+
+.proc setup_particles_tile
+;Loads the first tile idx
+;Y should hold the current particles group
+
+lda #PARTICLES_START_TILE ;Load the first tile
+sta particles_current_tile, y ;Store the tile in the correct group
+
+rts
+.endproc
+
+.proc particles_store_oam:
+;Stores the position and tile data into oam for the sprites
+
+ldy #0 ;Load loop idx of the particle gorup, 0
+
+loop_y:
+cpy #PARTICLES_AMOUNT ;Check if we went over all particle groups
+bne end ;If so end this
+    ldx #0 ;Load loop idx of the current particle, 0
+    jmp loop_x ;Do the particle loop
+
+loop_x
+cpx #PARTICLES_AMOUNT_OF_SPITES_PER_GROUP
+beq loop_x
+    
+
+end:
+rts
+.endproc
+
+.proc update_enemies_particles
+;Updates the particles oam data
+
+jsr particles_store_oam
+
+rts
 .endproc

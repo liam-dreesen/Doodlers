@@ -145,7 +145,7 @@ refresh_row_buffer: .res (NAMETABLE_X_TILES + 2) ; buffer for transferring into 
 ;;									b1: lb ppu vram to write to
 ;;									b(2:(NAMETABLE_X_TILES - 1)): actual buffer
 
-;ENEMIES 17 bytes
+;ENEMIES idk count i forgor bytes
 enemies_temp: .res 1; Used as a temporary byte for calculations
 enemies_temp_1: .res 1; Used as a temporary byte for calculations
 enemies_temp_2: .res 1; Used as a temporary byte for calculations
@@ -163,6 +163,16 @@ enemies_y_pos: .res 3 ;Holds the y position for all 3 enemies
 enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
 
 enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
+
+enemies_particles_active: .res 1; xxxx x321 tells if the particles are active or not
+particles_temp: .res 1; temporary needed for the particles
+
+particles_start_pos_y: .res 2
+particles_start_pos_x: .res 2
+particles_x_offset: .res 2
+particles_y_offset: .res 2
+
+particles_current_tile: .res 2
 ;END ENEMIES
 
 ;;; moving platforms: 3 byte
