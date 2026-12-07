@@ -74,6 +74,7 @@ is_nametable_2_used: .res 1 ;For drawing
 random_number_hb: .res 1
 random_number_lb: .res 1
 
+; ASK - delete scroll_x
 scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1

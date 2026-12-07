@@ -93,7 +93,7 @@ check2: ; PAD UP
             lda select_info ; switches the S bit on meaning switched slection
             ora #%00001000  ; "  "
             sta select_info ; "  "
-            lda #2        ; tells nmi it needs to redraw sum
+            lda #2        ; tells nmi it needs to redraw sum ; ASK - should i put this to 1 instead if 2 bc its not that heavy?
 	        sta nmi_ready ; "  "
 check3: ; PAD START 
     lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
@@ -130,7 +130,7 @@ check3: ; PAD START
             lda select_info ; loads game info
             ora #%00010000 ; sets M bit (mute screen toggle bit) to 1
             sta select_info ; stores updated info
-            lda #2        ; tells nmi it needs to redraw sum
+            lda #2        ; tells nmi it needs to redraw sum ; ASK - should i put this to 1 instead if 2 bc its not that heavy?
 	        sta nmi_ready ; "  "
         :
         jmp check4
@@ -138,6 +138,23 @@ check3: ; PAD START
         jsr start_gameplay_loop
 check4:
     
+    rts
+
+.endproc
+
+; ASK - delete this whole this, i assume debug purpose
+
+.proc check_activate_start_screen
+    ;Based on player input go to the start screen
+
+    lda input_buffers ;Loads the input
+    and #PAD_B  ;Makes it so only the B button remains
+    cmp #PAD_B  ;Checks whether the B button is pressed
+    bne end ;If the button was not pressed dont do this
+    	jsr activate_start_screen ;If button was pressed, go to start screen
+
+end:
+
     rts
 
 .endproc

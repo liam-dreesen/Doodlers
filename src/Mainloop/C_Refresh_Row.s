@@ -165,7 +165,9 @@
     ;;; constants:
     HB_NAMETABLE_START = refresh_row_buffer
     LB_NAMETABLE_START = (refresh_row_buffer + 1)
-
+    ;;TEMP background tile
+    ;BACKGROUND_TILE_INDEX = 0 ; for debugging with debugging symbol
+    BACKGROUND_TILE_INDEX = 8 ; ASK
     ;;; end constants
 
     ; getting only the row/index out of the parameter:

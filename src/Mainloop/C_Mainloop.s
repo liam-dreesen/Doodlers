@@ -11,6 +11,9 @@ mainloop:
  	lda nmi_ready
  	cmp #0
  	bne mainloop
+; ASK - put all the code here into a function in mainloop_functions like called mainloop_code, to reduce code in this file
+; in that regard if yes, maybe consider not heaving the mainloop.s, start.s and VBlank.s, put that into NESJump.s,
+; have at the start if the _functions.s files a (or more then 1) function(s) that have all the code for that file, cleaner imo
 
 ; ---------- START CODE ----------
 
