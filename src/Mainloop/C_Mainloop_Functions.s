@@ -4,8 +4,6 @@
 
 	;call this function to start gameplay loop
 .proc start_gameplay_loop
-
-   
    lda game_info
    and #%00001100
 	sta game_info ; store changes into game_info
@@ -17,11 +15,15 @@
 
 	;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
 
+   ldx #SOUND_CHANNEL0
+   jsr famistudio_sfx_clear_channel
+   
    lda game_info ; load game_info in A
    and #%00001000 ; masks the M bit to see if muted
    cmp #%00001000 ; "  "
    beq :+ ; skips starting music if muted bit is 1
 	jsr play_music
+
 :
 
 	jsr intialize_random_number

@@ -858,7 +858,7 @@ rts
     lda enemies_in_scene_last
 	eor enemies_in_scene
 	beq end
-		ldx #SOUND_CHANNEL0
+		ldx #SOUND_CHANNEL1
 		lda #ENEMY_SOUND_INDEX
 		jsr play_sfx
 		

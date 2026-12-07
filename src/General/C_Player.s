@@ -399,6 +399,7 @@ end:
    bcc end
 
    jsr get_player_collision ; call this function to store if there is collision in the carry
+   pla
    bcc end ; if carry is not set, there was no collision, so skip jumping
       jsr player_jump
 
@@ -407,10 +408,20 @@ end:
 .endproc
 
 .proc player_jump
+   cmp #PLATFORM_TYPE_TRAMPOLINE
+   bne :+
+      lda #PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX ; load player trampoline jump sound index into A
+      pha ; push into onto the stack
+      lda #6 ; jump velocity on trampoline
+      jmp :++
+   : 
+      lda #PLAYER_JUMP_SOUND_INDEX ; load player jump sound index into A
+      pha ; push into onto the stack
+	   lda #3 ; jump velocity normal
+   :
 
    ldx current_player_logic
 
-	lda #3
 	sta players_velocity, X
 	lda #0
 	sta players_velocity_decimal, X
@@ -419,8 +430,9 @@ end:
 	sta players_movement, X
 
 play_jump_sound:
-   lda #PLAYER_JUMP_SOUND_INDEX
-   ldx #CHANNEL_PULSE1
+   ; lda #PLAYER_JUMP_SOUND_INDEX
+   pla
+   ldx #SOUND_CHANNEL0
    jsr play_sfx
 
 	rts
@@ -490,11 +502,14 @@ play_jump_sound:
    asl ; get A into the carry
    bcc no_collision ; if carry is clear (A is 0), the platform is not active, so branch to no collision
 
-   ;; new code for transparent and cloud platforms
-   asl ; get first T into the carry (ATTXXXXX)
-   bcc no_collision ; if carry is clear (T is 0), the platform is not collideable, so branch to no collision
+   lda temp_zp_byte0 ; load platform stored in temp_zp_byte0
+   and #%01100000 ; get only the second T in A
+   cmp #PLATFORM_TYPE_TRANSPARENT
+   beq no_collision ; if platform is transperent, branch to no collision
+   
    ;following in case not transparent platform
-   and #%10000000 ; get only the second T in A
+   lda temp_zp_byte0
+   and #%01100000 ; get only the second T in A
    pha ; push second T to stack, will need it later
    ;; end new code for transparent and cloud platforms
 
@@ -530,19 +545,49 @@ play_jump_sound:
       jmp no_collision ; otherwise jump to no collision
 
 collision:
-   sec ; set carry (carry = 1 means there is collision)
    pla ; get Type collideable platform back
-   beq :+
+   sta temp_zp_byte0
+   cmp #PLATFORM_TYPE_CLOUD
+   bne :+
       ;; in case platform is of type cloud (T2 == 1)
       ; KEEP IN MIND: has arguments X = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
       jsr collide_with_cloud_platform
    :
+   
+   pla
+   sta return_address
+   pla
+   sta return_address + 1
+   
+   lda temp_zp_byte0
+   pha
+
+   lda return_address + 1
+   pha
+   lda return_address
+   pha
+
+   sec ; set carry (carry = 1 means there is collision)
+
    ;jmp end ; jump to end
    rts ; rts will save an instruction instead of jumping to end
 no_collision:
    ; in case no collision from nametable platforms happened
    ; check collision with moving platforms
    jsr collided_with_moving_platform
+
+   pla
+   sta return_address
+   pla
+   sta return_address + 1
+   
+   lda #0
+   pha
+
+   lda return_address + 1
+   pha
+   lda return_address
+   pha
    ;clc
    ; no need to set or clear carry, collided_with_moving_platform already does this
 
