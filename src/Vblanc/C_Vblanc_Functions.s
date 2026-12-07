@@ -183,6 +183,10 @@ loop_platform_array_nt1:
     sta temp_zp_byte1 ; storing in temp zp register
     ldy #0
 
+    jmp increment_current_nt_addr
+
+go_to_loop_platform_array_nt1:
+    jmp loop_platform_array_nt1
 
 increment_current_nt_addr: ; ($2000 + 32 * platform_index)
     lda temp_zp_byte1 ; getting previous result from addition of low byte address index platform for the nametable array
@@ -235,6 +239,12 @@ increment_current_nt_addr: ; ($2000 + 32 * platform_index)
         sta temp_zp_byte0
         jmp start_drawing
     :
+    cpy #PLATFORM_TYPE_TRAMPOLINE
+    bne :+
+        lda #TILE_INDEX_START_TRAMPOLINE_PLATFORM
+        sta temp_zp_byte0
+        jmp start_drawing
+    :
     ;;;; DEBUG
     lda #0 ; in case TT didn't match then start index will start with debug symbel (index 0)
     sta temp_zp_byte0
@@ -247,7 +257,7 @@ start_drawing:
 platform_inactive:
     inx
     cpx #AMOUNT_PLATFORMS_PER_NAMETABLE
-    bne loop_platform_array_nt1
+    bne go_to_loop_platform_array_nt1
 
     rts
 .endproc
