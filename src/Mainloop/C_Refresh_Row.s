@@ -12,7 +12,7 @@
 ;; Modifies:
 ;;    zp platform_array_nametable_1
 ;;    zp platform_array_nametable_2
-;;    zp last_y_scroll_value_on_refresh
+;;    zp last_y_grid_value_on_refresh
 ;;    reg A, X, Y
 ;;    refresh_platform_param
 ;; Temp zp byte use:
@@ -23,6 +23,8 @@
 ;;    scroll_y: getting current scroll y value in pixels of viewport
 ;;    ppu_control_copy: second to last byte: to see which nametable is currently in use
 ;; Needs: 
+;;      last_y_grid_value_on_refresh
+;;      refresh_platform_param (-BNIIIII)
 ;;      PLATFORM_REFRESH_ROW_Y_OFFSET (!! in rows not in pixels !!)
 ;;      TILE_HEIGHT
 ;;;; end
@@ -31,62 +33,66 @@
 
     ;; ppu control bit 6 has current nametable viewport is on (bits: [0-7])
 
-    ;This is needed for 2 player mode, otherwise problems!!!
-    lda game_info ; load game_info into A
-    and #%00100000 ;Check whether the game has ended
-    cmp #%00100000 
-    beq end ;If game is ended do not reload the rows
+    ;; check if a row is not already setup for refreshing at vblanc
+    lda refresh_platform_param
+    and #%01000000 ; -BNIIIII (be being flag if refresh is needed)
+    beq :+
+        ; in case B is set -> row already set for refreshing and this function has to wait till next frame
+        rts
+    :
 
     ;; check that scroll_y is a legal value
     lda scroll_y
     sec
-    sbc #239
+    sbc #240
     bcc :+
         ; if no overflow 0 -> 255 occurred -> scroll_y > 239
         rts
     :
     ;; end check
 
-    ;; check the difference between scroll
-    lda last_y_scroll_value_on_refresh ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
-    sec ; setting carry before subtraction
-    sbc scroll_y ; subtract to see if difference is bigger then tile-height
-    bcs :+ ; if not going from 0 -> 255
-        ;; in case of overflow (now negative number), add 240 to it 240 = height in pixels (0-239) ; e.g.: 1-239 + 240 = 2 (correct distance between)
-        clc ; clear carry before addition
-        adc #240 ; now we have correct distance between ; yes 240 and not 239
-:
-    sec ; setting carry before subtraction
-    sbc #TILE_HEIGHT ; seeing if we scrolled an entire tile height up
-    bcs :+
-        ;; in case we did not scroll 1 tile up, we just return
-        rts
-:
-    ;; if we get here it means we scrolled up 1 tile, and we need to refresh
+    ; check wether get_current_tile_index_y(scroll_y) > last_y_grid_value_on_refresh
+    ; then refresh
     lda scroll_y
-    sta last_y_scroll_value_on_refresh
+    sta temp_zp_byte0 ; parameter for function underneath
+    jsr get_platform_index_at_y ; returns temp_zp_byte0 with world Y -> grid Y
 
-    ;; seeing which tile scroll is currently on keep in mind 0 is at top of nametable/viewport
-    ldx #0 ; X will be current tile scroll is on = result of int division scroll_y/8 (8=tile height)
-scroll_y_division_loop:
-        inx
-        sec
-        sbc #TILE_HEIGHT ; seeing how many times 8 fits in here
-        bcs scroll_y_division_loop
-    dex ; decrementing x because x is one too high
-    ; x will be value between 0 and 29
+    ;; check the difference this scroll_y grid y-pos and grid y-pos of previous refresh
+    lda last_y_grid_value_on_refresh ; remember scrolling bottom to top means decrementing from scroll (so last_value - current_value to get distance between, cuz last_value>current_value)
+    cmp temp_zp_byte0
+    bne :+
+        ;; in case (last grid y) == (current grid y), we are still on the same row that already has been refreshed 
+        rts
+    :
+    ;; if we get here it means we scrolled up a tile, and we need to refresh
+    ldy #0 ; y is keeping track of nametable switch for refresh is needed
+    ; in case last grid y > current grid y -> in the same nametable scroll_y is pointing to a row above the previously refreshed row
+    ; in case last grid y < current grid y -> in the other nametable scroll_y is pointing to a row above the previously refreshed row in the new nametable, meaning the new row is in the next nametable
+    cmp temp_zp_byte0
+    bcs :+
+        ; in case next row is on next nametable -> set y to be nametable switch needed
+        iny ; y now equals 1
+    :
 
-    ;; now we will find the tile where the row needs refreshing
+    lda temp_zp_byte0
+    sta last_y_grid_value_on_refresh ; setting last refreshed row to current row
+
+    ;; now we will find the tile where the row needs refreshing (PLATFORM_REFRESH_Y_ROW_OFFSET is the offset above the viewport where the actual refresh happens)
     ;; remember y goes from top, so we need to subtract the offset from current current row the scroll is on
     ;; and if overflow occurs then we need to add 30 to it and change nametable to the non active one
-    ldy #0 ; y set to: no nt switch
-    txa ; get current tile of viewport into A
     sec ; set carry before subtraction
     sbc #PLATFORM_REFRESH_Y_ROW_OFFSET ; now we have what row we need to refresh, if negative -> different nametable: see below
-    bcs :+
+    bcs :++
         clc
         adc #30 ; we add 30 if negative to get the correct row on the next nametable (e.g.: -1 + 30 = 29 (which is the corresponding tile on next nt))
-        iny ; y set to: nt switch (not ldy #1 to safe space in program rom)
+        cpy #0
+        beq :+
+            ; in case y == 1 already -> set to no nametable switch needed
+            ldy #0
+            jmp :++
+        :
+            ; in case y == 0 -> set nametable switch needed
+            iny ; y equals 1 now
 :
     tax
     ;; Now x = row that needs refreshing
@@ -131,8 +137,6 @@ scroll_y_division_loop:
     jsr load_random_platform_in_array ; is a function that is reused from C_Start_Functions
 
     jsr buffer_nametable_row ; put new row into a buffer to then get transferred to ppu vram at vblanc
-
-end:
     rts
 .endproc
 
@@ -162,7 +166,8 @@ end:
     HB_NAMETABLE_START = refresh_row_buffer
     LB_NAMETABLE_START = (refresh_row_buffer + 1)
     ;;TEMP background tile
-    BACKGROUND_TILE_INDEX = 8
+    ;BACKGROUND_TILE_INDEX = 0 ; for debugging with debugging symbol
+    BACKGROUND_TILE_INDEX = 8 ; ASK
     ;;; end constants
 
     ; getting only the row/index out of the parameter:

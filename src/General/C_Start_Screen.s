@@ -15,10 +15,11 @@
     jsr famistudio_music_stop
     
     ; info needed for the selection of the buttons
-    lda #0
-	sta select_info
-	lda #2
-	sta selection_buttons_amount
+    lda #0          ; reset the select_info byte to 00000000
+	sta select_info ; "  "
+	lda #3 ; sets the amount of buttons to 3
+	sta selection_buttons_amount ; "  "
+    ; sets every selection buttons arrow position (where the arrow has to go of button 1, 2, ...)
 	lda #START_SCREEN_BUTTONS_POS_ROW_2_HB
 	sta selection_buttons_positions
 	lda #START_SCREEN_BUTTONS_POS_ROW_2_LB
@@ -27,6 +28,10 @@
 	sta selection_buttons_positions + 2
 	lda #START_SCREEN_BUTTONS_POS_ROW_4_LB
 	sta selection_buttons_positions + 3
+    lda #START_SCREEN_BUTTONS_POS_ROW_6_HB
+	sta selection_buttons_positions + 4
+	lda #START_SCREEN_BUTTONS_POS_ROW_6_LB
+	sta selection_buttons_positions + 5
 
     ;Tells the game to redraw everything
     lda #2
@@ -48,8 +53,8 @@
 ;; all input of the start screen
 .proc start_screen_input
 
-    ldx selection_buttons_amount ; index of last button aka amount of buttons minus 1
-    dex
+    ldx selection_buttons_amount ; amount of button that can be selected
+    dex ; decreased for logic
     stx temp_zp_byte0 ; stores it in temp to compare with X
 
     lda select_info ; loads the select info
@@ -60,43 +65,43 @@
     and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
     and #PAD_DOWN  ;Makes it so only the correct button remains
     cmp #PAD_DOWN  ;Checks whether the correct button is pressed
-    bne :+ ; skips over this to next button
+    bne check2 ; skips over this to next button
         ;jsr start_gameplay_loop
         lda select_info ; loads the select info
         and #%00000111 ; and it to only get the current selected button on screen
         cmp temp_zp_byte0 ; compares it to the last button index
-        beq :+ ; branches if already on last button
+        beq check2 ; branches if already on last button
             inc select_info ; increase what button we are on
             lda select_info ; switches the S bit on meaning switched slection
             ora #%00001000  ; "  "
             sta select_info ; "  "
             lda #2        ; tells nmi it needs to redraw sum
 	        sta nmi_ready ; "  "
-: ; PAD UP
+check2: ; PAD UP
     lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
     eor #$FF ; xor every bit to inverse for logic
     and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
     and #PAD_UP  ;Makes it so only the correct button remains
     cmp #PAD_UP  ;Checks whether the correct button is pressed
-    bne :+ ; skips over this to next button
+    bne check3 ; skips over this to next button
         ;jsr start_gameplay_loop
         lda select_info ; loads the select info
         and #%00000111 ; and it to only get the current selected button on screen
         cmp #0 ; compares it to the first button index
-        beq :+ ; branches if already on first button
+        beq check3 ; branches if already on first button
             dec select_info ; decrease what button we are on
             lda select_info ; switches the S bit on meaning switched slection
             ora #%00001000  ; "  "
             sta select_info ; "  "
-            lda #2        ; tells nmi it needs to redraw sum
+            lda #2        ; tells nmi it needs to redraw sum ; ASK - should i put this to 1 instead if 2 bc its not that heavy?
 	        sta nmi_ready ; "  "
-: ; PAD START 
+check3: ; PAD START 
     lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
     eor #$FF ; xor every bit to inverse for logic
     and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
     and #PAD_START  ;Makes it so only the correct button remains
     cmp #PAD_START  ;Checks whether the correct button is pressed
-    bne :+++ ; skips over this to next button
+    bne check4 ; skips over this to next button
         lda select_info ; loads the select info
         and #%00000111 ; and it to only get the current selected button on screen
         cmp #0 ; check if you are on single player
@@ -104,18 +109,59 @@
             lda game_info ; loads game info
             and #%11111011 ; sets T bit (two player bit) to 0
             sta game_info ; stores updated info
-            jmp :++
+            jmp start_loop
         :
+        lda select_info ; loads the select info
+        and #%00000111 ; and it to only get the current selected button on screen
+        cmp #1 ; check if you are on multiplayer
+        bne :+ ; branches if not
             lda game_info ; loads game info
             ora #%00000100 ; sets T bit (two player bit) to 1
             sta game_info ; stores updated info
+            jmp start_loop
         :
+        lda select_info ; loads the select info
+        and #%00000111 ; and it to only get the current selected button on screen
+        cmp #2 ; check if you are on multiplayer
+        bne :+ ; branches if not
+            lda game_info ; loads game info
+            eor #%00001000 ; toggles M bit (mute bit)
+            sta game_info ; stores updated info
+            lda select_info ; loads game info
+            ora #%00010000 ; sets M bit (mute screen toggle bit) to 1
+            sta select_info ; stores updated info
+            lda #2        ; tells nmi it needs to redraw sum ; ASK - should i put this to 1 instead if 2 bc its not that heavy?
+	        sta nmi_ready ; "  "
+        :
+        jmp check4
+    start_loop:
         jsr start_gameplay_loop
-:
+check4:
     
     rts
 
 .endproc
+
+; ASK - delete this whole this, i assume debug purpose
+
+.proc check_activate_start_screen
+    ;Based on player input go to the start screen
+
+    lda input_buffers ;Loads the input
+    and #PAD_B  ;Makes it so only the B button remains
+    cmp #PAD_B  ;Checks whether the B button is pressed
+    bne end ;If the button was not pressed dont do this
+    	jsr activate_start_screen ;If button was pressed, go to start screen
+
+end:
+
+    rts
+
+.endproc
+
+;*****************************************************************
+; V-blank Functions
+;*****************************************************************
 
 ; this function resets all the position in the array selection_buttons_positions and then puts an arrow by the selected on from select_info
 ; To make selection system you basically need to, at the start of the selection screen, say were the start of all selection options are,
@@ -169,21 +215,43 @@ loop:
 
 .endproc
 
-.proc start_start_screen_player_input
-    ;Based on player input go to the start screen
+; this functions check if muted or not and based on that its gonna draw mute or unmute
+.proc reload_mute_button
 
-    lda input_buffers ;Loads the input
-    and #PAD_B  ;Makes it so only the B button remains
-    cmp #PAD_B  ;Checks whether the B button is pressed
-    bne end ;If the button was not pressed dont do this
-    	jsr activate_start_screen ;If button was pressed, go to gameplay loop
+    lda #$FF ; load $FF (terminating character) into A
+    pha ; push it onto the stack
 
-end:
+    ldx #START_SCREEN_BUTTONS_ROW_6_LENGTH ; load the length of the stack into X
+:
+    dex ; decrement X
+    lda game_info ; loads in game_info to see if its muted or not
+    and #%00001000 ; "  "
+    cmp #%00001000 ; "  "
+    beq :+ ; goes to draw unmute if we are muted
+    lda start_screen_butons_row_6_mute, x ; get the character with index X
+    jmp :++ ; skips unmute button
+    :
+    lda start_screen_butons_row_6_unmute, x ; get the character with index X
+    :
+    pha ; push it onto the stack
+    cpx #0 ; compare X with 0
+    bne :--- ; if X != 0, repeat the loop
+
+    lda #START_SCREEN_BUTTONS_POS_ROW_6_LB ; load the high byte of the text position
+    pha ; push it onto the stack
+    lda #START_SCREEN_BUTTONS_POS_ROW_6_HB ; load the low byte of the text position
+    pha ; push it onto the stack
+    jsr draw_tile_text ; call draw_tile_text
+
+    lda select_info ; turn off the M bit
+	and #%11101111  ; "  "
+	sta select_info ; "  "
+
+    jsr reload_selection ; calls this again bc the whole row is being redrawn including the selection arrow
 
     rts
 
 .endproc
-
 
 .proc draw_start_screen
     ;Draws the start screen background
@@ -493,68 +561,52 @@ end:
     pha ; push it onto the stack
     jsr draw_tile_text ; call draw_tile_text
 
-    rts
+    ; ROW 6
 
-.endproc
-
-.proc start_screen_draw_button
     lda #$FF ; load $FF (terminating character) into A
     pha ; push it onto the stack
-    ldx #PRESS_START_TEXT_LENGTH ; load the length of the stack into X
+
+    ldx #START_SCREEN_BUTTONS_ROW_6_LENGTH ; load the length of the stack into X
     :
         dex ; decrement X
-        lda press_start_text, x ; get the character with index X
+        lda game_info ; loads game_info into A to check if muted or not
+        and #%00001000 ; masks M bit (muted bit)
+        cmp #%00001000 ; "  "
+        beq :+ ; skips mto draw unmute if its muted
+        lda start_screen_butons_row_6_mute, x ; get the character with index X
+        jmp :++ ; skips unmute button
+        :
+        lda start_screen_butons_row_6_unmute, x ; get the character with index X
+        :
+        pha ; push it onto the stack
+        cpx #0 ; compare X with 0
+        bne :--- ; if X != 0, repeat the loop
+
+    lda #START_SCREEN_BUTTONS_POS_ROW_6_LB ; load the high byte of the text position
+    pha ; push it onto the stack
+    lda #START_SCREEN_BUTTONS_POS_ROW_6_HB ; load the low byte of the text position
+    pha ; push it onto the stack
+    jsr draw_tile_text ; call draw_tile_text
+
+    ; ROW 7
+
+    lda #$FF ; load $FF (terminating character) into A
+    pha ; push it onto the stack
+
+    ldx #START_SCREEN_BUTTONS_ROW_7_LENGTH ; load the length of the stack into X
+    :
+        dex ; decrement X
+        lda start_screen_butons_row_7, x ; get the character with index X
         pha ; push it onto the stack
         cpx #0 ; compare X with 0
         bne :- ; if X != 0, repeat the loop
-    lda #TEXT_START_SCREEN_POSITION_LB ; load the low byte of the text position
+
+    lda #START_SCREEN_BUTTONS_POS_ROW_7_LB ; load the high byte of the text position
     pha ; push it onto the stack
-    lda #TEXT_START_SCREEN_POSITION_HB ; load the high byte of the text position
+    lda #START_SCREEN_BUTTONS_POS_ROW_7_HB ; load the low byte of the text position
     pha ; push it onto the stack
     jsr draw_tile_text ; call draw_tile_text
 
     rts
 
 .endproc
-
-; .proc start_screen_draw_press_a
-; ;DRAWS Press a to start
-
-; lda PPU_STATUS ;Reset the toggle write
-; lda #TEXT_START_SCREEN_POSITION_HB ;Load the hb of the wanted position where we want to draw the text
-; sta PPU_ADDRESS ;Store the aress
-; lda #TEXT_START_SCREEN_POSITION_LB ;Load the lb of the wanted position where we want to draw the text
-; sta PPU_ADDRESS ;Store the adress
-
-; ldx #0 ;loop idx
-; ldy #TEXT_START_SCREEN_POSITION_LB ;Keeps track of the current lb adress where we are drawing the text
-
-; loop:
-; lda start_screen_text,x ;Gets the current letter defined in rom data
-; cmp #0 ;Compare if the value is 0, in other words space
-; bne not_0_letter ;If it is not 0, draw the letter
-;     ;THE WHOLE GOAL OF THIS: is to skip drawing a letter when we need a space. This is this code for that. Important to understand!
-;     inx ;Increment the current letter
-;     lda PPU_STATUS ;Reset the toggle write
-;     lda #TEXT_START_SCREEN_POSITION_HB ;Load the hb into ppu adress
-;     sta PPU_ADDRESS ;store the aress
-
-;     tya ;Transfer the lb we are following of the adress into a
-;     clc ;Clear carry
-;     adc #1 ;Add 1 because we ant to skip the current adress
-
-;     sta PPU_ADDRESS ;Store lb into the adress
-;     iny ;increment the current lb adress
-
-;     jmp loop ;continue loop
-
-; not_0_letter:
-; sta PPU_DATA ;store the letter in ppu data, this corresponds to a tile defined in character rom
-; inx ;Increment the loop idx
-; iny ;Increment the current lb adress
-; cpx #TEXT_START_SCREEN_AMOUNT ;Check if X is the size of the text we want to draw
-; bne loop ;Loop if it isnt equal
-
-; rts
-
-; .endproc

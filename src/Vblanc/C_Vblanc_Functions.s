@@ -1,6 +1,83 @@
 ;*****************************************************************
-; Functions
+; Vblank Functions
 ;*****************************************************************
+
+.proc heavy_rendering
+
+    lda #%00000000
+	sta PPU_MASK ; turns off rendering for ppu
+
+	lda ppu_control_copy
+	and #%01111111    ;first bit sets nmi interrupts on or off, need to be off for heavy rendering
+	sta PPU_CONTROL
+	
+; check if on start screen
+	lda game_info ; load game_info into A
+	asl ; shift left to get S into the carry
+	bcc end_screen_check
+		asl ; shift left to get s into the carry
+		bcc :+
+			jsr setup_palette
+			jsr draw_start_screen
+		:
+		lda select_info ; load select_info into A
+		and #%00001000 ; get the S bit meaning Switch happened
+		cmp #%00001000
+		bne :+ ; branch if not the case
+			jsr reload_selection ; reload function
+		:
+        lda select_info ; load select_info into A
+		and #%00010000 ; get the M bit meaning switch mute happened
+		cmp #%00010000
+		bne :+ ; branch if not the case
+			jsr reload_mute_button ; reload function
+		:
+		jmp enable ; skips gameplay loop
+
+end_screen_check:
+; check if on end screen
+	lda game_info ; load game_info into A
+	asl ; shift left to get S into the carry
+	asl ; shift left to get s into the carry
+	asl ; shift left to get E into the carry
+	bcc gameplay_loop
+        asl ; shift left to get e into the carry
+	    bcc :+ ; if e is 0, skip to next :
+		    ; else draw the end screen
+		    jsr draw_end_screen
+	    :
+		lda select_info ; load select_info into A
+		and #%00001000 ; get the S bit meaning Switch happened
+		cmp #%00001000
+		bne :+ ; branch if not the case
+			jsr reload_selection ; reload function
+		:
+		jmp enable ; skips gameplay loop
+
+gameplay_loop: ;GAMEPLAY LOOP, put code here
+	
+	jsr clear_background	
+	lda #0 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
+	jsr draw_platform_nametables
+	lda #1 ; A is argument for draw_platform_nametables (0 ? nt1 : nt2)
+	jsr draw_platform_nametables
+	
+enable: ;Enable everything again
+	ldx #0 ;Tells the vblanc, to tell we do not currently need to update the graphics
+	stx nmi_ready
+
+	;ENABLE rendering
+	lda #%00011110
+	sta PPU_MASK
+
+	lda ppu_control_copy
+	ora #%10000000
+	sta PPU_CONTROL
+	sta ppu_control_copy
+
+    rts
+
+.endproc
 
 .proc setup_palette
     lda PPU_STATUS
@@ -87,13 +164,10 @@ loop_platform_array_nt1:
     dex ; restoring current platform index
 
     ;Based on whats defined in is_nametable_2_used, will use the correctly ram of the defined platforms
-    .proc choose_ram_1 
     lda platform_array_nametable_1, X ;getting the platform (ATTXXXXX) into register A
     ldy is_nametable_2_used ;Checks wether to use ram of nametable 1 or 2
     beq :+ ;If it is 0, continue (this means we use the platform ram of nametable 1)
         lda platform_array_nametable_2, X ;Otherwise use the ram of nametable 2
-    .endproc
-
     :
     and #%10000000 ; getting active bit out of A (which is the current platform in the array) ; side effect A is replaced with result!
     beq platform_inactive ; in case active == 0 then result and = 0 -> Z flag set -> skip current platform
@@ -126,14 +200,12 @@ increment_current_nt_addr: ; ($2000 + 32 * platform_index)
     cpy temp_zp_byte0; comparing x to y
     bne increment_current_nt_addr
 
-    .proc choose_ram_2
     lda platform_array_nametable_1, X ; Getting the platform data in the array, at the index held by X
     ldy is_nametable_2_used ;Checks wether to use ram of nametable 1 or 2
     beq :+;If it is 0, continue (this means we use the platform ram of nametable 1)
         lda platform_array_nametable_2, X;Otherwise use the ram of nametable 2
-    .endproc
-
     :
+
     pha ; we still need the TT for selecting the tile in pattern table
     and #%00011111 ; getting only 000XXXXX out of ATTXXXXX ; replaces A with result
     sta temp_zp_byte0
