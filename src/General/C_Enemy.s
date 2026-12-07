@@ -342,9 +342,6 @@ sbc scroll_y ;subtract the current scroll from it -> this way because it gives u
 sta enemies_temp_1 ;Store in temp 1
 
 lda enemies_y_pos,x ;load the current y pos for enemy
-cmp #239
-bcc check_out_of_screen
-
 clc ;Clear the carry
 adc enemies_temp_1 ;add the scroll position differences
 ldy enemies_did_nametable_change ;Checks if a new nametable gets chosen
@@ -727,8 +724,6 @@ player_loop:
                 
                         lda #240
                         sta enemies_y_pos, x
-
-
 
                         inx
                         txa
