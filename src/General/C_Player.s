@@ -445,7 +445,6 @@ play_jump_sound:
    ldy current_player_logic
 
    ;; constants
-   ; ASK - should moveto macro? or not bc constant
    PLATFORM_WIDTH = 24 ; platform width in pixels (3 tiles, so 8 * 3 = 24)
 
    lda players_movement, y ; load player_movement into A
