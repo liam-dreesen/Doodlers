@@ -191,6 +191,8 @@ EXCLAMATION_MARK_ADDRESS = $5B
 COLUMN_ADDRESS = $5C
 TILE_NUMBERS_START = $60
 TILE_HEIGHT = 8 ; height of a tile
+;BACKGROUND_TILE_INDEX = 0 ; for debugging with debugging symbol
+BACKGROUND_TILE_INDEX = 8
 
 ; ---------- SCORE ----------
 SPRITES_NUMBERS_START = $20 ; numbers tile indecies start
