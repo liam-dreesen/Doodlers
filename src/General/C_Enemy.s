@@ -10,12 +10,12 @@ stx enemies_temp ;Store 0 in here to reset
 
 loop:
 ;TOPLeft CORNER
-lda #<(oam + (8 * 4) + 1) ;load the lower byte of where we want to write
+lda #<(oam + (16 * 4) + 1) ;load the lower byte of where we want to write
 clc ;Clear carry
 adc enemies_temp ;Add the sprite increment (16, 32, ...)
 sta enemies_initialize_oam_adress ;Store it in the adress's low byte
 
-lda #>(oam + (8 * 4) + 1) ;Load the hb of where we want to write
+lda #>(oam + (16 * 4) + 1) ;Load the hb of where we want to write
 adc #0 ;Add the overflow carry if it happened
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
@@ -37,12 +37,12 @@ sta (enemies_initialize_oam_adress) ,y ;store the pallete
 ;END
 
 ;TOPRIGHT CORNER
-lda #<(oam + (9 * 4) + 1) ;load the lower byte of where we want to write
+lda #<(oam + (17 * 4) + 1) ;load the lower byte of where we want to write
 clc ;Clear carry
 adc enemies_temp ;Add the sprite increment (16, 32, ...)
 sta enemies_initialize_oam_adress ;Store it in the adress's low byte
 
-lda #>(oam + (9 * 4) + 1) ;Load the hb of where we want to write
+lda #>(oam + (17 * 4) + 1) ;Load the hb of where we want to write
 adc #0 ;Add the overflow carry if it happened
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
@@ -64,12 +64,12 @@ sta (enemies_initialize_oam_adress) ,y ;store the pallete
 ;END
 
 ;BOTTOMLEFT CORNER
-lda #<(oam + (10 * 4) + 1) ;load the lower byte of where we want to write
+lda #<(oam + (18 * 4) + 1) ;load the lower byte of where we want to write
 clc ;Clear carry
 adc enemies_temp ;Add the sprite increment (16, 32, ...)
 sta enemies_initialize_oam_adress ;Store it in the adress's low byte
 
-lda #>(oam + (10 * 4) + 1) ;Load the hb of where we want to write
+lda #>(oam + (18 * 4) + 1) ;Load the hb of where we want to write
 adc #0 ;Add the overflow carry if it happened
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
@@ -91,12 +91,12 @@ sta (enemies_initialize_oam_adress) ,y ;store the pallete
 ;END
 
 ;BOTTOMRIGHT CORNER
-lda #<(oam + (11 * 4) + 1) ;load the lower byte of where we want to write
+lda #<(oam + (19 * 4) + 1) ;load the lower byte of where we want to write
 clc ;Clear carry
 adc enemies_temp ;Add the sprite increment (16, 32, ...)
 sta enemies_initialize_oam_adress ;Store it in the adress's low byte
 
-lda #>(oam + (11 * 4) + 1) ;Load the hb of where we want to write
+lda #>(oam + (19 * 4) + 1) ;Load the hb of where we want to write
 adc #0 ;Add the overflow carry if it happened
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
@@ -165,7 +165,7 @@ sta enemies_in_scene
 rts
 .endproc
 
-.proc spawn_enemy
+.proc handle_enemy_spawn
 ;We will check a random number compared to a predefined one
 ;If it is the same, we will spawn an enemy and activate it
 
@@ -410,12 +410,12 @@ sta enemies_temp_1 ; store the enemy offset
 ldy #0 ;Reset y for indirect adressing
 
 ;TOPLeft CORNER
-lda #<(oam + (8 * 4) + 0) ;load the lower byte of where we want to write
+lda #<(oam + (16 * 4) + 0) ;load the lower byte of where we want to write
 clc ;Clear the carry
 adc enemies_temp_1 ;Add the next sprite amount (16, 32, ...)
 sta enemies_initialize_oam_adress ;Store it in the adress's low byte
 
-lda #>(oam + (8 * 4) + 0) ;Load the hb of where we want to write
+lda #>(oam + (16 * 4) + 0) ;Load the hb of where we want to write
 adc #0 ;Add the carry to the hb
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
@@ -436,12 +436,12 @@ sta (enemies_initialize_oam_adress) ,y ;Store the x position at the adress IN en
 ;END
 
 ;TOPRIGHT CORNER
-lda #<(oam + (9 * 4) + 0) ;load the lower byte of where we want to write
+lda #<(oam + (17 * 4) + 0) ;load the lower byte of where we want to write
 clc ;Clear the carry
 adc enemies_temp_1 ;Add the next sprite amount (16, 32, ...)
 sta enemies_initialize_oam_adress ;Store it in the adress's low byte
 
-lda #>(oam + (9 * 4) + 0) ;Load the hb of where we want to write
+lda #>(oam + (17 * 4) + 0) ;Load the hb of where we want to write
 adc #0 ;Add the carry to the hb
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
@@ -464,12 +464,12 @@ sta (enemies_initialize_oam_adress) ,y ;Store the x position at the adress IN en
 ;END
 
 ;BOTTOMLEFT CORNER
-lda #<(oam + (10 * 4) + 0) ;load the lower byte of where we want to write
+lda #<(oam + (18 * 4) + 0) ;load the lower byte of where we want to write
 clc ;Clear the carry
 adc enemies_temp_1 ;Add the next sprite amount (16, 32, ...)
 sta enemies_initialize_oam_adress ;Store it in the adress's low byte
 
-lda #>(oam + (10 * 4) + 0) ;Load the hb of where we want to write
+lda #>(oam + (18 * 4) + 0) ;Load the hb of where we want to write
 adc #0 ;Add the carry to the hb
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
@@ -492,12 +492,12 @@ sta (enemies_initialize_oam_adress) ,y ;Store the x position at the adress IN en
 ;END
 
 ;BOTTOMRIGHT CORNER
-lda #<(oam + (11 * 4) + 0) ;load the lower byte of where we want to write
+lda #<(oam + (19 * 4) + 0) ;load the lower byte of where we want to write
 clc ;Clear the carry
 adc enemies_temp_1 ;Add the next sprite amount (16, 32, ...)
 sta enemies_initialize_oam_adress ;Store it in the adress's low byte
 
-lda #>(oam + (11 * 4) + 0) ;Load the hb of where we want to write
+lda #>(oam + (19 * 4) + 0) ;Load the hb of where we want to write
 adc #0 ;Add the carry to the hb
 sta enemies_initialize_oam_adress + 1 ;Store it in the higher byte of the adress
 
@@ -568,9 +568,9 @@ rts
 .proc enemys_collision_character
 ;Checks all the points of all the sprites if they are in the character
 
-lda #<(oam + (8 * 4) + 0) ;Load the low byte of the first sprite of the enemies
+lda #<(oam + (16 * 4) + 0) ;Load the low byte of the first sprite of the enemies
 sta enemies_initialize_oam_adress ;Store the lb adress
-lda #>(oam + (8 * 4) + 0) ;Load the high byte of the first sprite of the enemies
+lda #>(oam + (16 * 4) + 0) ;Load the high byte of the first sprite of the enemies
 sta enemies_initialize_oam_adress + 1 ;Store the hb adress
 
 ldx #0 ;This is the loop idx of the enemies, so 0, 1, 2
@@ -687,18 +687,18 @@ beq continue
 player_loop:
     ;Checks whether the point is in the bounds of the player
     ;Ill explain in c++ terms to make it easier.
-    lda oam + (0 * 4) + 0, y ;Load the top position of the 16x16 player sprite
+    lda oam + (8 * 4) + 0, y ;Load the top position of the 16x16 player sprite
     cmp enemies_temp_1 ;compare it to the y position of the enemy sprite
     bcs next_player_loop ;if(enemy_Y_pos > character_top){ continue check; } else{ go_to_next_loop(); }
-        lda oam + (0 * 4) + 3, y ;Load the left position of the 16x16 player sprite
+        lda oam + (8 * 4) + 3, y ;Load the left position of the 16x16 player sprite
         cmp enemies_temp_2 ;compare it to the x position of the enemy sprite
         bcs next_player_loop ; if(enemy_x_pos > character_left){ continue check; } else{ go_to_next_loop(); }
-            lda oam + (3 * 4) + 0, y ;Load the bottom position of the 16x16 player sprite
+            lda oam + (11 * 4) + 0, y ;Load the bottom position of the 16x16 player sprite
             clc ;clear carry
             adc #8 ;Add 8 because we got the topleft point of the bottomright sprite
             cmp enemies_temp_1 ;compare it to the y position of the enemy sprite
             bcc next_player_loop ;if(enemy_y_pos < character_bottom){ continue check; } else{ go_to_next_loop(); }
-                lda oam + (3 * 4) + 3, y ;Load the right position of the 16x16 player sprite
+                lda oam + (11 * 4) + 3, y ;Load the right position of the 16x16 player sprite
                 clc ;Clear carry
                 adc #8  ;Add 8 because we got the topleft point of the bottomright sprite
                 cmp enemies_temp_2 ;compare it to the x position of the enemy sprite
@@ -784,12 +784,12 @@ flip_enemy:
 txa ;Transfer x to a
 pha ;Push x, this is important because where this function is called, x is still needed
 
-lda #<(oam + (8 * 4) + 0) ;Load the low byte of the first sprite of the enemies
+lda #<(oam + (16 * 4) + 0) ;Load the low byte of the first sprite of the enemies
 clc ;Clear carry
 adc enemies_temp_2 ;Add the offset of the enemy
 sta oam_sprites_horizontal_flip_adress ;Store the lb adress
 
-lda #>(oam + (8 * 4) + 0) ;Load the high byte of the first sprite of the enemies
+lda #>(oam + (16 * 4) + 0) ;Load the high byte of the first sprite of the enemies
 adc #0 ;Add the carry
 sta oam_sprites_horizontal_flip_adress + 1 ;Store the hb adress
 

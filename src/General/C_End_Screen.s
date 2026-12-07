@@ -161,6 +161,10 @@ end:
 
 .endproc
 
+;*****************************************************************
+; V-blank Functions
+;*****************************************************************
+
 .proc draw_end_screen
     jsr end_screen_set_OAM
     jsr end_screen_set_scroll
@@ -553,27 +557,27 @@ tay ;Transfer the sprite offset to y
 
 ;Explain once, the same for all of them just a different sprite of the character.
 lda #(PLAYER_WON_SPRITE_Y + 0) ;Load the topleft y sprite position in the screen
-sta oam + (0 * 4) + 0, y ;Store it in the sprites y
+sta oam + (8 * 4) + 0, y ;Store it in the sprites y
 lda #(PLAYER_WON_SPRITE_X + 0) ;Load the topleft x sprite position in the screen
-sta oam + (0 * 4) + 3, y ;Store it in the sprites x
+sta oam + (8 * 4) + 3, y ;Store it in the sprites x
 
 ;Here an offset is added to the x, because its 2x2
 lda #(PLAYER_WON_SPRITE_Y + 0)
-sta oam + (1 * 4) + 0, y
+sta oam + (9 * 4) + 0, y
 lda #(PLAYER_WON_SPRITE_X + 8)
-sta oam + (1 * 4) + 3, y
+sta oam + (9 * 4) + 3, y
 
 ;Here an offset is added to the y, because its 2x2
 lda #(PLAYER_WON_SPRITE_Y + 8)
-sta oam + (2 * 4) + 0, y
+sta oam + (10 * 4) + 0, y
 lda #(PLAYER_WON_SPRITE_X + 0)
-sta oam + (2 * 4) + 3, y
+sta oam + (10 * 4) + 3, y
 
 ;Here an offset is added to the x and y, because its 2x2
 lda #(PLAYER_WON_SPRITE_Y + 8)
-sta oam + (3 * 4) + 0, y
+sta oam + (11 * 4) + 0, y
 lda #(PLAYER_WON_SPRITE_X + 8)
-sta oam + (3 * 4) + 3, y
+sta oam + (11 * 4) + 3, y
 
 rts
 .endproc

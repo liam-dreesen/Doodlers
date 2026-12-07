@@ -9,15 +9,11 @@
 	jsr get_score_digits
 
 
-	; load SCORE_OAM_ADDRESS into A and add it 3 more time to achieve SCORE_OAM_ADDRESS * 4
-	; SCORE_OAM_ADDRESS * 4 is the OAM address of the first hex digit
-	lda #SCORE_OAM_ADDRESS ; load SCORE_OAM_ADDRESS into A 
-	clc ; clear carry
-	adc #SCORE_OAM_ADDRESS ; add SCORE_OAM_ADDRESS to A (current value = SCORE_OAM_ADDRESS * 2)
-	clc ; clear carry
-	adc #SCORE_OAM_ADDRESS ; add SCORE_OAM_ADDRESS to A (current value = SCORE_OAM_ADDRESS * 3)
-	clc ; clear carry
-	adc #SCORE_OAM_ADDRESS ; add SCORE_OAM_ADDRESS to A (current value = SCORE_OAM_ADDRESS * 4)
+	; load SCORE_OAM_INDEX into A and does * 4
+	; SCORE_OAM_INDEX * 4 is the OAM address of the first hex digit
+	lda #SCORE_OAM_INDEX ; load SCORE_OAM_ADDRESS into A 
+	asl ; x2
+	asl ; x2
 	sta temp_zp_byte0 ; store result SCORE_OAM_ADDRESS * 4 into temp_zp_byte0
 
 

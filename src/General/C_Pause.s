@@ -1,15 +1,14 @@
-.proc pause_player_input
-    lda input_buffers ; load the input into A
+.proc check_pause_player_input
+
+	lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 
+    eor #$FF ; xor every bit to inverse for logic
+    and input_buffers ; and it with with the current input, now everything that was not pressed previeous frame and now is pressed is 1
     and #PAD_START ; apply PAD_START as a mask
     cmp #PAD_START ; compare it to PAD_START
-    bne notPressed ; if it's not equal, Start wasn't pressed
-		lda game_info ; load game_info into A
-		lsr ; shift right to get B into carry
-		bcs end ; if B is 1, pause button was already pressed, so end the input
+    bne end ; if it's not equal, Start wasn't pressed
 
 		lda game_info ; load game_info into A
 		eor #%00000010 ; toggle P
-		ora #%00000001 ; set B to 1
 		sta game_info ; load changes into game_info
 
 		lda game_info ; load game_info into A
@@ -32,23 +31,17 @@
 		:
 
 		jmp end ; jump to end
-notPressed:
-	lda game_info ; load game_info into A
-	and #%11111110 ; set B to 0
-	sta game_info ; load changes into game_info
+
 end:
 	rts
+
 .endproc
 
 .proc draw_pause_sprite
-	; load PAUSE_SPRITE_OAM_ADDRESS and add it 3 more times to get PAUSE_SPRITE_OAM_ADDRESS * 4
-	lda #PAUSE_SPRITE_OAM_ADDRESS ; load PAUSE_SPRITE_OAM_ADDRESS into A
-	clc ; clear carry
-	adc #PAUSE_SPRITE_OAM_ADDRESS ; add PAUSE_SPRITE_OAM_ADDRESS (total = PAUSE_SPRITE_OAM_ADDRESS * 2)
-	clc ; clear carry
-	adc #PAUSE_SPRITE_OAM_ADDRESS ; add PAUSE_SPRITE_OAM_ADDRESS (total = PAUSE_SPRITE_OAM_ADDRESS * 3)
-	clc ; clear carry
-	adc #PAUSE_SPRITE_OAM_ADDRESS ; add PAUSE_SPRITE_OAM_ADDRESS (total = PAUSE_SPRITE_OAM_ADDRESS * 4)
+	; load PAUSE_SPRITE_OAM_INDEX and do * 4
+	lda #PAUSE_SPRITE_OAM_INDEX ; load PAUSE_SPRITE_OAM_INDEX into A
+	asl ; x2
+	asl ; x2
 	tax ; put PAUSE_SPRITE_OAM_ADDRESS * 4 from A to X
 
    	; set sprite Y
@@ -73,16 +66,13 @@ end:
 	
 	rts
 .endproc
+
 .proc hide_pause_sprite
-	; load PAUSE_SPRITE_OAM_ADDRESS and add it 3 more times to get PAUSE_SPRITE_OAM_ADDRESS * 4
-	lda #PAUSE_SPRITE_OAM_ADDRESS ; load PAUSE_SPRITE_OAM_ADDRESS into A
-	clc ; clear carry
-	adc #PAUSE_SPRITE_OAM_ADDRESS ; add PAUSE_SPRITE_OAM_ADDRESS (total = PAUSE_SPRITE_OAM_ADDRESS * 2)
-	clc ; clear carry
-	adc #PAUSE_SPRITE_OAM_ADDRESS ; add PAUSE_SPRITE_OAM_ADDRESS (total = PAUSE_SPRITE_OAM_ADDRESS * 3)
-	clc ; clear carry
-	adc #PAUSE_SPRITE_OAM_ADDRESS ; add PAUSE_SPRITE_OAM_ADDRESS (total = PAUSE_SPRITE_OAM_ADDRESS * 4)
-	tax ; put PAUSE_SPRITE_OAM_ADDRESS * 4 from A to X
+	; load PAUSE_SPRITE_OAM_INDEX and do * 4
+	lda #PAUSE_SPRITE_OAM_INDEX ; load PAUSE_SPRITE_OAM_INDEX into A
+	asl ; x2
+	asl ; x2
+	tax ; put PAUSE_SPRITE_OAM_INDEX * 4 from A to X
 
    	; set sprite Y
  	lda #$FF ; load $FF to hide the sprite

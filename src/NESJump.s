@@ -51,8 +51,8 @@ oam: .res 256	; sprite OAM data
 .segment "ZEROPAGE"
 ;;; !!!!!!!!!!!
 ;;; Pls keep how much is already used up (EDIT WHEN ADDING NEW VALUES HERE)
+;;; currently used up: [182 bytes (out of 255)]
 ;;; !!!!!!!!!!!
-;;; currently used up: [172 bytes (out of 255)]
 
 nmi_ready: .res 1 ;NMI
 
@@ -74,6 +74,7 @@ is_nametable_2_used: .res 1 ;For drawing
 random_number_hb: .res 1
 random_number_lb: .res 1
 
+; ASK - delete scroll_x
 scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1
@@ -83,6 +84,8 @@ platform_array_nametable_2: .res AMOUNT_PLATFORMS_PER_NAMETABLE
 
 last_y_pos_prev_platform: .res 1 ; needed for randomization so game remains playable
 
+; ---------- START PLAYERS ----------
+
 ; player position, first byte always player1 second player2
 current_player_logic: .res 1 ; either 0 or 1 depending on which player the logic is for (usually tranfer this value to X to do , X)
 players_x: .res 2
@@ -91,45 +94,45 @@ players_y_decimal: .res 2 ; part after the comma, used for velocity
 players_velocity: .res 2 ; players vertical, this is an unsigned int
 players_velocity_decimal: .res 2 ; player velocity decimal, (after the comma)
 
-;; player movement info byte
-; S---ALNR (all the "-" bits can be used for anything else)
-; R - 1 if player moves relative to the screen, 0 if player drags the screen
-; N - 1 if the velocity of the player is negative
-; L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
-; A - 1 is switch added nametable (switches from what nametable the scroll is being added)
-; S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
-players_movement: .res 2 ; use this variable to change player's movement behaviour
+; use this variable to change player's movement behaviour
+players_movement: .res 2 ; S---ALNR:
+;					R - 1 if player moves relative to the screen, 0 if player drags the screen
+;					N - 1 if the velocity of the player is negative
+;					L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
+;					A - 1 is switch added nametable (switches from what nametable the scroll is being added)
+;					S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
 
 ; input
 input_buffers: .res 2 ; the input values from the controllers, first byte player 1 second player 2
 old_input_buffers: .res 2 ; the old player input from previous frame
 
-; FOR DEBUGGING
-counter: .res 1 ; put any number to be displayed on the counter in hex
+died_player: .res 1; If 0, player 1 died, if 1 then player 2 died
+; ---------- END PLAYERS ----------
 
 score: .res 2
 score_digits_base_10: .res 2;Used to get the digits of score or highscore in base 10
 score_copy: .res 2 ; copy of the score for calculations
 score_mod10: .res 1 ; used to store the remainder when dividing by 10
 
-game_info: .res 1 ; SsEe-TPB:
-;;                  	B - is pause button pressed
-;;                  	P - is game paused
-;;						T - two player mode active
-;;                  	e - is end screen needed to be drawn
-;;                  	E - is end screen active
-;;                  	s - is start screen needed to be drawn
-;;                  	S - is start screen active
+game_info: .res 1 ; SsEeMTP-:
+;					P - is game paused
+;					T - two player mode active
+;					M - is music muted
+;					e - is end screen needed to be drawn
+;					E - is end screen active
+;					s - is start screen needed to be drawn
+;					S - is start screen active
 
-select_info: .res 1 ; ----SXXX
-;						X - position of which button we are on: first, second, third option/position
-;						X - "  "
-;						X - "  "
-;						S - switch to new position ( turns then all into a | and then the correct one into a > )(gets turned off again afterwards)
-;						/ - 
-;						/ - 
-;						/ - 
-;						/ - 
+select_info: .res 1 ; ---MSXXX
+;					X - position of which button we are on: first, second, third option/position
+;					X - "  "
+;					X - "  "
+;					S - switch to new position ( turns then all into a | and then the correct one into a > )(gets turned off again afterwards)
+;					M - mute switch happened (toggles start screen text mute <-> unmute)(gets turned off again afterwards)
+;					/ - 
+;					/ - 
+;					/ - 
+
 
 selection_buttons_positions: .res 16 ; first stored the HB then LB
 selection_buttons_amount: .res 1 ; amount if buttons active in scene
@@ -137,15 +140,15 @@ selection_buttons_amount: .res 1 ; amount if buttons active in scene
 ;;; refreshing platforms at runtime:
 last_y_grid_value_on_refresh: .res 1 ; keeps the last y tile index of a refreshed platform row (needed for refreshing platforms at runtime)
 refresh_platform_param: .res 1 ; -BNIIIII : 
-;;                                  B: is refreshing needed: (!= 0 ? yes : no)
-;;                                  N: at what nametable: (== 0 ? nt1 : nt2)
-;;                                  I: at what row? (just how int presented) [0 - 29] inclusive
+;					I: at what row? (just how int presented) [0 - 29] inclusive
+;					N: at what nametable: (== 0 ? nt1 : nt2)
+;					B: is refreshing needed: (!= 0 ? yes : no)
 refresh_row_buffer: .res (NAMETABLE_X_TILES + 2) ; buffer for transferring into ppu vram at vblanc ; +2 -> because first two bytes are hb and lb of where to write to
-;;									b0: hb ppu vram to write to
-;;									b1: lb ppu vram to write to
-;;									b(2:(NAMETABLE_X_TILES - 1)): actual buffer
+;					b0: hb ppu vram to write to
+;					b1: lb ppu vram to write to
+;					b(2:(NAMETABLE_X_TILES - 1)): actual buffer
 
-;ENEMIES 17 bytes
+; ---------- START ENEMIES ----------
 enemies_temp: .res 1; Used as a temporary byte for calculations
 enemies_temp_1: .res 1; Used as a temporary byte for calculations
 enemies_temp_2: .res 1; Used as a temporary byte for calculations
@@ -163,20 +166,22 @@ enemies_y_pos: .res 3 ;Holds the y position for all 3 enemies
 enemies_x_pos: .res 3 ;Holds the x position for all 3 enemies
 
 enemies_did_nametable_change: .res 1 ;Is 1 if the nametable changed
-;END ENEMIES
+enemy_jitter_frame_count: .res 1; holds wether the enemy jitters this frame or not.
+; ---------- END ENEMIES ----------
 
-;;; moving platforms: 3 byte
+; ---------- START MOVING PLATFORMS ----------
 lowest_y_pos_moving_platforms: .res 1 ; byte that keeps track of the newest moving platforms y pos (if any), need this to avoid going over every platform in oam every frame (memory tradeoff is worth it)
 moving_platforms_x_move_direction: .res 2 ; 2 bytes of which each bit keeps track of a platforms X move direction: 1 means right, 0 means left
 										  ; in total 15 platforms supported -> this is a limitation on the amount of moving platforms in a single screen
-;;; end moving platforms
+; ---------- END MOVING PLATFORMS ----------
 
 ; APU
 sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
 
-died_player: .res 1; If 0, player 1 died, if 1 then player 2 died
-enemy_jitter_frame_count: .res 1; holds wether the enemy jitters this frame or not.
+
+; FOR DEBUGGING
+counter: .res 1 ; put any number to be displayed on the counter in hex
 
 ;*****************************************************************
 ; RAM
@@ -222,6 +227,7 @@ irq:
 .include "General/C_Pause.s"
 .include "Mainloop/C_Refresh_Row.s"
 .include "General/C_Audio.s"
+.include "General/C_Player.s"
 
 ;*****************************************************************
 ; SETUP
@@ -321,50 +327,46 @@ wait_vblank2:
 ;*****************************************************************
 
 .segment "RODATA"
+
 default_palette:
-; tile palletes
+; ---------- TILE PALETTES ----------
 .byte BACKGROUND_COLOR_WHITE,$18,$28,GRID_COLOR_WHITE ; bg0 basic (green-yellow-ish)
 .byte BACKGROUND_COLOR_WHITE,$09,$1A,$00 ; UNUSED
 .byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED 
 .byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
-; sprite palletes
+
+; ---------- SPRITE PALETTES ----------
 .byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
-; .byte BACKGROUND_COLOR_WHITE,$14,$24,$34 ; sp1 purple
 .byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; sp1 blue
 .byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; sp2 teal
 .byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
 
-; start_screen_text:
+; ---------- START SCREEN BUTTONS ----------
+start_screen_butons_row_1:			.byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "
+start_screen_butons_row_2:			.byte $81, $40, $40, 'S', 'O', 'L', 'O', $40, $40, $73 ; 	">  SOLO  |"
+start_screen_butons_row_3:			.byte $74, $80, $80, $80, $80, $80, $80, $80, $80, $75 ; 	"'========'"
+start_screen_butons_row_4:			.byte $72, $40, 'B', 'A', 'T', 'T', 'L', 'E', $40, $73 ; 	"| BATTLE |"
+start_screen_butons_row_5:			.byte $74, $71, $80, $80, $80, $80, $80, $80, $71, $75 ; 	"'-======-'"
+start_screen_butons_row_6_mute:		.byte      $72, $40, 'M', 'U', 'T', 'E', $40, $73 ; 		" | MUTE | "
+start_screen_butons_row_6_unmute:	.byte      $72, 'U', 'N', 'M', 'U', 'T', 'E', $73 ; 		" |UNMUTE| "
+start_screen_butons_row_7:			.byte      $74, $71, $71, $71, $71, $71, $71, $75 ;			" '------' "
 
-start_screen_butons_row_1: .byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "
-start_screen_butons_row_2: .byte $81, $40, $40, 'S', 'O', 'L', 'O', $40, $40, $73 ; ">  SOLO  |"
-start_screen_butons_row_3: .byte $74, $80, $80, $80, $80, $80, $80, $80, $80, $75 ; "'========'"
-start_screen_butons_row_4: .byte $72, $40, 'B', 'A', 'T', 'T', 'L', 'E', $40, $73 ; "| BATTLE |"
-start_screen_butons_row_5: .byte $74, $71, $71, $71, $71, $71, $71, $71, $71, $75 ; "'--------'"
-
+; ---------- END SCREEN BUTTONS ----------
 end_screen_butons_row_1: .byte      $70, $70, $70, $70, $70, $70, $70, $70 		; " ________ "
 end_screen_butons_row_2: .byte $81, $40, 'R', 'E', 'P', 'L', 'A', 'Y', $40, $73 ; "> REPLAY |"
 end_screen_butons_row_3: .byte $74, $80, $80, $80, $80, $80, $80, $80, $80, $75 ; "'========'"
 end_screen_butons_row_4: .byte $72, $40, $40, 'H', 'O', 'M', 'E', $40, $40, $73 ; "|  HOME  |"
 end_screen_butons_row_5: .byte $74, $71, $71, $71, $71, $71, $71, $71, $71, $75 ; "'--------'"
 
-press_start_text:
-.byte "PRESS  START"
-game_over_text:
-.byte "GAME OVER", EXCLAMATION_MARK_ADDRESS
-your_score_text:
-.byte "YOUR SCORE", COLUMN_ADDRESS, "  "
+; ---------- OTHER TEXT ----------
+game_over_text:		.byte "GAME OVER", EXCLAMATION_MARK_ADDRESS
+your_score_text:	.byte "YOUR SCORE", COLUMN_ADDRESS, "  "
+highscore_text:		.byte "HIGHSCORE", COLUMN_ADDRESS, "    "
 
-player_1_won_text:
-.byte "PLAYER ", $61, " WON", COLUMN_ADDRESS
-player_2_won_text:
-.byte "PLAYER ", $62, " WON", COLUMN_ADDRESS
+player_1_won_text:	.byte "PLAYER ", $61, " WON", COLUMN_ADDRESS
+player_2_won_text:	.byte "PLAYER ", $62, " WON", COLUMN_ADDRESS
 
-highscore_text:
-.byte "HIGHSCORE", COLUMN_ADDRESS, "    "
-; press_a_to_restart_text:
-; .byte "PRESS START TO RESTART"
-
+; ---------- OTHER ----------
 ;;; Reason: To avoid extra long code for checking a bit at a position held by register Y
 ;;; Useage: lda bitmask, Y
 ;;;			and what_ever_you_want_the_bit_out_of_at_pos_y
