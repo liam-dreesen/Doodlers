@@ -630,6 +630,30 @@ switch_nametable:
       lda #0 ; 0 if carry is clear (!1 = 0)
       sta temp_zp_byte2 ; store result into temp_zp_byte2
    :
+
+   ;; checking that the A flag is not set (meaning on next frame the nametables visually switch, that is when the code logic is now (at next frame))
+   lda players_movement ; loads player_movement into A 
+   and #%00001000 ; to check if the A bit is on or off
+   cmp #%00001000
+   beq :+ ; branches of A is off, meaning no nametable scroll_y adding switch needs to happen
+      lda players_movement + 1 ; loads player_movement into A 
+      and #%00001000 ; to check if the A bit is on or off
+      cmp #%00001000
+      bne a_not_set
+   :
+      ; in case an A flag is set
+      lda temp_zp_byte2
+      bne :+
+         ; in case nt == 0
+         lda #1
+         sta temp_zp_byte2
+         jmp a_not_set ; a was in fact set but i need to jump there regardless
+      :
+         ; in case nt == 1
+         lda #0
+         sta temp_zp_byte2
+   a_not_set:
+
 end:
    rts
 
