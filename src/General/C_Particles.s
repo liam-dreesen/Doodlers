@@ -1,0 +1,108 @@
+
+
+.proc initialize_particles
+    ldx #(OAM_SPRITE_INDEX_PARTICLES * 4) ; this will point to y direction of first sprite * 4 because each 8x8 pixel sprite takes up 4 bytes in the oam in working ram
+    ldy #0
+    particle_loop:
+        ; set oam pos y to correct offset
+        lda #$FF
+        sta oam, X
+        
+        inx
+        cpy #0
+        bne :+
+            lda #CHR_SPRITE_INDEX_PARTICLE_BIG
+            iny
+            jmp :++
+        :
+            lda #CHR_SPRITE_INDEX_PARTICLE_SMALL
+            ldy #0
+        :
+        sta oam, X
+
+        inx
+        ; set pallette correctly
+        lda #PALLETE_PARTICLES
+        sta oam, X
+
+        inx
+        inx
+        cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES) * 4)
+        bcc particle_loop
+    rts
+    rts
+.endproc
+
+;;;;;; Summary:
+;;
+;;;; Params:
+;;      temp_zp_byte0 = player y position on collision
+;;      temp_zp_byte1 = player x position on collision
+;;;; Needs:
+;;      CHR_SPRITE_INDEX_PARTICLE_BIG
+;;      CHR_SPRITE_INDEX_PARTICLE_SMALL
+;;      OAM_SPRITE_INDEX_PARTICLES
+;;      OFFSET_PLAYER_BIG_PARTICLE
+;;      OFFSET_PLAYER_SMALL_PARTICLE
+;;      TOTAL_AMOUNT_PARTICLES
+;;;;;; End Summary
+.proc spawn_particles
+    ldx #(OAM_SPRITE_INDEX_PARTICLES * 4) ; this will point to y direction of first sprite * 4 because each 8x8 pixel sprite takes up 4 bytes in the oam in working ram
+    particle_loop:
+        ; set oam pos y to correct offset
+        lda temp_zp_byte0
+        sta oam, X
+        inx
+        inx
+
+        inx
+        ; set oam pos x to correct offset
+        lda temp_zp_byte1
+        sta oam, X
+
+        inx
+        cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES) * 4)
+        bcc particle_loop
+    lda #0
+    sta particles_timer
+    rts
+.endproc
+
+;;;;;; Summary:
+;;
+;;;; Needs:
+;;      particles_timer
+;;      PARTICLE_SPEED
+;;      TOTAL_TIME_PARTICLES_ON_SCREEN
+;;;;;; End Summary
+.proc update_particles
+    lda particles_timer
+    cmp #TOTAL_TIME_PARTICLES_ON_SCREEN
+    bcc :+
+        ; return if particles timer is bigger or equal to #TOTAL_TIME_PARTICLES_ON_SCREEN
+        rts
+    :
+    ; when smaller then allowed time:
+    inc particles_timer
+    ldx #(OAM_SPRITE_INDEX_PARTICLES * 4) ; this will point to y direction of first sprite * 4 because each 8x8 pixel sprite takes up 4 bytes in the oam in working ram
+    particle_loop:
+        ; set oam pos y to correct offset
+        inc oam, X
+        inx
+        inx
+        inx
+        ; set oam pos x to correct offset
+        cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES / 2) * 4)
+        bcc :+
+            ; in case the current particle is part of the first half of particles: increase the X pos
+            inc oam, X
+            jmp :++
+        :
+            ; else in case the current particle is part of the second half of particles: decrease the X pos
+            dec oam, X
+        :
+        inx
+        cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES) * 4)
+        bcc particle_loop
+    rts
+.endproc

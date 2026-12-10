@@ -122,6 +122,15 @@ START_SCROLL_ON_Y_2 = 80 ; same thing as above only for 2 player mode to it scro
     ;;;;
 ; ---------- END OF PLATFORMS ----------
 
+; ---------- START OF PARTICLES ----------
+    TOTAL_AMOUNT_PARTICLES = 4
+    OAM_SPRITE_INDEX_PARTICLES = 59
+    CHR_SPRITE_INDEX_PARTICLE_BIG = $12
+    CHR_SPRITE_INDEX_PARTICLE_SMALL = $13
+    TOTAL_TIME_PARTICLES_ON_SCREEN = 180
+    PALLETE_PARTICLES = 2
+; ---------- END OF PARTICLES ----------
+
 ; ---------- TEXT ----------
 NAME_START_SCREEN_GAME_HORIZONTAL_LENGTH = 8
 NAME_START_SCREEN_GAME_START_TILE = 12

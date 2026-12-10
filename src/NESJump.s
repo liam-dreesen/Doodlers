@@ -175,6 +175,10 @@ moving_platforms_x_move_direction: .res 2 ; 2 bytes of which each bit keeps trac
 										  ; in total 15 platforms supported -> this is a limitation on the amount of moving platforms in a single screen
 ; ---------- END MOVING PLATFORMS ----------
 
+; ---------- START PARTICLES ----------
+particles_timer: .res 1 ; timer to keep track of how long particles should stay on screen
+;---------- END PARTICLES ----------
+
 ; APU
 sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
@@ -228,6 +232,7 @@ irq:
 .include "Mainloop/C_Refresh_Row.s"
 .include "General/C_Audio.s"
 .include "General/C_Player.s"
+.include "General/C_Particles.s"
 
 ;*****************************************************************
 ; SETUP
