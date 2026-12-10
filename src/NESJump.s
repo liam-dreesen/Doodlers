@@ -341,10 +341,10 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
 
 ; ---------- SPRITE PALETTES ----------
-.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
-.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; sp1 blue
-.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; sp2 teal
-.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
+.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; 
+.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; 
+.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; 
+.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; 
 
 ; ---------- START SCREEN BUTTONS ----------
 start_screen_butons_row_1:			.byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "
