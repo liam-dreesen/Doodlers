@@ -569,8 +569,12 @@ collision:
 
    sec ; set carry (carry = 1 means there is collision)
 
-   ;jmp end ; jump to end
-   rts ; rts will save an instruction instead of jumping to end
+   lda players_x, y
+   sta temp_zp_byte1
+   lda players_y, Y
+   sta temp_zp_byte0
+   jsr spawn_particles
+   rts
 no_collision:
    ; in case no collision from nametable platforms happened
    ; check collision with moving platforms

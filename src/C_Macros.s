@@ -129,6 +129,8 @@ START_SCROLL_ON_Y_2 = 80 ; same thing as above only for 2 player mode to it scro
     CHR_SPRITE_INDEX_PARTICLE_SMALL = $13
     TOTAL_TIME_PARTICLES_ON_SCREEN = 180
     PALLETE_PARTICLES = 2
+    PARTICLES_SPEED_BIG = 2
+    PARTICLES_SPEED_SMALL = 1
 ; ---------- END OF PARTICLES ----------
 
 ; ---------- TEXT ----------

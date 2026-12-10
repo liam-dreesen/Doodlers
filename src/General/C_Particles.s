@@ -29,7 +29,8 @@
         inx
         cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES) * 4)
         bcc particle_loop
-    rts
+    lda #TOTAL_TIME_PARTICLES_ON_SCREEN
+    sta particles_timer
     rts
 .endproc
 
@@ -74,12 +75,14 @@
 ;;      particles_timer
 ;;      PARTICLE_SPEED
 ;;      TOTAL_TIME_PARTICLES_ON_SCREEN
+;;      
 ;;;;;; End Summary
 .proc update_particles
     lda particles_timer
     cmp #TOTAL_TIME_PARTICLES_ON_SCREEN
     bcc :+
         ; return if particles timer is bigger or equal to #TOTAL_TIME_PARTICLES_ON_SCREEN
+        jsr hide_particles
         rts
     :
     ; when smaller then allowed time:
@@ -87,20 +90,53 @@
     ldx #(OAM_SPRITE_INDEX_PARTICLES * 4) ; this will point to y direction of first sprite * 4 because each 8x8 pixel sprite takes up 4 bytes in the oam in working ram
     particle_loop:
         ; set oam pos y to correct offset
-        inc oam, X
+        lda oam, X
+        clc
+        adc #PARTICLES_SPEED_BIG
+        bcc :+
+            lda #$FF
+        :
+        sta oam, x
+
         inx
         inx
+
         inx
         ; set oam pos x to correct offset
+        lda oam, X
         cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES / 2) * 4)
-        bcc :+
+        bcc :++
             ; in case the current particle is part of the first half of particles: increase the X pos
-            inc oam, X
+            clc
+            adc #PARTICLES_SPEED_BIG
+            cmp #($FF - $06)
+            bcc :+
+                lda #($FF - $06)
+            :
             jmp :++
         :
             ; else in case the current particle is part of the second half of particles: decrease the X pos
-            dec oam, X
+            sec
+            sbc #PARTICLES_SPEED_BIG
+            bcs :+
+                lda #0
         :
+        sta oam, X
+        inx
+        cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES) * 4)
+        bcc particle_loop
+    rts
+.endproc
+
+.proc hide_particles
+    ldx #(OAM_SPRITE_INDEX_PARTICLES * 4) ; this will point to y direction of first sprite * 4 because each 8x8 pixel sprite takes up 4 bytes in the oam in working ram
+    particle_loop:
+        ; set oam pos y to $FF
+        lda #$FF
+        sta oam, X
+        inx
+        inx
+        inx
         inx
         cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES) * 4)
         bcc particle_loop

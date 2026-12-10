@@ -60,6 +60,7 @@ mainloop:
 
 	jsr update_players
 	jsr enemy_update
+	jsr update_particles
 
 ; ---------- END CODE ----------
 
