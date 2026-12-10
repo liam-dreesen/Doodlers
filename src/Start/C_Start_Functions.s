@@ -11,8 +11,8 @@
 ;;; end:
 
 .proc intialize_specific_RAM_start_values
-   lda #239
-   sta last_y_scroll_value_on_refresh
+   lda #29
+   sta last_y_grid_value_on_refresh
    lda #255
    sta last_y_pos_prev_platform
    lda #(MIN_DISTANCE_BETWEEN_MOVING_PLATFORMS + 1)
@@ -108,20 +108,38 @@ iterate_platforms_loop:
       ; will be overridden when the platform is inactive and selected for being transparent
       pha ; a is current rand byte platform
       lda random_number_hb ; using high byte here, because refreshing platforms at runtime decides platform type based on low byte
+      sta temp_zp_byte0
       sec ; set carry before subtraction
       sbc #WEIGHT_NORMAL_PLATFORM_TO_CLOUD ; applying weight here (if overflowed to negative -> cloud type)
-      bcc :+
+      sta temp_zp_byte0
+      bcs :+
          ; in here we set the type to normal
          pla
          and #%10011111 ; clear TT
-         ora #PLATFORM_TYPE_NORMAL ; TT normal = 10
-         jmp :++
+         ora #PLATFORM_TYPE_CLOUD ; TT normal = 11
+         jmp :+++
+      :
+
+      lda game_info
+      and #%00000100
+      cmp #%00000100
+      beq :+
+         lda temp_zp_byte0
+         sec ; set carry before subtraction
+         sbc #WEIGHT_NORMAL_PLATFORM_TO_TRAMPOLINE ; applying weight here (if overflowed to negative -> cloud type)
+         bcs :+
+            ; in here we set the type to cloud
+            pla
+            and #%10011111 ; clear TT
+            ora #PLATFORM_TYPE_TRAMPOLINE ; TT normal = 11
+            jmp :++
       :
          ; in here we set the type to cloud
          pla
          and #%10011111 ; clear TT
-         ora #PLATFORM_TYPE_CLOUD ; TT normal = 11
+         ora #PLATFORM_TYPE_NORMAL ; TT normal = 10
       :
+      
       ;; end setting type
 
       pha ; keep current rand byte platform save on stack
@@ -161,6 +179,7 @@ iterate_platforms_loop:
          lda last_y_pos_prev_platform ; A = lastY = first operand for sbc below
          stx temp_zp_byte0 ; currentY into operand (for sbc below)
          jmp :++
+         ; ASK
          ;sta temp_zp_byte2 ; keep current platform_y into temp zp for later -> we need to get original current platform pos back in X after this branch
       :
          ; else filling top down
@@ -275,7 +294,7 @@ iterate_platforms_loop:
 .endproc
 
 .proc load_players_sprite
-   ;; constants
+   ;; constants ; ASK
    PLAYER_1_PALETTE = $00
    PLAYER_2_PALETTE = $01
 
@@ -283,7 +302,7 @@ iterate_platforms_loop:
    sta temp_zp_byte0     ; "  "
    
    ldx #0 ; player counter
-   ldy #(0 * 4) ; start of first sprite
+   ldy #(8 * 4) ; start of first sprite
 loop:
 ; top left of the player's sprite
    ; set sprite Y
