@@ -1,5 +1,4 @@
 
-
 .proc initialize_particles
     ldx #(OAM_SPRITE_INDEX_PARTICLES * 4) ; this will point to y direction of first sprite * 4 because each 8x8 pixel sprite takes up 4 bytes in the oam in working ram
     ldy #0
@@ -64,6 +63,8 @@
     particle_loop:
         ; set oam pos y to correct offset
         lda temp_zp_byte0
+        clc
+        adc #TILE_HEIGHT ; adding 8 pixels to make it be at the bottom position of the player
         sta oam, X
         inx
         inx
