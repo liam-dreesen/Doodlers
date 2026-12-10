@@ -64,6 +64,8 @@ mainloop:
 
 ; ---------- END CODE ----------
 
+; ---------- END CODE ----------
+
 endLoop:
 	lda nmi_ready ;This keeps it if 2 is put in, it stays at 2. IMPORTANT
 	cmp #2
