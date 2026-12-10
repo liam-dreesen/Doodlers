@@ -551,7 +551,11 @@ collision:
    bne :+
       ;; in case platform is of type cloud (T2 == 1)
       ; KEEP IN MIND: has arguments X = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
+      tya
+      pha
       jsr collide_with_cloud_platform
+      pla
+      tay
    :
    
    pla
