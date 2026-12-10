@@ -62,7 +62,7 @@ temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
 
-do_not_use_parameter_to_pass: .res 1
+correct_amount_scrolled: .res 1
 
 return_address: .res 2
 

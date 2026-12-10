@@ -194,11 +194,11 @@ scroll_up: ; here if not moving relative aka the screen is scrolling
             pha
             clc ; clear carry before addition
             adc #240 ; now we have correct distance between ; yes 240 and not 239
-            sta do_not_use_parameter_to_pass
+            sta correct_amount_scrolled
             pla
             jmp :++
          :
-         sta do_not_use_parameter_to_pass
+         sta correct_amount_scrolled
          :
          sta temp_zp_byte2 ; stores it in temp_zp_byte2 to use
 
@@ -228,7 +228,7 @@ scroll_up: ; here if not moving relative aka the screen is scrolling
          beq end_handled_scroll_up ;If game is ended do not reload the rows
             jsr add_score ; calls function to add the score according to the scroll_y increasing
             jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-            lda do_not_use_parameter_to_pass
+            lda correct_amount_scrolled
             sta temp_zp_byte2
             jsr scroll_moving_platforms
             jsr randomly_add_moving_platform
