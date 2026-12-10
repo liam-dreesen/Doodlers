@@ -245,7 +245,7 @@ bcc store_positions ;If it was smaller continue
 
 store_positions:
 sta enemies_x_pos, y ;Store the random number in X
-lda #0  ;Load 0
+lda #3  ;Load 0
 sta enemies_y_pos, y ;Set enemy y pos on 0
 ;End
 
@@ -858,7 +858,7 @@ rts
     lda enemies_in_scene_last
 	eor enemies_in_scene
 	beq end
-		ldx #SOUND_CHANNEL0
+		ldx #SOUND_CHANNEL1
 		lda #ENEMY_SOUND_INDEX
 		jsr play_sfx
 		

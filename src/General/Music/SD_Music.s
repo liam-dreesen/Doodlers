@@ -4,37 +4,50 @@
 .export _music_data_untitled:=music_data_untitled
 
 music_data_untitled:
-	.byte 1
+	.byte 2
 	.word @instruments
 	.word @samples-4
-; 00 : Song 2
+; 00 : GameloopSong
 	.word @song0ch0
 	.word @song0ch1
 	.word @song0ch2
 	.word @song0ch3
 	.word @song0ch4
 	.byte .lobyte(@tempo_env_1_mid), .hibyte(@tempo_env_1_mid), 0, 0
+; 01 : MainMenuSong
+	.word @song1ch0
+	.word @song1ch1
+	.word @song1ch2
+	.word @song1ch3
+	.word @song1ch4
+	.byte .lobyte(@tempo_env_1_mid), .hibyte(@tempo_env_1_mid), 0, 0
 
 .export music_data_untitled
 .global FAMISTUDIO_DPCM_PTR
 
 @instruments:
-	.word @env3,@env4,@env5,@env2 ; 00 : Default
-	.word @env1,@env4,@env5,@env6 ; 01 : Wobbly
+	.word @env1,@env4,@env6,@env2 ; 00 : Default
+	.word @env7,@env4,@env6,@env8 ; 01 : Wobbly
+	.word @env5,@env4,@env6,@env2 ; 02 : Default Quiter
+	.word @env3,@env4,@env6,@env8 ; 03 : Wobbly Quiter
 
 @env0:
 	.byte $00,$c0,$7f,$00,$02
 @env1:
-	.byte $00,$cf,$7f,$00,$02
+	.byte $00,$c6,$7f,$00,$02
 @env2:
 	.byte $00,$c1,$c4,$c9,$cd,$c6,$c2,$bf,$c0,$00,$08
 @env3:
-	.byte $00,$ca,$7f,$00,$02
+	.byte $00,$c9,$7f,$00,$02
 @env4:
 	.byte $c0,$7f,$00,$01
 @env5:
-	.byte $7f,$00,$00
+	.byte $00,$c4,$7f,$00,$02
 @env6:
+	.byte $7f,$00,$00
+@env7:
+	.byte $00,$cb,$7f,$00,$02
+@env8:
 	.byte $00,$c5,$c0,$00,$02
 
 @samples:
@@ -127,3 +140,76 @@ music_data_untitled:
 	.word @song0ref70
 	.byte $42
 	.word @song0ch3loop
+@song1ch0:
+@song1ch0loop:
+	.byte $47, .lobyte(@tempo_env_1_mid), .hibyte(@tempo_env_1_mid)
+@song1ref5:
+	.byte $ff, $ff, $ff, $48, $ff, $ff, $ff, $48, $ff, $ff, $ff, $48
+	.byte $41, $09
+	.word @song1ref5
+	.byte $42
+	.word @song1ch0loop
+@song1ch1:
+@song1ch1loop:
+	.byte $84, $21, $89, $00, $89, $20
+@song1ref30:
+	.byte $89, $00, $89, $21, $89, $00, $89, $1e, $89, $00, $89, $21, $89, $00, $89, $1e
+	.byte $41, $10
+	.word @song1ref30
+	.byte $41, $10
+	.word @song1ref30
+	.byte $41, $0d
+	.word @song1ref30
+	.byte $1e, $89, $21, $89, $1e, $89, $21, $89, $1e, $89, $21, $89, $1e, $89, $21, $95, $20, $95, $1f, $95, $1e, $95, $19, $95
+	.byte $00, $95, $18, $95, $00, $95, $19, $95, $00, $95, $18, $95, $00, $95
+@song1ref93:
+	.byte $1e, $89, $00, $a1, $1e, $89, $00, $a1, $1f, $89, $00, $a1, $1f, $89, $00, $a1
+	.byte $41, $10
+	.word @song1ref93
+@song1ref112:
+	.byte $20, $89, $00, $a1, $20, $89, $00, $a1, $21, $89, $00, $a1, $21, $89, $00, $a1
+	.byte $41, $10
+	.word @song1ref112
+	.byte $41, $10
+	.word @song1ref93
+	.byte $41, $10
+	.word @song1ref93
+	.byte $1f, $dd, $1d, $dd, $1c, $ad, $1b, $ad, $1a, $95, $19, $95, $18, $89, $17, $89, $16, $89, $15, $89, $42
+	.word @song1ch1loop
+@song1ch2:
+@song1ch2loop:
+	.byte $86, $21, $89, $00, $89, $21, $89, $00, $89, $22, $89, $00, $89, $22
+@song1ref175:
+	.byte $89, $00, $89, $1f, $89, $00, $89, $1f, $89, $00, $89, $21
+	.byte $41, $0b
+	.word @song1ref30
+	.byte $1e
+	.byte $41, $0b
+	.word @song1ref175
+	.byte $1c, $89, $00, $89, $1c, $89, $00, $89, $1e, $89, $00, $89, $1e, $89, $00, $89, $22, $dd, $20, $dd, $21, $dd, $24, $dd
+@song1ref218:
+	.byte $00, $95, $22, $89, $00, $a1, $21, $89, $00, $a1, $24, $89, $00, $a1, $21, $89, $00, $a1, $23, $89, $00, $a1, $20, $89
+	.byte $00, $a1, $24, $89, $00, $a1, $22, $89, $00, $89
+	.byte $41, $22
+	.word @song1ref218
+	.byte $41, $22
+	.word @song1ref218
+@song1ref258:
+	.byte $1d, $89, $00, $89, $1a, $89, $00, $89, $1e, $89, $00, $89, $1b, $89, $00, $89
+	.byte $41, $10
+	.word @song1ref258
+	.byte $41, $10
+	.word @song1ref258
+	.byte $41, $10
+	.word @song1ref258
+	.byte $42
+	.word @song1ch2loop
+@song1ch4:
+@song1ch3:
+@song1ch3loop:
+@song1ref288:
+	.byte $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff, $ff
+	.byte $41, $09
+	.word @song1ref288
+	.byte $42
+	.word @song1ch3loop
