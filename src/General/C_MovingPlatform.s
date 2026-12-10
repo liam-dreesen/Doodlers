@@ -36,7 +36,7 @@
         put_chr_tile_in_oam:
             ;; putting in chr tile and palette
             lda temp_zp_byte0 ; getting sprite chr index we need
-            sta oam, Y ; the -1 will cause it to 
+            sta oam, Y
             iny ; y will now point to the palette of the sprite in oam
             lda #PALETTE_MOVING_PLATFORM
             sta oam, Y

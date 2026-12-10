@@ -175,6 +175,10 @@ moving_platforms_x_move_direction: .res 2 ; 2 bytes of which each bit keeps trac
 										  ; in total 15 platforms supported -> this is a limitation on the amount of moving platforms in a single screen
 ; ---------- END MOVING PLATFORMS ----------
 
+; ---------- START PARTICLES ----------
+particles_timer: .res 1 ; timer to keep track of how long particles should stay on screen
+;---------- END PARTICLES ----------
+
 ; APU
 sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
@@ -228,6 +232,7 @@ irq:
 .include "Mainloop/C_Refresh_Row.s"
 .include "General/C_Audio.s"
 .include "General/C_Player.s"
+.include "General/C_Particles.s"
 
 ;*****************************************************************
 ; SETUP
@@ -336,10 +341,10 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
 
 ; ---------- SPRITE PALETTES ----------
-.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
-.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; sp1 blue
-.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; sp2 teal
-.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
+.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; 
+.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; 
+.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; 
+.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; 
 
 ; ---------- START SCREEN BUTTONS ----------
 start_screen_butons_row_1:			.byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "
