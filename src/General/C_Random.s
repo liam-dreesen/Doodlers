@@ -13,6 +13,14 @@ bne end ;If it is not 0 continue
     sta random_number_hb ;store in A
 
 end:
+
+ldy #0 ; looping to make random number more random at start
+create_random_number_loop:
+    iny
+    jsr create_random_number
+cpy #20
+bcc create_random_number_loop
+
 rts
 
 .endproc
