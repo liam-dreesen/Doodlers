@@ -88,12 +88,13 @@
     ; when smaller then allowed time:
     inc particles_timer
     ldx #(OAM_SPRITE_INDEX_PARTICLES * 4) ; this will point to y direction of first sprite * 4 because each 8x8 pixel sprite takes up 4 bytes in the oam in working ram
+    ldy #0 ; wether current one is big or small particle
     particle_loop:
         ; set oam pos y to correct offset
         lda oam, X
         clc
-        adc #PARTICLES_SPEED_BIG
-        bcc :+
+        adc #PARTICLES_SPEED_FALLING
+        bcc :+ ; check if at end screen (no need to go and overflow)
             lda #$FF
         :
         sta oam, x
@@ -105,22 +106,40 @@
         ; set oam pos x to correct offset
         lda oam, X
         cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES / 2) * 4)
-        bcc :++
+        bcc subtract_speed
             ; in case the current particle is part of the first half of particles: increase the X pos
-            clc
-            adc #PARTICLES_SPEED_BIG
-            cmp #($FF - $06)
+            cpy #0
+            bne :+
+                iny
+                clc
+                adc #PARTICLES_SPEED_SMALL
+                jmp :++
+            :
+                ldy #0
+                clc
+                adc #PARTICLES_SPEED_BIG
+            :
+            cmp #($FF - $06) ; check if at end screen (no need to go and overflow)
             bcc :+
                 lda #($FF - $06)
             :
-            jmp :++
-        :
+            jmp end_A_loading
+        subtract_speed:
             ; else in case the current particle is part of the second half of particles: decrease the X pos
-            sec
-            sbc #PARTICLES_SPEED_BIG
-            bcs :+
+            cpy #0
+            bne :+
+                iny
+                sec
+                sbc #PARTICLES_SPEED_SMALL
+                jmp :++
+            :
+                ldy #0
+                sec
+                sbc #PARTICLES_SPEED_BIG
+            :
+            bcs end_A_loading ; check if at end screen (no need to go and overflow)
                 lda #0
-        :
+        end_A_loading:
         sta oam, X
         inx
         cpx #((OAM_SPRITE_INDEX_PARTICLES + TOTAL_AMOUNT_PARTICLES) * 4)

@@ -429,6 +429,13 @@ end:
 	and #%11111101
 	sta players_movement, X
 
+   ldy current_player_logic
+   lda players_x, y
+   sta temp_zp_byte1
+   lda players_y, Y
+   sta temp_zp_byte0
+   jsr spawn_particles
+
 play_jump_sound:
    ; lda #PLAYER_JUMP_SOUND_INDEX
    pla
@@ -551,11 +558,7 @@ collision:
    bne :+
       ;; in case platform is of type cloud (T2 == 1)
       ; KEEP IN MIND: has arguments X = row, temp_zp_byte2 = nametable (like they were set up for the previous part of this collision function)
-      tya
-      pha
       jsr collide_with_cloud_platform
-      pla
-      tay
    :
    
    pla
@@ -572,12 +575,6 @@ collision:
    pha
 
    sec ; set carry (carry = 1 means there is collision)
-
-   lda players_x, y
-   sta temp_zp_byte1
-   lda players_y, Y
-   sta temp_zp_byte0
-   jsr spawn_particles
    rts
 no_collision:
    ; in case no collision from nametable platforms happened
