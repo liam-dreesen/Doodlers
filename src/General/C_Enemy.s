@@ -336,6 +336,10 @@ rts
 .proc move_enemy_Y_position
 ;This moves Y position of the character based on the scroll
 
+lda enemies_y_pos,x ;Load the y pos
+cmp #239 ;Check whether you are out of the screen -> meant when jumping one enemies
+bcs check_out_of_screen ;If not, do nothing
+
 lda enemies_old_scroll ;loads the old scroll
 sec ;set the carry
 sbc scroll_y ;subtract the current scroll from it -> this way because it gives us a down "vector" not a up one
@@ -722,8 +726,8 @@ player_loop:
                         tax ;Transfer a to x
                         dex ;Decrement because count starts at loop idx
                 
-                        lda #240
-                        sta enemies_y_pos, x
+                        lda #240 ;Load an offset out of the screen
+                        sta enemies_y_pos, x ;Store into the current enemy
 
                         inx
                         txa

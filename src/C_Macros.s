@@ -110,7 +110,7 @@ JUMP_ANIMATION_TIME = 25 ; reminder that this is frames. needs to be higher than
     AMOUNT_MOVING_PLATFORMS = 4 ;; Max (inclusive) limit is 16, look at zp: moving_platforms_x_move_direction (is 2 bytes long, and thus supports 16 platforms)
     LENGTH_MOVING_PLATFORM = 3 ; length in tiles for one moving platform (will be the amount of sprite one moving platform takes up)
     START_SPRITE_MOVING_PLATFORM_CHR = 48 ; the tile in the chr where the moving platform's data starts
-    START_SPRITE_INDEX_MOVING_PLATFORM_OAM = 32 ; reserving sprite index 20 - 22 in oam for the (first?) moving platform
+    START_SPRITE_INDEX_MOVING_PLATFORM_OAM = 36 ; reserving sprite index 20 - 22 in oam for the (first?) moving platform
     PALETTE_MOVING_PLATFORM = 1 ; based on sprite palette defined in NESJump.s
     OAM_ACCESS_Y_POS = 0
     OAM_ACCESS_SPRITE = 1
@@ -123,6 +123,19 @@ JUMP_ANIMATION_TIME = 25 ; reminder that this is frames. needs to be higher than
     LINEAR_X_SPEED_MOVING_PLATFORM = 1 ; in pixels per frame
     ;;;;
 ; ---------- END OF PLATFORMS ----------
+
+; ---------- START OF PARTICLES ----------
+    TOTAL_AMOUNT_PARTICLES = 8
+    OAM_SPRITE_INDEX_PARTICLES = 28 ; do not set to 60
+    CHR_SPRITE_INDEX_PARTICLE_BIG = $12
+    CHR_SPRITE_INDEX_PARTICLE_SMALL = $13
+    TOTAL_TIME_PARTICLES_ON_SCREEN = 180
+    PALLETE_PARTICLES_PLAYER_1 = 2
+    PALLETE_PARTICLES_PLAYER_2 = 1
+    PARTICLES_SPEED_BIG = 2
+    PARTICLES_SPEED_SMALL = 1
+    PARTICLES_SPEED_FALLING = 2
+; ---------- END OF PARTICLES ----------
 
 ; ---------- TEXT ----------
 NAME_START_SCREEN_GAME_HORIZONTAL_LENGTH = 8

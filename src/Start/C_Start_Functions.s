@@ -292,7 +292,6 @@ iterate_platforms_loop:
 .endproc
 
 .proc load_players_sprite
-
    PLAYER_1_PALETTE = $00
    PLAYER_2_PALETTE = $01
 

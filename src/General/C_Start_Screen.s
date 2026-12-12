@@ -93,7 +93,7 @@ check2: ; PAD UP
             lda select_info ; switches the S bit on meaning switched slection
             ora #%00001000  ; "  "
             sta select_info ; "  "
-            lda #2        ; tells nmi it needs to redraw sum
+            lda #2        ; tells nmi it needs to redraw sum ; ASK - should i put this to 1 instead if 2 bc its not that heavy?
 	        sta nmi_ready ; "  "
 check3: ; PAD START 
     lda old_input_buffers ; load the old input buffer to see if its the first frame that this button is pressed 

@@ -62,7 +62,7 @@ temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
 
-do_not_use_parameter_to_pass: .res 1
+correct_amount_scrolled: .res 1
 
 return_address: .res 2
 
@@ -74,6 +74,7 @@ is_nametable_2_used: .res 1 ;For drawing
 random_number_hb: .res 1
 random_number_lb: .res 1
 
+; ASK - delete scroll_x
 scroll_x: .res 1
 scroll_y: .res 1
 ppu_control_copy: .res 1
@@ -151,9 +152,6 @@ refresh_row_buffer: .res (NAMETABLE_X_TILES + 2) ; buffer for transferring into 
 ;					b1: lb ppu vram to write to
 ;					b(2:(NAMETABLE_X_TILES - 1)): actual buffer
 
-temp: .res 2
-
-
 ; ---------- START ENEMIES ----------
 enemies_temp: .res 1; Used as a temporary byte for calculations
 enemies_temp_1: .res 1; Used as a temporary byte for calculations
@@ -180,6 +178,10 @@ lowest_y_pos_moving_platforms: .res 1 ; byte that keeps track of the newest movi
 moving_platforms_x_move_direction: .res 2 ; 2 bytes of which each bit keeps track of a platforms X move direction: 1 means right, 0 means left
 										  ; in total 15 platforms supported -> this is a limitation on the amount of moving platforms in a single screen
 ; ---------- END MOVING PLATFORMS ----------
+
+; ---------- START PARTICLES ----------
+particles_timer: .res 1 ; timer to keep track of how long particles should stay on screen
+;---------- END PARTICLES ----------
 
 ; APU
 sound_address: .res 2
@@ -234,6 +236,7 @@ irq:
 .include "Mainloop/C_Refresh_Row.s"
 .include "General/C_Audio.s"
 .include "General/C_Player.s"
+.include "General/C_Particles.s"
 
 ;*****************************************************************
 ; SETUP
@@ -342,10 +345,10 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
 
 ; ---------- SPRITE PALETTES ----------
-.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
-.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; sp1 blue
-.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; sp2 teal
-.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
+.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; 
+.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; 
+.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; 
+.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; 
 
 ; ---------- START SCREEN BUTTONS ----------
 start_screen_butons_row_1:			.byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "

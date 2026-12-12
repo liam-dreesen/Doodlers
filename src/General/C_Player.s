@@ -278,11 +278,11 @@ scroll_up: ; here if not moving relative aka the screen is scrolling
             pha
             clc ; clear carry before addition
             adc #240 ; now we have correct distance between ; yes 240 and not 239
-            sta do_not_use_parameter_to_pass
+            sta correct_amount_scrolled
             pla
             jmp :++
          :
-         sta do_not_use_parameter_to_pass
+         sta correct_amount_scrolled
          :
          sta temp_zp_byte2 ; stores it in temp_zp_byte2 to use
 
@@ -312,7 +312,7 @@ scroll_up: ; here if not moving relative aka the screen is scrolling
          beq end_handled_scroll_up ;If game is ended do not reload the rows
             jsr add_score ; calls function to add the score according to the scroll_y increasing
             jsr update_new_platform_runtime ; update new platform in nametable per 8 pixels scrolled
-            lda do_not_use_parameter_to_pass
+            lda correct_amount_scrolled
             sta temp_zp_byte2
             jsr scroll_moving_platforms
             jsr randomly_add_moving_platform
@@ -472,7 +472,6 @@ end:
    iny
 
    rts
-
 .endproc
 
 .proc update_player_jump
@@ -493,15 +492,11 @@ end:
 .endproc
 
 .proc player_jump
-
    cmp #PLATFORM_TYPE_TRAMPOLINE
    bne :+
       lda #PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX ; load player trampoline jump sound index into A
       pha ; push into onto the stack
       lda #6 ; jump velocity on trampoline
-
-      
-      
       jmp :++
    : 
       lda #PLAYER_JUMP_SOUND_INDEX ; load player jump sound index into A
@@ -562,6 +557,15 @@ end:
          sta oam, y ; stores it in the right oam
       :
    end_sprite_change:
+
+   ldx current_player_logic
+
+   ldy current_player_logic
+   lda players_x, y
+   sta temp_zp_byte1
+   lda players_y, Y
+   sta temp_zp_byte0
+   jsr spawn_particles
 
 play_jump_sound:
    ; lda #PLAYER_JUMP_SOUND_INDEX
@@ -701,9 +705,7 @@ collision:
    pha
 
    sec ; set carry (carry = 1 means there is collision)
-
-   ;jmp end ; jump to end
-   rts ; rts will save an instruction instead of jumping to end
+   rts
 no_collision:
    ; in case no collision from nametable platforms happened
    ; check collision with moving platforms
@@ -763,6 +765,30 @@ switch_nametable:
       lda #0 ; 0 if carry is clear (!1 = 0)
       sta temp_zp_byte2 ; store result into temp_zp_byte2
    :
+
+   ;; checking that the A flag is not set (meaning on next frame the nametables visually switch, that is when the code logic is now (at next frame))
+   lda players_movement ; loads player_movement into A 
+   and #%00001000 ; to check if the A bit is on or off
+   cmp #%00001000
+   beq :+ ; branches of A is off, meaning no nametable scroll_y adding switch needs to happen
+      lda players_movement + 1 ; loads player_movement into A 
+      and #%00001000 ; to check if the A bit is on or off
+      cmp #%00001000
+      bne a_not_set
+   :
+      ; in case an A flag is set
+      lda temp_zp_byte2
+      bne :+
+         ; in case nt == 0
+         lda #1
+         sta temp_zp_byte2
+         jmp a_not_set ; a was in fact set but i need to jump there regardless
+      :
+         ; in case nt == 1
+         lda #0
+         sta temp_zp_byte2
+   a_not_set:
+
 end:
    rts
 
