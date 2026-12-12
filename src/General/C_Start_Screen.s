@@ -154,7 +154,7 @@ check3: ; PAD START
         lda select_info ; loads the select info
         and #%00000111 ; and it to only get the current selected button on screen
         cmp #2 ; check if you are on multiplayer
-        bne :+ ; branches if not
+        bne :++ ; branches if not
             lda game_info ; loads game info
             eor #%00001000 ; toggles M bit (mute bit)
             sta game_info ; stores updated info
@@ -163,6 +163,16 @@ check3: ; PAD START
             sta select_info ; stores updated info
             lda #2        ; tells nmi it needs to redraw sum
 	        sta nmi_ready ; "  "
+                
+            lda game_info
+            and #%00001000
+            cmp #%00001000
+            beq :+
+                lda #MAIN_MENU_MUSIC_INDEX
+                jsr play_music
+                jmp :++
+            :
+                jsr famistudio_music_stop
         :
         jmp check4
     start_loop:
@@ -234,18 +244,8 @@ loop:
 .endproc
 
 ; this functions check if muted or not and based on that its gonna draw mute or unmute
+; THIS IS A V BLANK FUNCTION
 .proc reload_mute_button
-
-    lda game_info
-    and #%00001000
-    cmp #%00001000
-    beq :+
-        lda #MAIN_MENU_MUSIC_INDEX
-        jsr play_music
-        jmp :++
-    :
-        jsr famistudio_music_stop
-    :
 
     lda #$FF ; load $FF (terminating character) into A
     pha ; push it onto the stack
