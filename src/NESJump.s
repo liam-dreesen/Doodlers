@@ -95,12 +95,16 @@ players_velocity: .res 2 ; players vertical, this is an unsigned int
 players_velocity_decimal: .res 2 ; player velocity decimal, (after the comma)
 
 ; use this variable to change player's movement behaviour
-players_movement: .res 2 ; S---ALNR:
+players_movement: .res 2 ; S--JALNR:
 ;					R - 1 if player moves relative to the screen, 0 if player drags the screen
 ;					N - 1 if the velocity of the player is negative
 ;					L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
 ;					A - 1 is switch added nametable (switches from what nametable the scroll is being added)
+;					J - jump bit for animation, gets put to 1 if jumping sprite is needed loading, used for the animation of the player, auto turns off
 ;					S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
+
+players_jump_animation_timer: .res 2 ; when the J bit is put to 1 its gonna start counting down from whatever chosen number to 0,
+									 ; when it hits 0 it gonna load the normal sprite again and set J to 0
 
 ; input
 input_buffers: .res 2 ; the input values from the controllers, first byte player 1 second player 2
@@ -147,6 +151,9 @@ refresh_row_buffer: .res (NAMETABLE_X_TILES + 2) ; buffer for transferring into 
 ;					b0: hb ppu vram to write to
 ;					b1: lb ppu vram to write to
 ;					b(2:(NAMETABLE_X_TILES - 1)): actual buffer
+
+temp: .res 2
+
 
 ; ---------- START ENEMIES ----------
 enemies_temp: .res 1; Used as a temporary byte for calculations

@@ -12,6 +12,8 @@ loop:
    ; update the player sprite after all calculations are done
    jsr update_player_sprite
 
+   jsr update_animation
+
    lda game_info ; loads game_info
    and #%00000100 ; masks the T bit (two player)
    cmp #%00000100
@@ -25,6 +27,87 @@ loop:
 :
 
    rts ; returns
+
+.endproc
+
+.proc update_animation
+
+   JUMP_ANIMATION_TIME = 20 ; reminder that this is frames. needs to be higher than 1!
+
+   ldx current_player_logic
+
+   lda players_movement, X
+   and #%00010000
+   beq end
+
+   lda players_jump_animation_timer, X
+   cmp #0
+   bne :+
+      lda #JUMP_ANIMATION_TIME
+      sta players_jump_animation_timer, X
+   :
+   
+   lda players_jump_animation_timer, X
+   cmp #1
+   bne end_reload_animation
+
+   cpx #0
+   bne player2
+      lda players_movement
+      and #%00000100
+      bne :+
+         ldy #((10 * 4) + 1) ; the bottom left sprite of the player
+         lda #2
+ 	      sta oam, y
+         ldy #((11 * 4) + 1) ; the bottom right sprite of the player
+         lda #3
+         sta oam, y
+         jmp :++
+      :
+         ldy #((10 * 4) + 1) ; the bottom left sprite of the player
+         lda #3
+ 	      sta oam, y
+         ldy #((11 * 4) + 1) ; the bottom right sprite of the player
+         lda #2
+         sta oam, y
+      :
+      jmp end_sprite_change
+   player2:
+      lda players_movement + 1
+      and #%00000100
+      bne :+
+         ldy #((14 * 4) + 1) ; the bottom left sprite of the player
+         lda #2
+ 	      sta oam, y
+         ldy #((15 * 4) + 1) ; the bottom right sprite of the player
+         lda #3
+         sta oam, y
+         jmp :++
+      :
+         ldy #((14 * 4) + 1) ; the bottom left sprite of the player
+         lda #3
+ 	      sta oam, y
+         ldy #((15 * 4) + 1) ; the bottom right sprite of the player
+         lda #2
+         sta oam, y
+      :
+   end_sprite_change:
+
+      lda players_movement, X
+      and #%11101111
+      sta players_movement, X
+
+   end_reload_animation:
+
+   lda players_jump_animation_timer, X
+   cmp #0
+   beq :+
+      dec players_jump_animation_timer, X
+   :
+
+   end:
+
+   rts
 
 .endproc
 
@@ -336,7 +419,7 @@ end:
    iny
    iny
    iny
-    ; set sprite X
+   ; set sprite X
  	lda players_x, X
    adc #0
  	sta oam, y
@@ -351,7 +434,7 @@ end:
    iny
    iny
    iny
-    ; set sprite X
+   ; set sprite X
  	lda players_x, X
    adc #8
  	sta oam, y
@@ -366,7 +449,7 @@ end:
    iny
    iny
    iny
-    ; set sprite X
+   ; set sprite X
  	lda players_x, X
    adc #0
  	sta oam, y
@@ -381,13 +464,14 @@ end:
    iny
    iny
    iny
-    ; set sprite X
+   ; set sprite X
  	lda players_x, X
    adc #8
  	sta oam, y
    iny
 
    rts
+
 .endproc
 
 .proc update_player_jump
@@ -408,11 +492,15 @@ end:
 .endproc
 
 .proc player_jump
+
    cmp #PLATFORM_TYPE_TRAMPOLINE
    bne :+
       lda #PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX ; load player trampoline jump sound index into A
       pha ; push into onto the stack
       lda #6 ; jump velocity on trampoline
+
+      
+      
       jmp :++
    : 
       lda #PLAYER_JUMP_SOUND_INDEX ; load player jump sound index into A
@@ -427,7 +515,50 @@ end:
 	sta players_velocity_decimal, X
 	lda players_movement, X
 	and #%11111101
+   ora #%00010000
 	sta players_movement, X
+
+   cpx #0
+   bne player2
+      lda players_movement
+      and #%00000100
+      bne :+
+         ldy #((10 * 4) + 1) ; the bottom left sprite of the player
+         lda #8
+ 	      sta oam, y
+         ldy #((11 * 4) + 1) ; the bottom right sprite of the player
+         lda #9
+         sta oam, y
+         jmp :++
+      :
+         ldy #((10 * 4) + 1) ; the bottom left sprite of the player
+         lda #9
+ 	      sta oam, y
+         ldy #((11 * 4) + 1) ; the bottom right sprite of the player
+         lda #8
+         sta oam, y
+      :
+      jmp end_sprite_change
+   player2:
+      lda players_movement + 1
+      and #%00000100
+      bne :+
+         ldy #((14 * 4) + 1) ; the bottom left sprite of the player
+         lda #8
+ 	      sta oam, y
+         ldy #((15 * 4) + 1) ; the bottom right sprite of the player
+         lda #9
+         sta oam, y
+         jmp :++
+      :
+         ldy #((14 * 4) + 1) ; the bottom left sprite of the player
+         lda #9
+ 	      sta oam, y
+         ldy #((15 * 4) + 1) ; the bottom right sprite of the player
+         lda #8
+         sta oam, y
+      :
+   end_sprite_change:
 
 play_jump_sound:
    ; lda #PLAYER_JUMP_SOUND_INDEX
@@ -445,7 +576,6 @@ play_jump_sound:
    ldy current_player_logic
 
    ;; constants
-   ; ASK - should moveto macro? or not bc constant
    PLATFORM_WIDTH = 24 ; platform width in pixels (3 tiles, so 8 * 3 = 24)
 
    lda players_movement, y ; load player_movement into A
