@@ -97,11 +97,22 @@ loop:
     rts
 .endproc
 
+;;;;;; Summary:
+;; Function for drawing both nametables at Vblanc
+;;;; Params:
+;;      A -> nametable selection 0 (nt1), 1 (nt2)
+;;;; Calls:
+;;      draw_platform_nametable
+;;;; modifies (also what the called functions modifies):
+;;      A, X, Y
+;;      temp_zp_byte0, 1, 2
+;;;; Needs (also what the called functions need):
+;;      platform_array_nametable_1
+;;      platform_array_nametable_2
+;;;;;; End Summary
 .proc draw_platform_nametables
     ;Based on what you put in A, it will either draw the platforms in nametable 1 or 2
 
-
-    ;RELIES ON THE FACT THAT YOU PUT IN A, 0 or 1
     ;If 0 it will draw the platforms in nametable 1, if 2 in nametable 2
     cmp #0
     bne draw_nametable_platforms_2
@@ -135,11 +146,15 @@ draw_nametable_platforms_2:
 .endproc
 
 ;;;; Summary
-;; Puts entire two nametables into ppu VRAM
-;; PARAM:
+;; Based on platform_array_nametable_1 and 2, it will put or background tile, or a platform tile into ppu vram at nametable locations
+;;;; PARAM:
 ;;      Nothing
-;; MODIFIES:
+;;;; MODIFIES:
+;;      A, X, Y
 ;;      temp_zp_byte 0 1 2
+;;;; CALLED FUNCTIONS:
+;;      draw_platform
+;;;; End Summary
 .proc draw_platform_nametable
 ;; Important!
 ; for setting up the nametables this way the XXXXX of ATTXXXXX of the platforms in the array cannot be at 11111 or 11110 because
