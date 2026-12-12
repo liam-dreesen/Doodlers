@@ -52,6 +52,8 @@ GRAVITY = 15 ; this is on the decimal so the fastest you can accelatate down is 
 START_SCROLL_ON_Y = 120 ; the y position at which player stops relative movement and starts dragging the screen
 START_SCROLL_ON_Y_2 = 80 ; same thing as above only for 2 player mode to it scrolls later
 
+JUMP_ANIMATION_TIME = 25 ; reminder that this is frames. needs to be higher than 1!
+
 ; ---------- PLATFORMS ----------
     ;;;; PLATFORM BYTE: ATTXXXXX -> A = active, T = type, XXXXX position in nametable column
     AMOUNT_PLATFORMS_PER_NAMETABLE = 30

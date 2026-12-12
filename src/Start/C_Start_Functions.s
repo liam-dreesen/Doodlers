@@ -179,8 +179,6 @@ iterate_platforms_loop:
          lda last_y_pos_prev_platform ; A = lastY = first operand for sbc below
          stx temp_zp_byte0 ; currentY into operand (for sbc below)
          jmp :++
-         ; ASK
-         ;sta temp_zp_byte2 ; keep current platform_y into temp zp for later -> we need to get original current platform pos back in X after this branch
       :
          ; else filling top down
          ; do: currentY - lastY -> (currentY > lastY (unless switch nt (then overflow)))
@@ -294,7 +292,7 @@ iterate_platforms_loop:
 .endproc
 
 .proc load_players_sprite
-   ;; constants ; ASK
+
    PLAYER_1_PALETTE = $00
    PLAYER_2_PALETTE = $01
 
