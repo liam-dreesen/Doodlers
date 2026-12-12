@@ -12,6 +12,8 @@ loop:
    ; update the player sprite after all calculations are done
    jsr update_player_sprite
 
+   jsr update_animation
+
    lda game_info ; loads game_info
    and #%00000100 ; masks the T bit (two player)
    cmp #%00000100
@@ -25,6 +27,88 @@ loop:
 :
 
    rts ; returns
+
+.endproc
+
+.proc update_animation
+
+   ldx current_player_logic ; loads the current palyer logic into X
+
+   lda players_movement, X ; loads palyers movement to get the J bit
+   and #%00010000 ; "  "
+   beq end ; branches to the end of J bit is 0
+
+   lda players_jump_animation_timer, X ; compares the players animation timer to 0, should only be true once, the first frame J is 1
+   cmp #0 ; "  "
+   bne :+ ; branches if not the case
+      lda #JUMP_ANIMATION_TIME ; sets the timer to the correct count down number
+      sta players_jump_animation_timer, X ; "  "
+   :
+   
+   lda players_jump_animation_timer, X ; gonna check if we are in the last frame that J should be on
+   cmp #1 ; last frame being 1
+   bne end_reload_animation ; branches to just dec timer if not yet at 1
+
+   ; here if last frame
+   cpx #0 ; compares X with 0 to see if we are player 1 or player 2
+   bne player2 ; branches to player2
+      lda players_movement ; loads the first player movement
+      and #%00000100 ; masks the L but to see if going left or right, important to load/change the correct sprites
+      bne :+ ; branches if not looking Left
+         ldy #((10 * 4) + 1) ; load into Y the correct number to get the bottom left of player 1
+         lda #2 ; loads sprite 2 (the normal legs, left size)
+ 	      sta oam, y ; stores it in the right oam
+         ldy #((11 * 4) + 1) ; load into Y the correct number to get the bottom right of player 1
+         lda #3 ; loads sprite 3 (the normal legs, right side)
+         sta oam, y ; stores it in the right oam
+         jmp :++ ; skips over right looking logic
+      :
+         ; slightly different bc player is looking to other side
+         ldy #((10 * 4) + 1) ; load into Y the correct number to get the bottom left of player 1
+         lda #3 ; loads sprite 3 (the normal legs, left size)
+ 	      sta oam, y ; stores it in the right oam
+         ldy #((11 * 4) + 1) ; load into Y the correct number to get the bottom right of player 1
+         lda #2 ; loads sprite 2 (the normal legs, right side)
+         sta oam, y ; stores it in the right oam
+      :
+      jmp end_sprite_change ; skips over player 2 logic
+   player2:
+      lda players_movement + 1; loads the first player movement
+      and #%00000100 ; masks the L but to see if going left or right, important to load/change the correct sprites
+      bne :+ ; branches if not looking Left
+         ldy #((14 * 4) + 1) ; load into Y the correct number to get the bottom left of player 2
+         lda #2 ; loads sprite 2 (the normal legs, left size)
+ 	      sta oam, y ; stores it in the right oam
+         ldy #((15 * 4) + 1) ; load into Y the correct number to get the bottom right of player 2
+         lda #3 ; loads sprite 3 (the normal legs, right side)
+         sta oam, y ; stores it in the right oam
+         jmp :++ ; skips over right looking logic
+      :
+         ; slightly different bc player is looking to other side
+         ldy #((14 * 4) + 1) ; load into Y the correct number to get the bottom left of player 2
+         lda #3 ; loads sprite 3 (the normal legs, left size)
+ 	      sta oam, y ; stores it in the right oam
+         ldy #((15 * 4) + 1) ; load into Y the correct number to get the bottom right of player 2
+         lda #2 ; loads sprite 2 (the normal legs, right side)
+         sta oam, y ; stores it in the right oam
+      :
+   end_sprite_change: ; this code is gonna set the J bit to 0
+
+      lda players_movement, X ; loads correct player movement
+      and #%11101111 ; sets J to 0
+      sta players_movement, X ; stores updated 
+
+   end_reload_animation: ; this code checks player timer, if not on 0 yet gonna dec the timer by 1
+
+   lda players_jump_animation_timer, X ; loads correct player timer
+   cmp #0 ; checks if 0
+   beq :+ ; branches if so
+      dec players_jump_animation_timer, X ; otherwise sub timer by 1
+   :
+
+   end:
+
+   rts
 
 .endproc
 
@@ -336,7 +420,7 @@ end:
    iny
    iny
    iny
-    ; set sprite X
+   ; set sprite X
  	lda players_x, X
    adc #0
  	sta oam, y
@@ -351,7 +435,7 @@ end:
    iny
    iny
    iny
-    ; set sprite X
+   ; set sprite X
  	lda players_x, X
    adc #8
  	sta oam, y
@@ -366,7 +450,7 @@ end:
    iny
    iny
    iny
-    ; set sprite X
+   ; set sprite X
  	lda players_x, X
    adc #0
  	sta oam, y
@@ -381,7 +465,7 @@ end:
    iny
    iny
    iny
-    ; set sprite X
+   ; set sprite X
  	lda players_x, X
    adc #8
  	sta oam, y
@@ -420,14 +504,61 @@ end:
 	   lda #3 ; jump velocity normal
    :
 
-   ldx current_player_logic
+   ldx current_player_logic ; loads current player logic in X
 
-	sta players_velocity, X
-	lda #0
-	sta players_velocity_decimal, X
-	lda players_movement, X
-	and #%11111101
-	sta players_movement, X
+	sta players_velocity, X ; sets player velocity to correct value 3 or 6
+	lda #0 ; load 0 in A
+	sta players_velocity_decimal, X ; sets the ddecimal to 0
+	lda players_movement, X ; loads player movement
+	and #%11111101 ; sets the N bit to 0 velocity is not negative
+   ora #%00010000 ; sets the J bit to 1, to tell the animation to start the timer
+	sta players_movement, X ; stores updated
+
+   cpx #0 ; compares X to 0, check if player 1 or 2
+   bne player2 ; branches if player 2
+      lda players_movement ; loads the first player movement
+      and #%00000100 ; masks the L but to see if going left or right, important to load/change the correct sprites
+      bne :+ ; branches if not looking Left
+         ldy #((10 * 4) + 1) ; load into Y the correct number to get the bottom left of player 1
+         lda #8 ; loads sprite 2 (the normal legs, left size)
+ 	      sta oam, y ; stores it in the right oam
+         ldy #((11 * 4) + 1) ; load into Y the correct number to get the bottom right of player 1
+         lda #9 ; loads sprite 3 (the normal legs, right side)
+         sta oam, y ; stores it in the right oam
+         jmp :++ ; skips over right looking logic
+      :
+         ; slightly different bc player is looking to other side
+         ldy #((10 * 4) + 1) ; load into Y the correct number to get the bottom left of player 1
+         lda #9 ; loads sprite 3 (the normal legs, left size)
+ 	      sta oam, y ; stores it in the right oam
+         ldy #((11 * 4) + 1) ; load into Y the correct number to get the bottom right of player 1
+         lda #8 ; loads sprite 2 (the normal legs, right side)
+         sta oam, y ; stores it in the right oam
+      :
+      jmp end_sprite_change
+   player2:
+      lda players_movement + 1; loads the first player movement
+      and #%00000100 ; masks the L but to see if going left or right, important to load/change the correct sprites
+      bne :+ ; branches if not looking Left
+         ldy #((14 * 4) + 1) ; load into Y the correct number to get the bottom left of player 2
+         lda #8 ; loads sprite 2 (the normal legs, left size)
+ 	      sta oam, y ; stores it in the right oam
+         ldy #((15 * 4) + 1) ; load into Y the correct number to get the bottom right of player 2
+         lda #9 ; loads sprite 3 (the normal legs, right side)
+         sta oam, y ; stores it in the right oam
+         jmp :++ ; skips over right looking logic
+      :
+         ; slightly different bc player is looking to other side
+         ldy #((14 * 4) + 1) ; load into Y the correct number to get the bottom left of player 2
+         lda #9 ; loads sprite 3 (the normal legs, left size)
+ 	      sta oam, y ; stores it in the right oam
+         ldy #((15 * 4) + 1) ; load into Y the correct number to get the bottom right of player 2
+         lda #8 ; loads sprite 2 (the normal legs, right side)
+         sta oam, y ; stores it in the right oam
+      :
+   end_sprite_change:
+
+   ldx current_player_logic
 
    ldy current_player_logic
    lda players_x, y
@@ -452,7 +583,6 @@ play_jump_sound:
    ldy current_player_logic
 
    ;; constants
-   ; ASK - should moveto macro? or not bc constant
    PLATFORM_WIDTH = 24 ; platform width in pixels (3 tiles, so 8 * 3 = 24)
 
    lda players_movement, y ; load player_movement into A
