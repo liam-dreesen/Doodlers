@@ -1,5 +1,5 @@
 # NESJump
-retro GD course for Digital Arts and Entertainment at Howest.
+Retro Console Programming course for major Game Development for Digital Arts and Entertainment at Howest.
 
 Can use arrow up and arrow down in the start- and end screen, use start to select that option.
 
