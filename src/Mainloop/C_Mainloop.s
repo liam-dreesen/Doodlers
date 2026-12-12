@@ -54,12 +54,14 @@ mainloop:
 	jsr update_score ; update the score
 	
 	jsr store_previous_scroll ;Needs to be at top
-	jsr check_activate_start_screen ;This goes to start screem if B is pressed ; ASK
 	jsr handle_enemy_spawn
 	jsr update_x_pos_moving_platforms
 
 	jsr update_players
 	jsr enemy_update
+	jsr update_particles
+
+; ---------- END CODE ----------
 
 ; ---------- END CODE ----------
 

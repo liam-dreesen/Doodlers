@@ -62,7 +62,7 @@ temp_zp_byte0: .res 1 ; also useful for cmp statements
 temp_zp_byte1: .res 1 
 temp_zp_byte2: .res 1
 
-do_not_use_parameter_to_pass: .res 1
+correct_amount_scrolled: .res 1
 
 return_address: .res 2
 
@@ -95,12 +95,16 @@ players_velocity: .res 2 ; players vertical, this is an unsigned int
 players_velocity_decimal: .res 2 ; player velocity decimal, (after the comma)
 
 ; use this variable to change player's movement behaviour
-players_movement: .res 2 ; S---ALNR:
+players_movement: .res 2 ; S--JALNR:
 ;					R - 1 if player moves relative to the screen, 0 if player drags the screen
 ;					N - 1 if the velocity of the player is negative
 ;					L - 1 if player was last moving left, 0 if right (use this for sprite orientation)
 ;					A - 1 is switch added nametable (switches from what nametable the scroll is being added)
+;					J - jump bit for animation, gets put to 1 if jumping sprite is needed loading, used for the animation of the player, auto turns off
 ;					S - 1 if switch nametable (meaning that player is on a different nametable than the scroll)
+
+players_jump_animation_timer: .res 2 ; when the J bit is put to 1 its gonna start counting down from whatever chosen number to 0,
+									 ; when it hits 0 it gonna load the normal sprite again and set J to 0
 
 ; input
 input_buffers: .res 2 ; the input values from the controllers, first byte player 1 second player 2
@@ -175,6 +179,10 @@ moving_platforms_x_move_direction: .res 2 ; 2 bytes of which each bit keeps trac
 										  ; in total 15 platforms supported -> this is a limitation on the amount of moving platforms in a single screen
 ; ---------- END MOVING PLATFORMS ----------
 
+; ---------- START PARTICLES ----------
+particles_timer: .res 1 ; timer to keep track of how long particles should stay on screen
+;---------- END PARTICLES ----------
+
 ; APU
 sound_address: .res 2
 oam_sprites_horizontal_flip_adress: .res 2;Put here the oam adress of a 2x2 tile when you want to horintally flip it. then call horizontal_flip_4_sprite
@@ -228,6 +236,7 @@ irq:
 .include "Mainloop/C_Refresh_Row.s"
 .include "General/C_Audio.s"
 .include "General/C_Player.s"
+.include "General/C_Particles.s"
 
 ;*****************************************************************
 ; SETUP
@@ -336,10 +345,10 @@ default_palette:
 .byte BACKGROUND_COLOR_WHITE,$30,$30,$30 ; UNUSED
 
 ; ---------- SPRITE PALETTES ----------
-.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; sp0 yellow
-.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; sp1 blue
-.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; sp2 teal
-.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; sp3 marine
+.byte BACKGROUND_COLOR_WHITE,$18,$28,$38 ; 
+.byte BACKGROUND_COLOR_WHITE,$01,$31,$21 ; 
+.byte BACKGROUND_COLOR_WHITE,$07,$16,$38 ; 
+.byte BACKGROUND_COLOR_WHITE,$12,$22,$32 ; 
 
 ; ---------- START SCREEN BUTTONS ----------
 start_screen_butons_row_1:			.byte      $70, $70, $70, $70, $70, $70, $70, $70 ; 		" ________ "

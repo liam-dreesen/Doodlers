@@ -13,6 +13,14 @@ bne end ;If it is not 0 continue
     sta random_number_hb ;store in A
 
 end:
+
+ldy #0 ; looping to make random number more random at start
+create_random_number_loop:
+    iny
+    jsr create_random_number
+cpy #20
+bcc create_random_number_loop
+
 rts
 
 .endproc
@@ -25,8 +33,16 @@ rts
 clc ;Clears the carry
 lda random_number_hb ;Load random hb
 adc #1 ;Add and not increment because apperently increment doesnt set carry flag
+bcc :+
+    sta random_number_hb
+    lda random_number_lb
+    clc
+    adc #1
+    sta random_number_lb
+    jmp :++
+:
 sta random_number_hb ; store random hb
-sta random_number_lb ; store also in lb
+:
 
 ;Honesly this is just so we have a different number then the hb which is semi random
 lda random_number_lb ;load random lb
