@@ -111,6 +111,11 @@ PLAYER_DEATH_SOUND_INDEX = 1
 ENEMY_SOUND_INDEX = 2
 PLAYER_TRAMPOLINE_JUMP_SOUND_INDEX = 3
 CLOUD_DISAPPEAR_SOUND_INDEX = 4
+BUTTON_CHANGE_SOUND_INDEX = 5
+BUTTON_PRESS_SOUND_INDEX = 6
+;; -- MUSIC INDECIES --
+GAMELOOP_MUSIC_INDEX = 0
+MAIN_MENU_MUSIC_INDEX = 1
 
 .proc init_sfx
     ldx #<sounds ; load lb of sounds into X
@@ -130,7 +135,15 @@ CLOUD_DISAPPEAR_SOUND_INDEX = 4
     rts
 .endproc
 
+;; HOT TO USE!
+; 1. Load music index into A
+; 3. Call play_music
+; Example:
+;     lda #GAMELOOP_MUSIC_INDEX
+;     jsr play_music
 .proc play_music
+    pha ; push the sound index onto the stack
+
     ; reset APU_STATUS
     lda #%00000000
     sta APU_STATUS
@@ -143,7 +156,7 @@ CLOUD_DISAPPEAR_SOUND_INDEX = 4
     jsr famistudio_init ; init famistudio
 
     ; play the music
-    lda #0 ; load music index into A
+    pla ; pull the music index from the stack
     jsr famistudio_music_play ; play the music of index 0
 
     rts

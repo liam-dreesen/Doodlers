@@ -11,6 +11,8 @@ sounds:
 	.word @sfx_ntsc_enemy
 	.word @sfx_ntsc_trampoline
 	.word @sfx_ntsc_cloud
+	.word @sfx_ntsc_button_change
+	.word @sfx_ntsc_button_select
 
 @sfx_ntsc_jump:
 	.byte $81,$6c,$82,$02,$80,$3f,$89,$f0,$01,$81,$58,$01,$81,$44,$01,$81
@@ -50,5 +52,13 @@ sounds:
 	.byte $8a,$04,$89,$36,$01,$8a,$05,$01,$8a,$06,$02,$8a,$07,$01,$8a,$08
 	.byte $02,$8a,$09,$01,$8a,$0a,$02,$8a,$0b,$01,$8a,$0c,$02,$8a,$0d,$01
 	.byte $8a,$0e,$02,$8a,$0f,$02,$00
+@sfx_ntsc_button_change:
+	.byte $87,$e9,$88,$00,$86,$8f,$89,$f0,$01,$87,$e3,$01,$87,$dd,$01,$87
+	.byte $d7,$01,$87,$d1,$01,$87,$cb,$01,$87,$c5,$01,$87,$bf,$01,$87,$b9
+	.byte $01,$87,$b3,$01,$00
+@sfx_ntsc_button_select:
+	.byte $87,$96,$88,$00,$86,$8f,$89,$f0,$05,$87,$74,$01,$87,$71,$01,$87
+	.byte $6e,$01,$87,$6b,$01,$87,$68,$01,$87,$65,$01,$87,$62,$01,$87,$5f
+	.byte $01,$87,$5c,$01,$87,$59,$01,$00
 
 .export sounds

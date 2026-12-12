@@ -12,7 +12,28 @@
     ora #%11000000 ; set S and s to 1
     sta game_info ; store changes into game_info
 
+
+    ; music and sound handling
+    ; clear sound channels
+    ldx #SOUND_CHANNEL0
+    jsr famistudio_sfx_clear_channel
+    ldx #SOUND_CHANNEL1
+    jsr famistudio_sfx_clear_channel
+    ldx #SOUND_CHANNEL2
+    jsr famistudio_sfx_clear_channel
+    ldx #SOUND_CHANNEL3
+    jsr famistudio_sfx_clear_channel
+
     jsr famistudio_music_stop
+    
+    lda game_info
+    and #%00001000
+    cmp #%00001000
+    beq :+
+        lda #MAIN_MENU_MUSIC_INDEX
+        jsr play_music
+    :
+
     
     ; info needed for the selection of the buttons
     lda #0          ; reset the select_info byte to 00000000
@@ -75,6 +96,11 @@
             lda select_info ; switches the S bit on meaning switched slection
             ora #%00001000  ; "  "
             sta select_info ; "  "
+            
+            lda #BUTTON_CHANGE_SOUND_INDEX
+            ldx #SOUND_CHANNEL0
+            jsr play_sfx
+
             lda #2        ; tells nmi it needs to redraw sum
 	        sta nmi_ready ; "  "
 check2: ; PAD UP
@@ -93,6 +119,11 @@ check2: ; PAD UP
             lda select_info ; switches the S bit on meaning switched slection
             ora #%00001000  ; "  "
             sta select_info ; "  "
+
+            lda #BUTTON_CHANGE_SOUND_INDEX
+            ldx #SOUND_CHANNEL0
+            jsr play_sfx
+
             lda #2        ; tells nmi it needs to redraw sum ; ASK - should i put this to 1 instead if 2 bc its not that heavy?
 	        sta nmi_ready ; "  "
 check3: ; PAD START 
@@ -123,7 +154,7 @@ check3: ; PAD START
         lda select_info ; loads the select info
         and #%00000111 ; and it to only get the current selected button on screen
         cmp #2 ; check if you are on multiplayer
-        bne :+ ; branches if not
+        bne :++ ; branches if not
             lda game_info ; loads game info
             eor #%00001000 ; toggles M bit (mute bit)
             sta game_info ; stores updated info
@@ -132,9 +163,23 @@ check3: ; PAD START
             sta select_info ; stores updated info
             lda #2        ; tells nmi it needs to redraw sum
 	        sta nmi_ready ; "  "
+                
+            lda game_info
+            and #%00001000
+            cmp #%00001000
+            beq :+
+                lda #MAIN_MENU_MUSIC_INDEX
+                jsr play_music
+                jmp :++
+            :
+                jsr famistudio_music_stop
         :
         jmp check4
     start_loop:
+        lda #BUTTON_PRESS_SOUND_INDEX
+        ldx #SOUND_CHANNEL3
+        jsr play_sfx
+
         jsr start_gameplay_loop
 check4:
     
@@ -199,6 +244,7 @@ loop:
 .endproc
 
 ; this functions check if muted or not and based on that its gonna draw mute or unmute
+; THIS IS A V BLANK FUNCTION
 .proc reload_mute_button
 
     lda #$FF ; load $FF (terminating character) into A

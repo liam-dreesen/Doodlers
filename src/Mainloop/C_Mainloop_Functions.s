@@ -15,14 +15,23 @@
 
 	;CODE THAT NEEDS TO HAPPEN EVERY TIME THE GAME STARTS HERE!!!!!!!!
 
+   ; clear sound channels
    ldx #SOUND_CHANNEL0
+   jsr famistudio_sfx_clear_channel
+   ldx #SOUND_CHANNEL1
+   jsr famistudio_sfx_clear_channel
+   ldx #SOUND_CHANNEL2
+   jsr famistudio_sfx_clear_channel
+   ldx #SOUND_CHANNEL3
    jsr famistudio_sfx_clear_channel
    
    lda game_info ; load game_info in A
    and #%00001000 ; masks the M bit to see if muted
    cmp #%00001000 ; "  "
    beq :+ ; skips starting music if muted bit is 1
-	jsr play_music
+
+   lda #GAMELOOP_MUSIC_INDEX
+   jsr play_music
 
 :
 
